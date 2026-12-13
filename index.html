@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.13.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.14.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -125,7 +125,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.13.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.14.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -161,7 +161,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.13.0";
+var APP_VERSION="1.14.0";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -1974,6 +1974,10 @@ function hotspotNowHtml(){
   اطمئن على جودة اتصالك، وشارك شبكتك بباركود أنيق دون نطق كلمات مرور، واعرف استهلاك باقتك قبل أن تبدأ الجلسة.
   كلها تعمل <strong>محلياً في متصفحك</strong> ولا تُرسل ولا تُحفظ، ودون أي تسجيل.
   وبلطف وصدق: تشغيل نقطة الاتصال وإيقافها من إعدادات جوالك نفسه، وخطواتها مرتبة لك أسفل اللوحة.</p>
+  <div class="notice info"><strong>تريد رؤية شبكتك الحقيقية؟</strong>
+  نزّل <strong>مساعد الشبكة لويندوز</strong> وشغّله بنقرتين على كمبيوترك المتصل بنقطة الاتصال،
+  فيجلب اسم شبكتك فعلياً والأجهزة المتصلة معك ويعرضها لك فوراً — هذا ما لا يستطيع المتصفح وحده فعله.
+  <div class="row" style="margin-top:8px"><a class="btn primary" href="${ASSISTANT_URL}" download="home-net-assistant.bat">⬇️ نزّل مساعد الشبكة لويندوز</a></div></div>
   <div class="grid">
   <div class="card"><h3>📶 كيف حال اتصالك؟</h3>
     <p class="small">${esc(connectionInfoLabel(conn))}</p>
@@ -2340,8 +2344,33 @@ function gatewayDiscoveryHtml(h){
     <ol>${plan.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
     <span class="small muted">${esc(plan.honestNote)}</span></div>`;
 }
+
+/* ---------- مساعد الشبكة لويندوز: عين المنصة على شبكتك الحقيقية ---------- */
+const ASSISTANT_URL="assistant/home-net-assistant.bat";
+function assistantCardHtml(){
+  return `<div class="card" style="border:2px solid var(--accent,#0e7c86)">
+  <h3>🖥️ مساعد الشبكة لويندوز — يرى شبكتك الحقيقية</h3>
+  <p>صفحة الويب وحدها لا تستطيع معرفة اسم شبكتك أو الأجهزة المتصلة معك، فهذا ممنوع أمنياً على المتصفح.
+  المساعد ملف صغير يعمل على كمبيوترك بنقرتين دون تثبيت: يجلب <strong>اسم الشبكة المتصل بها فعلياً</strong>
+  وقائمة <strong>الأجهزة المتصلة معك</strong> بأسمائها وعناوينها، ويعرضها لك فوراً،
+  وإن أدخلت بريد حسابك وكلمة مرورك عند سؤاله أرسلها إلى لوحتك هنا فتظهر أجهزتك الحقيقية مع تنبيه الغريب منها.
+  لا يجمع محتوى تصفح إطلاقاً، وكلمة مرورك لا تُحفظ.</p>
+  <div class="row"><a class="btn primary" href="${ASSISTANT_URL}" download="home-net-assistant.bat">⬇️ نزّل مساعد الشبكة لويندوز</a>
+  <span class="small muted">بعد التنزيل: انقر الملف نقرتين، وإن حذّرك ويندوز اختر «مزيد من المعلومات ← تشغيل على أي حال».</span></div></div>`;
+}
+function discoveredNetworkHtml(h){
+  const n=h&&h.discoveredNetwork;if(!n||!n.ssid)return "";
+  const devs=Array.isArray(n.devices)?n.devices:[];
+  return `<div class="notice info"><strong>🌿 شبكتك الحقيقية كما رآها المساعد:</strong>
+   متصل بشبكة <strong>${esc(n.ssid)}</strong>${n.signal?" · الإشارة "+esc(n.signal):""}
+   · البوابة <span dir="ltr">${esc(n.gatewayIp||"—")}</span>
+   · آخر فحص ${esc(String(n.scannedAt||"").slice(0,16).replace("T"," "))}
+   <br><strong>الأجهزة المتصلة (${devs.length}):</strong>
+   <ul>${devs.map(d=>`<li>${esc(d.name||"جهاز بلا اسم")} — <span dir="ltr">${esc(d.ip||"")}</span> · <span dir="ltr">${esc(d.mac||"")}</span>${d.role==="gateway"?" · البوابة/نقطة الاتصال":d.role==="this-pc"?" · هذا الكمبيوتر":""}</li>`).join("")}</ul>
+   <span class="small muted">أعد تشغيل المساعد متى تغيّرت شبكتك لتحديث هذه الصورة، وصنّف الأجهزة لأعضاء أسرتك من تبويب الأجهزة.</span></div>`;
+}
 function homesHtml(){
-  return `<div class="card"><h3>إضافة منزل / شبكة ومصدر اتصالها</h3><div class="row">
+  return assistantCardHtml()+`<div class="card"><h3>إضافة منزل / شبكة ومصدر اتصالها</h3><div class="row">
     <input id="h_name" placeholder="اسم المنزل / الشبكة"><input id="h_addr" placeholder="العنوان (اختياري)">
     <select id="h_source" aria-label="نوع مصدر الاتصال">
       <option value="router">مصدر الاتصال: مودم / راوتر</option>
@@ -2356,7 +2385,7 @@ function homesHtml(){
     ${gatewayDiscoveryHtml({gatewayConnectionType:"cable"})}</div>`+
   activeOnly(S.homes).map(h=>`<div class="card"><h3>${isPhoneHotspotHome(h)?"📱":"🏠"} ${esc(h.name)}
     <span class="badge ${isPhoneHotspotHome(h)?"warnb":"ok"}">${esc(connectionSourceLabel(h))}</span></h3>
-    <p class="small muted">${esc(h.address||"")} ${h.routerModel&&!isPhoneHotspotHome(h)?"· الراوتر: "+esc(h.routerModel):""}</p>
+    <p class="small muted">${esc(h.address||"")} ${h.routerModel&&!isPhoneHotspotHome(h)?"· الراوتر: "+esc(h.routerModel):""}</p>${discoveredNetworkHtml(h)}
     <div class="row"><span>نوع مصدر الاتصال<select id="h_source_${esc(h.id)}">
       <option value="router" ${!isPhoneHotspotHome(h)?"selected":""}>مودم / راوتر</option>
       <option value="phone_hotspot" ${isPhoneHotspotHome(h)?"selected":""}>نقطة اتصال جوال (بلا مودم)</option></select></span>
@@ -2744,14 +2773,14 @@ function toggleGuest(id,turnOn){if(!guardEdit())return;const g=guestById(id);
   queueCommand(turnOn?"guest_on":"guest_off",g.homeId,{guestId:id,ssid:g.ssid,password:g.password,expiresAt:g.expiresAt,speedMbps:g.speedMbps,maxDevices:g.maxDevices},turnOn?"تشغيل ضيوف":"إيقاف ضيوف");render();}
 function devicesHtml(){
   const unknown=activeOnly(S.devices).filter(d=>!d.memberId);
-  return `${unknown.length?`<div class="notice">⚠️ ${unknown.length} جهاز غريب غير مصنّف — راجعه: صنّفه لعضو أو احظره.</div>`:""}
+  return assistantCardHtml()+`${unknown.length?`<div class="notice">⚠️ ${unknown.length} جهاز غريب غير مصنّف — راجعه: صنّفه لعضو أو احظره.</div>`:""}
   <div class="card"><h3>إضافة جهاز (يدوياً أو مما تبلّغه البوابة)</h3><div class="row">
     <input id="d_name" placeholder="اسم الجهاز"><input id="d_mac" placeholder="MAC (اختياري)">
     <select id="d_home">${homeOptions()}</select><select id="d_member">${memberOptions("")}</select>
     <button class="btn primary" onclick="addDevice()">إضافة</button></div></div>
   <div class="card"><table><tr><th>الجهاز</th><th>المالك</th><th>الحالة</th><th>إجراءات</th></tr>
   ${activeOnly(S.devices).map(d=>{const m=S.members.find(x=>x.id===d.memberId);
-    return `<tr><td><strong>${esc(d.name)}</strong><br><span class="small muted">${esc(d.mac||"")}</span></td>
+    return `<tr><td><strong>${esc(d.name)}</strong><br><span class="small muted"><span dir="ltr">${esc(d.ip||"")}</span> ${esc(d.mac||"")}${d.source==="assistant"?" · رآه المساعد":""}${d.lastSeen?" · آخر ظهور "+esc(String(d.lastSeen).slice(0,16).replace("T"," ")):""}</span></td>
     <td>${m?esc(m.name):'<span class="badge warnb">غريب غير مصنّف</span>'}
       <select onchange="transferDevice('${esc(d.id)}',this.value)">${memberOptions(d.memberId)}</select></td>
     <td><span class="badge ${d.blocked?"bad":"ok"}">${d.blocked?"محظور":"مسموح"}</span></td>

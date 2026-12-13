@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.13.0");
-    assert(html.includes("الإصدار 1.13.0")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.14.0");
+    assert(html.includes("الإصدار 1.14.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -823,7 +823,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.13.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.14.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
@@ -915,6 +915,16 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert.strictEqual(trialMentions,3); // نص البطلة + زرها أعلى الصفحة + عنوان نموذج الاشتراك
     ["رفيق نقطة اتصالك","خدمات لطيفة لزوارنا","كيف حال اتصالك؟","شاركها بباركود أنيق",
      "باقتك في أمان؟","هل يناسب راوترك منصتنا؟"].forEach(x=>assert(html.includes(x),x));
+  });
+
+
+  t("مساعد الشبكة لويندوز: تنزيل وعرض الشبكة الحقيقية والأجهزة", () => {
+    const bat=fs.readFileSync(path.join(root,"assistant","home-net-assistant.bat"),"utf8");
+    ["netsh wlan show interfaces","arp -a","SendPingAsync","discoveredNetwork",
+     "signInWithPassword","home-net-report.html","#PSSTART"].forEach(x=>assert(bat.includes(x),x));
+    ["assistantCardHtml","discoveredNetworkHtml","نزّل مساعد الشبكة لويندوز",
+     "assistant/home-net-assistant.bat","شبكتك الحقيقية كما رآها المساعد","رآه المساعد"]
+      .forEach(x=>assert(html.includes(x),x));
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
