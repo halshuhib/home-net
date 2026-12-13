@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -207,8 +207,67 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
   t("الواجهة: خدمات مجانية للزوار ونصائح وراوترات مطلوبة", () => {
     ["اختبار توافق راوترك","فحص قوة كلمة مرور","حاسبة باقة الشريحة","دليل شبكة ضيوف آمنة",
-     "نصائح أمان منزلية","نصائح شبكتك","راوترات مطلوبة","أوافق على حفظ هذه البيانات التقنية فقط",
+     "نصائح أمان منزلية","نصائح شبكتك","راوترات مطلوبة","أقرّ وأوافق على إرسال بيانات جهازي التقنية فقط",
      "جرّب المنصة مجاناً"].forEach(s=>assert(html.includes(s),s));
+  });
+
+  t("أدوات الزوار لا تُملأ تلقائياً ببريد أو كلمة مرور الدخول", () => {
+    ["hn-router-brand-check","hn-router-model-check","hn-router-firmware-check",
+     "hn-wifi-strength-check","autocomplete=\"off\"","data-lpignore=\"true\""].forEach(x=>assert(html.includes(x),x));
+    assert(/id="ft_pw"[^>]*|pwField\("ft_pw"[\s\S]{0,220}autocomplete:"new-password"/.test(html));
+    assert(html.includes("الفحص محلي في متصفحك فقط"));
+    assert(html.includes("ليست حقول دخول"));
+    // حقول التوافق الثلاثة بلا type=email/password ولا autocomplete قياسي
+    const compat=html.slice(html.indexOf('id="cp_brand"')-80,html.indexOf('id="cp_result"'));
+    assert(!/type="(email|password)"/.test(compat));
+    assert(!/autocomplete="(email|current-password|username)"/.test(compat));
+  });
+  t("اشتراك مالك النظام المجاني بأعلى خطة وتوجيه بريده من نموذج الزوار", () => {
+    assert.strictEqual(api.highestPlan(api.DEFAULT_PLANS).id,"smallbiz");
+    assert.strictEqual(api.highestPlan([{id:"a",priceYear:10},{id:"b",priceYear:99,archived:true},{id:"c",priceYear:50}]).id,"c");
+    assert(api.isOwnerEmailAddress(" Halshuhiyb@Gmail.com ","halshuhiyb@gmail.com"));
+    assert(!api.isOwnerEmailAddress("other@example.com","halshuhiyb@gmail.com"));
+    ["اشتراكي المجاني","createOwnerFreeSubscription","ownerFree:true","دون سداد",
+     "هذا بريد مالك النظام ومسجل أصلاً كمالك","إدارة شبكتي"].forEach(x=>assert(html.includes(x),x));
+  });
+  t("نتيجة التوافق مباشرة وإقرار صريح قبل إرسال بيانات الجهاز فقط", () => {
+    ["النتيجة مباشرة","إقرار الخصوصية قبل أي إرسال","لم يُرسل أي شيء ولم يُحفظ",
+     "بيانات الجهاز التقنية فقط","أقرّ وأوافق على إرسال بيانات جهازي التقنية فقط",
+     "إرسال بإقراري","تأكيد الإقرار: سيُرسل الآن"].forEach(x=>assert(html.includes(x),x));
+    // الإرسال محروس بتأشير الإقرار وتأكيد ملخص الحقول
+    const submit=html.slice(html.indexOf("async function submitRouterRequest"));
+    assert(submit.indexOf("rr_consent")<submit.indexOf('collection("routerRequests")'));
+    assert(submit.indexOf("تأكيد الإقرار")<submit.indexOf('collection("routerRequests")'));
+  });
+  t("اكتشاف تلقائي عبر البوابة واي فاي أو كيبل بحدود متصفح صريحة", () => {
+    const cable=api.gatewayDiscoveryPlan("cable"),wifi=api.gatewayDiscoveryPlan("wifi");
+    assert(cable.label.includes("كيبل")&&cable.steps.join(" ").includes("LAN"));
+    assert(wifi.label.includes("واي فاي")&&wifi.steps.join(" ").includes("الواي فاي"));
+    [cable,wifi].forEach(x=>{
+      assert(x.steps.join(" ").includes("تتعرف البوابة تلقائياً"));
+      assert(x.honestNote.includes("لا تستطيع وحدها اكتشاف الراوتر"));
+      assert(x.honestNote.includes("بانتظار التنفيذ"));
+    });
+    ["startGatewayDiscovery","discover_router","gatewayConnectionType","حفظ الربط وبدء الاكتشاف عبر البوابة"]
+      .forEach(x=>assert(html.includes(x),x));
+  });
+
+  t("فحص تلقائي بلا إدخال يدوي من بيانات بوابة مكتشفة وإقرار قبل الإرسال", () => {
+    const ready=api.autoCompatFromGateway({gatewayStatus:"online",
+      discoveredRouter:{brand:"Huawei",model:"H155-381",firmware:"1.0",interfaces:["LAN"]}});
+    assert(ready.ready&&ready.result.level==="full"&&ready.device.model==="H155-381");
+    const waiting=api.autoCompatFromGateway({gatewayStatus:"unknown"});
+    assert(!waiting.ready&&waiting.status.includes("واي فاي أو كيبل"));
+    ["لا حاجة لإدخال شركة راوترك أو طرازه يدوياً","اتصل براوتري وافحص تلقائياً",
+     "إدخال يدوي احتياطي فقط","صفحة الويب وحدها لا تستطيع اكتشاف راوتر شبكتك المحلية",
+     "أقرّ وأوافق على أن ترسل البوابة","بيانات جهازي التقنية فقط",
+     "دون إقراري لا تُرسل بيانات جهازي","initAutoCompatCheck","autoCompatFromGateway"]
+      .forEach(x=>assert(html.includes(x),x));
+    const start=html.slice(html.indexOf("function startAutoCompatCheck"));
+    assert(start.indexOf("cp_auto_consent")<start.indexOf("autoCompatStatusHtml()"));
+    // الإدخال اليدوي داخل details احتياطي بعد قسم التلقائي
+    assert(html.indexOf("اتصل براوتري وافحص تلقائياً")<html.indexOf("إدخال يدوي احتياطي فقط"));
+    assert(html.indexOf("إدخال يدوي احتياطي فقط")<html.indexOf('id="cp_brand"'));
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
