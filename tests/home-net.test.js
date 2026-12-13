@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS,dominantColorsFromPixels,themeColorsFromPalette,contrastRatio,normalizeOccasionThemes,occasionThemeActive,resolveOccasionAppearance,OCCASION_PRESETS,detectInstallPlatform,INSTALL_GUIDES,latencyVerdict,hotspotSessionEstimate,connectionInfoLabel};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS,dominantColorsFromPixels,themeColorsFromPalette,contrastRatio,normalizeOccasionThemes,occasionThemeActive,resolveOccasionAppearance,OCCASION_PRESETS,detectInstallPlatform,INSTALL_GUIDES,latencyVerdict,hotspotSessionEstimate,connectionInfoLabel,scheduleStatus,schedulePeriodsToday,memberRemainingToday,schoolSchedulePreset,macVendor,deviceTypeGuess,guestPermitStatus,DAY_NAMES};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.14.0");
-    assert(html.includes("الإصدار 1.14.0")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.15.0");
+    assert(html.includes("الإصدار 1.15.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -823,7 +823,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.14.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.15.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
@@ -925,6 +925,26 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     ["assistantCardHtml","discoveredNetworkHtml","نزّل مساعد الشبكة لويندوز",
      "assistant/home-net-assistant.bat","شبكتك الحقيقية كما رآها المساعد","رآه المساعد"]
       .forEach(x=>assert(html.includes(x),x));
+  });
+
+
+  t("دفعة أ: جداول أبناء وتصاريح ضيوف وأجهزة أغنى", () => {
+    const m={schedule:api.schoolSchedulePreset(),dailyLimitMin:180};
+    assert.strictEqual(api.scheduleStatus(m,1,"08:00").allowed,false); // اثنين مدرسة
+    assert.strictEqual(api.scheduleStatus(m,1,"15:00").allowed,true);
+    assert.strictEqual(api.scheduleStatus(m,5,"08:00").inPeriod,false); // جمعة
+    assert.strictEqual(api.memberTimeStatus(m,0,"18:00",2).blocked,true); // دراسة
+    assert.strictEqual(api.memberRemainingToday(m,50),130);
+    assert.strictEqual(api.macVendor("A4-83-E7-11-22-33"),"Apple");
+    assert.strictEqual(api.deviceTypeGuess("iPhone-Hussein"),"جوال/لوحي");
+    assert.strictEqual(api.guestPermitStatus({expiresAt:new Date(Date.now()+3600000).toISOString()}),"active");
+    assert.strictEqual(api.guestPermitStatus({expiresAt:"2020-01-01T00:00:00Z"}),"expired");
+    assert.strictEqual(api.guestPermitStatus({revokedAt:"2026-01-01"}),"revoked");
+    ["جدول اليوم","الوقت المتبقي اليوم","طبّق الجدول المدرسي الجاهز","تصاريح ضيوف فردية",
+     "سجل الضيوف السابقين","إلغاء فوري","جهاز موثوق","جديد — راجعه","المصنّع:"]
+      .forEach(x=>assert(html.includes(x),x));
+    const bat=fs.readFileSync(path.join(root,"assistant","home-net-assistant.bat"),"utf8");
+    assert(!bat.includes('memberId = ""'),"المساعد لا يمسح تصنيف الأجهزة عند إعادة الفحص");
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.14.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.15.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -125,7 +125,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.14.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.15.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -161,7 +161,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.14.0";
+var APP_VERSION="1.15.0";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -494,12 +494,70 @@ function inBedtime(bedStart,bedEnd,hhmm){
   if(bedStart<bedEnd)return hhmm>=bedStart&&hhmm<bedEnd;
   return hhmm>=bedStart||hhmm<bedEnd;
 }
-function memberTimeStatus(member,usedMinutesToday,hhmm){
+function memberTimeStatus(member,usedMinutesToday,hhmm,dayIdx){
   if(!member)return{blocked:false,reason:""};
   if(member.paused)return{blocked:true,reason:"إيقاف فوري مفعّل"};
+  if(dayIdx!=null){var sch=scheduleStatus(member,dayIdx,hhmm);
+    if(sch.inPeriod&&!sch.allowed)return{blocked:true,reason:sch.label||"فترة ممنوعة بالجدول"};}
   if(inBedtime(member.bedStart,member.bedEnd,hhmm))return{blocked:true,reason:"موعد النوم"};
   if(member.dailyLimitMin>0&&usedMinutesToday>=member.dailyLimitMin)return{blocked:true,reason:"بلغ الحد اليومي"};
   return{blocked:false,reason:""};
+}
+
+// جداول أبناء بأيام وفترات (مدرسة/دراسة/نوم) وحالة اللحظة والوقت المتبقي
+var DAY_NAMES=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+function schedulePeriodsToday(member,dayIdx){
+  return ((member&&member.schedule)||[]).filter(function(p){
+    return p&&!p.archived&&Array.isArray(p.days)&&p.days.indexOf(dayIdx)>=0;})
+    .sort(function(a,b){return String(a.from).localeCompare(String(b.from));});
+}
+function scheduleStatus(member,dayIdx,hhmm){
+  var periods=schedulePeriodsToday(member,dayIdx);
+  for(var i=0;i<periods.length;i++){var p=periods[i];
+    if(p.from&&p.to&&hhmm>=p.from&&hhmm<p.to)
+      return {inPeriod:true,allowed:p.allowed!==false,label:p.label||"",from:p.from,to:p.to};}
+  return {inPeriod:false,allowed:true,label:"",from:"",to:""};
+}
+function memberRemainingToday(member,usedMinutesToday){
+  if(!member||!(member.dailyLimitMin>0))return null;
+  return Math.max(0,member.dailyLimitMin-(Number(usedMinutesToday)||0));
+}
+function schoolSchedulePreset(){
+  return [
+    {id:"sch1",label:"وقت المدرسة",days:[0,1,2,3,4],from:"07:00",to:"14:00",allowed:false,archived:false},
+    {id:"sch2",label:"مسموح بعد المدرسة",days:[0,1,2,3,4],from:"14:00",to:"17:00",allowed:true,archived:false},
+    {id:"sch3",label:"وقت الدراسة",days:[0,1,2,3,4],from:"17:00",to:"19:00",allowed:false,archived:false},
+    {id:"sch4",label:"مسموح مساءً",days:[0,1,2,3,4,5,6],from:"19:00",to:"22:00",allowed:true,archived:false}];
+}
+// مصنّع الجهاز ونوعه التقريبي من MAC والاسم — تخمين صريح لا جزم
+var MAC_VENDORS={"00:1A:2B":"—","3C:5A:B4":"Google","F4:F5:D8":"Google","A4:83:E7":"Apple",
+ "AC:DE:48":"Apple","F0:18:98":"Apple","8C:85:90":"Apple","DC:A6:32":"Raspberry Pi",
+ "B8:27:EB":"Raspberry Pi","00:50:56":"VMware","08:00:27":"VirtualBox","00:15:5D":"Microsoft",
+ "28:6C:07":"Xiaomi","64:09:80":"Xiaomi","34:CE:00":"Xiaomi","5C:3C:27":"Samsung",
+ "8C:77:12":"Samsung","E8:50:8B":"Samsung","70:2A:D5":"Huawei","00:9A:CD":"Huawei",
+ "48:DB:50":"Huawei","C4:36:6C":"TP-Link","50:C7:BF":"TP-Link","98:DA:C4":"TP-Link",
+ "00:1D:0F":"TP-Link","E4:95:6E":"Netgear","A0:40:A0":"Netgear","00:14:6C":"Netgear"};
+function macVendor(mac){
+  var m=String(mac||"").toUpperCase().replace(/-/g,":");
+  return MAC_VENDORS[m.slice(0,8)]||"غير معروف";
+}
+function deviceTypeGuess(name){
+  var n=String(name||"").toLowerCase();
+  if(/iphone|ipad|android|galaxy|pixel|huawei|redmi|xiaomi|phone|جوال/.test(n))return "جوال/لوحي";
+  if(/tv|roku|chromecast|firestick|تلفاز|شاشة/.test(n))return "تلفاز/بث";
+  if(/ps4|ps5|playstation|xbox|nintendo|console/.test(n))return "منصة ألعاب";
+  if(/printer|hp-|canon|epson|طابعة/.test(n))return "طابعة";
+  if(/cam|camera|كاميرا/.test(n))return "كاميرا";
+  if(/laptop|pc|desktop|macbook|كمبيوتر/.test(n))return "كمبيوتر";
+  if(/router|gateway|modem|راوتر|مودم/.test(n))return "راوتر/بوابة";
+  return "جهاز شبكة";
+}
+// تصريح ضيف فردي: نشط/منتهٍ/ملغي
+function guestPermitStatus(permit,nowMs){
+  if(!permit)return "unknown";
+  if(permit.revokedAt)return "revoked";
+  if(permit.expiresAt&&new Date(permit.expiresAt).getTime()<=(nowMs||Date.now()))return "expired";
+  return "active";
 }
 // لا حذف إطلاقاً: الأرشفة فقط، مع إمكان الاستعادة
 function archiveEntity(e){var c=Object.assign({},e);c.archived=true;c.archivedAt=new Date().toISOString();return c;}
@@ -2532,13 +2590,29 @@ function membersHtml(){
     <span>نوم من <input id="m_bedstart" type="time"></span><span>إلى <input id="m_bedend" type="time"></span>
     <select id="m_home">${homeOptions()}</select>
     <button class="btn primary" onclick="addMember()">إضافة</button></div></div>`+
-  activeOnly(S.members).map(m=>{const st=memberTimeStatus(m,memberUsedMinToday(m.id),hhmm);
+  activeOnly(S.members).map(m=>{const st=memberTimeStatus(m,memberUsedMinToday(m.id),hhmm,new Date().getDay());
+    const rem=memberRemainingToday(m,memberUsedMinToday(m.id));
+    const todayPeriods=schedulePeriodsToday(m,new Date().getDay());
     const devs=activeOnly(S.devices).filter(d=>d.memberId===m.id);
     return `<div class="card"><h3>${m.kind==="child"?"🧒":"👤"} ${esc(m.name)} <span class="badge">${m.kind==="child"?"ابن":"عضو"}</span>
     ${st.blocked?`<span class="badge bad">موقوف الآن: ${esc(st.reason)}</span>`:'<span class="badge ok">متصل مسموح</span>'}</h3>
     <p class="small muted">العمر: ${esc(m.age||"—")} · فلترة: ${esc(m.filterLevel||"none")} · حد يومي: ${m.dailyLimitMin?esc(m.dailyLimitMin)+" دقيقة":"بلا حد"}
     · نوم: ${esc(m.bedStart||"—")} ← ${esc(m.bedEnd||"—")} · استُخدم اليوم: ${memberUsedMinToday(m.id)} دقيقة</p>
-    <p class="small">أجهزته: ${devs.length?devs.map(d=>esc(d.name)).join("، "):"لا أجهزة بعد"}</p>
+    <p class="small">أجهزته: ${devs.length?devs.map(d=>esc(d.name)).join("، "):"لا أجهزة بعد"}
+    ${rem!=null?` · <strong>الوقت المتبقي اليوم: ${rem} دقيقة</strong>`:""}</p>
+    <p class="small"><strong>جدول اليوم (${DAY_NAMES[new Date().getDay()]}):</strong>
+    ${todayPeriods.length?todayPeriods.map(x=>`${esc(x.label||"فترة")} ${esc(x.from)}–${esc(x.to)} ${x.allowed===false?'<span class="badge bad">ممنوع</span>':'<span class="badge ok">مسموح</span>'}`).join(" · "):"لا فترات مجدولة اليوم"}</p>
+    <details><summary><strong>جدول الأيام والفترات</strong></summary>
+    ${(m.schedule||[]).filter(x=>!x.archived).map(x=>`<p class="small">${esc(x.label||"فترة")} · ${x.days.map(d=>DAY_NAMES[d]).join("، ")} · ${esc(x.from)}–${esc(x.to)} · ${x.allowed===false?"ممنوع":"مسموح"}
+      <button class="btn sm warn" onclick="archiveSchedulePeriod('${esc(m.id)}','${esc(x.id)}')">أرشفة</button></p>`).join("")||'<p class="small muted">لا جدول بعد؛ طبّق الجدول المدرسي الجاهز أو أضف فترة.</p>'}
+    <div class="row"><input id="sch_label_${esc(m.id)}" placeholder="اسم الفترة (مثال: وقت الدراسة)">
+    <span>من <input id="sch_from_${esc(m.id)}" type="time" value="17:00"></span>
+    <span>إلى <input id="sch_to_${esc(m.id)}" type="time" value="19:00"></span>
+    <select id="sch_allowed_${esc(m.id)}"><option value="0">ممنوع في الفترة</option><option value="1">مسموح في الفترة</option></select>
+    <select id="sch_days_${esc(m.id)}"><option value="weekdays">أيام الدراسة (أحد–خميس)</option>
+    <option value="weekend">عطلة (جمعة وسبت)</option><option value="all">كل الأيام</option></select>
+    <button class="btn sm primary" onclick="addSchedulePeriod('${esc(m.id)}')">إضافة فترة</button>
+    <button class="btn sm" onclick="applySchoolSchedule('${esc(m.id)}')">طبّق الجدول المدرسي الجاهز</button></div></details>
     <div class="row"><button class="btn sm ${m.paused?"green":"danger"}" onclick="togglePause('${esc(m.id)}')">${m.paused?"استئناف الإنترنت":"إيقاف إنترنت فوري"}</button>
     <button class="btn sm" onclick="editMemberLimits('${esc(m.id)}')">تعديل الحدود والنوم</button>
     <button class="btn sm warn" onclick="archiveItem('members','${esc(m.id)}')">أرشفة</button></div>
@@ -2568,6 +2642,52 @@ function editMemberLimits(id){if(!guardEdit())return;const m=S.members.find(x=>x
   const home=homeById(m.homeId);
   if(isPhoneHotspotHome(home)){render();manualHotspotReminder(home,"speed");return;}
   queueCommand("apply_member_limits",m.homeId,{memberId:id,dailyLimitMin:m.dailyLimitMin,bedStart:m.bedStart,bedEnd:m.bedEnd},"حدود "+m.name);render();}
+function addSchedulePeriod(id){if(!guardEdit())return;const m=S.members.find(x=>x.id===id);
+  const label=$("sch_label_"+id).value.trim(),from=$("sch_from_"+id).value,to=$("sch_to_"+id).value;
+  if(!label||!from||!to||from>=to)return notify("أدخل اسم الفترة ووقتين صحيحين: البداية قبل النهاية.");
+  const daysSel=$("sch_days_"+id).value;
+  const days=daysSel==="weekend"?[5,6]:daysSel==="all"?[0,1,2,3,4,5,6]:[0,1,2,3,4];
+  m.schedule=Array.isArray(m.schedule)?m.schedule:[];
+  m.schedule.push({id:uid("sch"),label,days,from,to,allowed:$("sch_allowed_"+id).value==="1",archived:false});
+  persist("members");queueCommand("apply_member_limits",m.homeId,{memberId:id,schedule:m.schedule},"جدول "+m.name);render();
+  notify("تمت إضافة فترة «"+label+"» إلى جدول "+m.name+". التنفيذ الفعلي على الشبكة عبر البوابة عند اتصالها.");}
+function applySchoolSchedule(id){if(!guardEdit())return;const m=S.members.find(x=>x.id===id);
+  m.schedule=schoolSchedulePreset();persist("members");
+  queueCommand("apply_member_limits",m.homeId,{memberId:id,schedule:m.schedule},"جدول "+m.name);render();
+  notify("تم تطبيق الجدول المدرسي الجاهز على "+m.name+": مدرسة ودراسة ممنوعتان، وبعدهما مسموح حتى العاشرة مساءً. عدّله كما تشاء.");}
+function archiveSchedulePeriod(id,periodId){if(!guardEdit())return;const m=S.members.find(x=>x.id===id);
+  const x=(m.schedule||[]).find(y=>y.id===periodId);if(x){x.archived=true;persist("members");render();}}
+/* تصاريح ضيوف فردية بسجل سابقين — داخل مستند شبكة الضيوف */
+function guestPermitsHtml(g){
+  const permits=Array.isArray(g.permits)?g.permits:[];
+  const active=permits.filter(x=>guestPermitStatus(x)==="active");
+  const past=permits.filter(x=>guestPermitStatus(x)!=="active");
+  const row=x=>{const st=guestPermitStatus(x);
+    return `<p class="small">🎫 <strong>${esc(x.name)}</strong>
+    <span class="badge ${st==="active"?"ok":st==="revoked"?"bad":"warnb"}">${st==="active"?"نشط":st==="revoked"?"ملغي":"منتهٍ"}</span>
+    · ينتهي ${esc(String(x.expiresAt||"").slice(0,16).replace("T"," "))}
+    ${st==="active"?`<button class="btn sm danger" onclick="revokeGuestPermit('${esc(g.id)}','${esc(x.id)}')">إلغاء فوري</button>`:""}</p>`;};
+  return `<h4>🎫 تصاريح ضيوف فردية (${active.length} نشط)</h4>
+  <div class="row"><input id="gp_name_${esc(g.id)}" placeholder="اسم الضيف">
+  <span>المدة (ساعات)<input id="gp_hours_${esc(g.id)}" type="number" min="1" value="24"></span>
+  <button class="btn sm primary" onclick="addGuestPermit('${esc(g.id)}')">إنشاء تصريح ضيف</button></div>
+  ${active.map(row).join("")||'<p class="small muted">لا تصاريح نشطة؛ أنشئ تصريحاً باسم ضيفك ومدته.</p>'}
+  ${past.length?`<details><summary><strong>سجل الضيوف السابقين (${past.length})</strong></summary>${past.map(row).join("")}</details>`:""}
+  <p class="small muted">التصريح ينتهي تلقائياً بوقته؛ إلغاؤه أو انتهاؤه يوقف الضيف فعلياً عند تنفيذ البوابة، ويدوياً بتغيير كلمة الشبكة دون بوابة.</p>`;
+}
+function addGuestPermit(gid){if(!guardEdit())return;const g=S.guestNetworks.find(x=>x.id===gid);
+  const name=$("gp_name_"+gid).value.trim();if(!name)return notify("أدخل اسم الضيف.");
+  const hours=Math.max(1,Number($("gp_hours_"+gid).value)||24);
+  g.permits=Array.isArray(g.permits)?g.permits:[];
+  g.permits.push({id:uid("permit"),name,createdAt:new Date().toISOString(),
+    expiresAt:new Date(Date.now()+hours*3600000).toISOString(),revokedAt:null});
+  persist("guestNetworks");render();
+  notify("تم إنشاء تصريح ضيف لـ"+name+" لمدة "+hours+" ساعة؛ شاركه باركود شبكة الضيوف أعلاه.");}
+function revokeGuestPermit(gid,pid){if(!guardEdit())return;const g=S.guestNetworks.find(x=>x.id===gid);
+  const x=(g.permits||[]).find(y=>y.id===pid);if(!x)return;
+  x.revokedAt=new Date().toISOString();persist("guestNetworks");
+  queueCommand("revoke_guest_permit",g.homeId,{guestId:gid,permitId:pid},"إلغاء تصريح "+x.name);render();
+  notify("أُلغي تصريح "+x.name+" فوراً في النظام؛ يوقفه على الشبكة تنفيذ البوابة، أو غيّر كلمة شبكة الضيوف يدوياً.");}
 function guestsHtml(){
   return activeOnly(S.homes).map(h=>{
     let g=S.guestNetworks.find(x=>x.homeId===h.id&&!x.archived);
@@ -2604,7 +2724,7 @@ function guestsHtml(){
       <button class="btn sm" onclick="downloadGuestQr('${esc(g.id)}')">⬇ تنزيل صورة QR</button>
       <button class="btn sm" onclick="shareGuestQr('${esc(g.id)}')">مشاركة صورة QR</button>
       <button class="btn sm" onclick="copyGuestWifiText('${esc(g.id)}')">نسخ نص الاتصال</button></div>
-      <p class="small muted">نص الاتصال: <code id="qrtext_${esc(g.id)}">${esc(wifiQrPayload(g.ssid,g.password))}</code></p></div></div>`;
+      <p class="small muted">نص الاتصال: <code id="qrtext_${esc(g.id)}">${esc(wifiQrPayload(g.ssid,g.password))}</code></p></div>${guestPermitsHtml(g)}</div>`;
   }).join("")||'<div class="card">أضف منزلاً أولاً من تبويب المنازل.</div>';
 }
 
@@ -2646,6 +2766,7 @@ function hotspotGuestHtml(h,g){
     <div class="row"><button class="btn ${exp?"green":"danger"}" onclick="toggleGuest('${esc(g.id)}',${exp})">${exp?"▶ بدء المشاركة (ثم شغّلها على جوالك)":"إيقاف المشاركة (ثم أوقفها على جوالك)"}</button>
     <button class="btn" onclick="saveGuest('${esc(g.id)}')">حفظ الإعدادات</button>
     <button class="btn warn" onclick="archiveItem('guestNetworks','${esc(g.id)}')">أرشفة</button></div>
+    ${guestPermitsHtml(g)}
     <h4>👥 الأصحاب / المشاركون (${activeParts.length}${g.maxDevices?" من حد "+esc(g.maxDevices)+" أجهزة":""})</h4>
     <div class="row"><input id="hp_name_${esc(g.id)}" name="hn-participant-name" autocomplete="off" placeholder="اسم الصاحب">
     <input id="hp_note_${esc(g.id)}" name="hn-participant-note" autocomplete="off" placeholder="ملاحظة (جهازه، مدة مشاركته…)">
@@ -2780,12 +2901,15 @@ function devicesHtml(){
     <button class="btn primary" onclick="addDevice()">إضافة</button></div></div>
   <div class="card"><table><tr><th>الجهاز</th><th>المالك</th><th>الحالة</th><th>إجراءات</th></tr>
   ${activeOnly(S.devices).map(d=>{const m=S.members.find(x=>x.id===d.memberId);
-    return `<tr><td><strong>${esc(d.name)}</strong><br><span class="small muted"><span dir="ltr">${esc(d.ip||"")}</span> ${esc(d.mac||"")}${d.source==="assistant"?" · رآه المساعد":""}${d.lastSeen?" · آخر ظهور "+esc(String(d.lastSeen).slice(0,16).replace("T"," ")):""}</span></td>
+    return `<tr><td><strong>${esc(d.name)}</strong> ${d.trusted?'<span class="badge ok">موثوق</span>':""}
+    ${d.source==="assistant"&&!d.memberId&&d.lastSeen&&(Date.now()-new Date(d.lastSeen).getTime()<86400000)?'<span class="badge warnb">جديد — راجعه</span>':""}
+    <br><span class="small muted">${esc(deviceTypeGuess(d.name))} · المصنّع: ${esc(macVendor(d.mac))} · <span dir="ltr">${esc(d.ip||"")}</span> ${esc(d.mac||"")}${d.source==="assistant"?" · رآه المساعد":""}${d.lastSeen?" · آخر ظهور "+esc(String(d.lastSeen).slice(0,16).replace("T"," ")):""}</span></td>
     <td>${m?esc(m.name):'<span class="badge warnb">غريب غير مصنّف</span>'}
       <select onchange="transferDevice('${esc(d.id)}',this.value)">${memberOptions(d.memberId)}</select></td>
     <td><span class="badge ${d.blocked?"bad":"ok"}">${d.blocked?"محظور":"مسموح"}</span></td>
     <td><button class="btn sm" onclick="renameDevice('${esc(d.id)}')">تسمية</button>
     <button class="btn sm ${d.blocked?"":"danger"}" onclick="toggleBlock('${esc(d.id)}')">${d.blocked?"إلغاء الحظر":"حظر"}</button>
+    <button class="btn sm" onclick="toggleTrusted('${esc(d.id)}')">${d.trusted?"إلغاء الثقة":"جهاز موثوق"}</button>
     <button class="btn sm warn" onclick="archiveItem('devices','${esc(d.id)}')">أرشفة</button></td></tr>`;}).join("")}
   </table></div>`+archivedHtml("devices","الأجهزة المؤرشفة");
 }
@@ -2793,6 +2917,9 @@ function addDevice(){if(!guardEdit())return;const c=canAdd(myPlan(),"devices",ac
   if(!c.ok)return notify(c.reason);const name=$("d_name").value.trim();if(!name)return notify("أدخل اسم الجهاز.");
   S.devices.push({id:uid("dev"),name,mac:$("d_mac").value.trim(),homeId:$("d_home").value,memberId:$("d_member").value,blocked:false,archived:false});
   persist("devices");render();}
+function toggleTrusted(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);
+  d.trusted=!d.trusted;persist("devices");render();
+  notify(d.trusted?"صار «"+d.name+"» جهازاً موثوقاً عندك.":"أُلغيت ثقة «"+d.name+"».");}
 function renameDevice(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);const n=prompt("اسم الجهاز:",d.name);
   if(n&&n.trim()){d.name=n.trim();persist("devices");render();}}
 function transferDevice(id,memberId){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);d.memberId=memberId;persist("devices");render();}
