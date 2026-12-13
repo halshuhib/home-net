@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS,dominantColorsFromPixels,themeColorsFromPalette,contrastRatio,normalizeOccasionThemes,occasionThemeActive,resolveOccasionAppearance,OCCASION_PRESETS,detectInstallPlatform,INSTALL_GUIDES};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS,dominantColorsFromPixels,themeColorsFromPalette,contrastRatio,normalizeOccasionThemes,occasionThemeActive,resolveOccasionAppearance,OCCASION_PRESETS,detectInstallPlatform,INSTALL_GUIDES,latencyVerdict,hotspotSessionEstimate,connectionInfoLabel};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.11.0");
-    assert(html.includes("الإصدار 1.11.0")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.12.0");
+    assert(html.includes("الإصدار 1.12.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -823,7 +823,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.11.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.12.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
@@ -884,6 +884,24 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
       startsAt:"x",endsAt:"2027-01-01",overlay:{opacity:999,dim:-5,placement:"x"}}]);
     assert.strictEqual(norm[0].image,"");assert.strictEqual(norm[0].startsAt,"");
     assert.strictEqual(norm[0].overlay.opacity,60);assert.strictEqual(norm[0].overlay.placement,"hero");
+  });
+
+
+  t("لوحة نقطة الاتصال الفورية: قياس وحاسبة جلسة وباركود دون تسجيل", () => {
+    assert.strictEqual(api.latencyVerdict(50).label,"ممتاز");
+    assert.strictEqual(api.latencyVerdict(500).level,"bad");
+    assert.strictEqual(api.latencyVerdict("x").level,"unknown");
+    const r=api.hotspotSessionEstimate({quotaGB:20,persons:3,hours:2,quality:"video"});
+    assert.strictEqual(r.gb,9);assert.strictEqual(r.pct,45);
+    assert(api.hotspotSessionEstimate({quotaGB:5,persons:4,hours:3,quality:"hd"}).pct>=100);
+    assert(api.connectionInfoLabel(null).includes("قِس زمن الاستجابة"));
+    assert(api.connectionInfoLabel({effectiveType:"4g",downlink:10,rtt:50}).includes("4G"));
+    ["hotspotNowHtml","متصل بنقطة اتصال جوال؟ استفد الآن — دون تسجيل","measureLatency",
+     "genHotspotNowPw","drawHotspotNowQr","runHotspotSessionCalc","كم ستستهلك جلستك من الباقة",
+     "خطوات جوالك: تشغيل وإيقاف وحظر"].forEach(x=>assert(html.includes(x),x));
+    // اللوحة في أعلى الصفحة الرئيسية وفي نظرة المشترك العامة دون إعداد
+    assert(html.indexOf("${hotspotNowHtml()}")<html.indexOf("${freeToolsHtml()}"));
+    assert(html.includes("return hotspotNowHtml()+myContactCardHtml()"));
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
