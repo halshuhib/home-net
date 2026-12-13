@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.12.1</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.13.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -120,7 +120,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.12.1</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.13.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -156,7 +156,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.12.1";
+var APP_VERSION="1.13.0";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -474,6 +474,36 @@ function speedVerdict(mbps){
   if(n>=15)return{label:"جيدة",note:"تكفي بث HD وتصفحاً لعدة أجهزة."};
   if(n>=5)return{label:"متوسطة",note:"قد يبطأ البث عند اجتماع أجهزة كثيرة."};
   return{label:"ضعيفة",note:"قرّب من الراوتر أو نقطة الاتصال، وقلّل المتصلين والتنزيلات."};
+}
+
+// خدمات مميزة: درجة صحة الشبكة وتوقع نفاد الباقة
+function networkHealthScore(x){
+  x=x||{};let score=100;const tips=[];
+  const mbps=Number(x.mbps)||0;
+  if(!mbps){score-=10;tips.push("قس سرعة اتصالك لتعرف حال شبكتك الحقيقية.");}
+  else if(mbps<5){score-=30;tips.push("سرعتك ضعيفة: قرّب من الراوتر أو نقطة الاتصال وقلّل المتصلين.");}
+  else if(mbps<15){score-=15;tips.push("سرعتك متوسطة: راجع مكان الراوتر والازدحام وقت الذروة.");}
+  if(x.unknownDevices>0){score-=Math.min(25,x.unknownDevices*8);
+    tips.push("عندك "+x.unknownDevices+" جهاز غريب غير مصنّف: راجعه وسمِّه أو احظره.");}
+  if(x.guestsActive&&!x.guestIsolated){score-=10;tips.push("فعّل عزل شبكة الضيوف حتى لا يصل ضيوفك لأجهزتك.");}
+  if(x.childrenWithoutLimits>0){score-=Math.min(20,x.childrenWithoutLimits*7);
+    tips.push("أبناء بلا حد وقت أو موعد نوم: اضبط حدودهم من تبويب الأعضاء.");}
+  if(x.quotaPct!=null&&x.quotaPct>=90){score-=15;tips.push("باقتك قاربت النفاد: خفّف البث عالي الجودة أو جدّد الباقة.");}
+  else if(x.quotaPct!=null&&x.quotaPct>=75){score-=7;tips.push("استهلكت معظم باقتك؛ راقب الاستهلاك هذا الأسبوع.");}
+  score=Math.max(0,Math.min(100,Math.round(score)));
+  const label=score>=85?"ممتازة":score>=70?"جيدة":score>=50?"تحتاج عناية":"تحتاج تدخلاً";
+  if(!tips.length)tips.push("شبكتك في حال طيبة؛ واصل قياس السرعة أسبوعياً ومراجعة الأجهزة الجديدة.");
+  return {score:score,label:label,tips:tips};
+}
+function quotaForecast(usedGB,quotaGB,dayOfMonth,daysInMonth){
+  const used=Number(usedGB)||0,quota=Number(quotaGB)||0;
+  const day=Math.max(1,Number(dayOfMonth)||1),dim=Math.max(day,Number(daysInMonth)||30);
+  if(!quota)return{known:false};
+  const daily=used/day,projected=Math.round(daily*dim*10)/10;
+  const daysLeft=daily>0?Math.floor((quota-used)/daily):null;
+  return{known:true,dailyGB:Math.round(daily*100)/100,projectedGB:projected,
+    willExceed:projected>quota,daysLeft:daysLeft,
+    pct:Math.round(used/quota*100)};
 }
 // لا حذف إطلاقاً: الأرشفة فقط، مع إمكان الاستعادة
 function archiveEntity(e){var c=Object.assign({},e);c.archived=true;c.archivedAt=new Date().toISOString();return c;}
@@ -1913,6 +1943,7 @@ function marketingHtml(){
   <div class="grid">${feats.map(f=>`<div class="card">${ap.images[f[0]]
     ?`<img class="feat-img" src="${esc(ap.images[f[0]])}" alt="" loading="lazy">`
     :`<span class="feat-icon">${f[1]}</span>`}<h3>${esc(f[2])}</h3><p class="muted">${esc(f[3])}</p></div>`).join("")}</div>
+  ${premiumServicesHtml()}
   ${freeToolsHtml()}
   ${plansHtml()}
   <div class="notice info"><strong>حدّ صريح للتحكم الفعلي:</strong> المنصة تدير الإعدادات وتصدر الأوامر، لكن تنفيذها على الشبكة فعلياً (إيقاف عضو، حظر جهاز، تشغيل ضيوف) يتطلب <strong>بوابة وسيطة</strong> في المنزل أو راوتراً مدعوماً يتصل بالمنصة وينفّذ الأوامر المعلّقة. دون بوابة تبقى الأوامر بحالة «بانتظار التنفيذ» ولا ندّعي أنها نُفّذت. وإن كان مصدر اتصالك <strong>نقطة اتصال جوال</strong> بلا مودم، فالإدارة إعداد ومشاركة وتنبيهات واستهلاك باقة، والإيقاف والحظر وحد السرعة يدوياً من جوالك نفسه بخطوات هواوي وأندرويد وآيفون داخل النظام.</div>`;
@@ -1994,8 +2025,173 @@ async function countAdStat(adId,field){
   adCountedThisSession[key]=true;
   try{await db.collection("ads").doc(adId).update({[field]:firebase.firestore.FieldValue.increment(1)});}catch(e){}
 }
+
+/* ---------- ✨ خدمات مميزة بإخراج مميز ---------- */
+function premiumServicesHtml(){
+  const items=[
+    ["💚","درجة صحة الشبكة","رقم واحد من 100 يلخص حال شبكتك وتوصيات مرتبة: افعل هذا أولاً."],
+    ["🌿","رفيق نقطة الاتصال","قياس وباركود مشاركة وحاسبة جلسة، دون تسجيل ودون نطق كلمات مرور."],
+    ["🗺️","خريطة تغطية بيتك","قس السرعة في كل غرفة واعرف أين الإشارة قوية وأين تضع المقوي."],
+    ["🔮","توقع نفاد الباقة","نحسب من استهلاكك متى تنفد باقتك قبل أن تفاجئك."],
+    ["🎯","وضع التركيز والامتحانات","زر واحد يوقف أجهزة الأبناء مؤقتاً ثم يعود كل شيء وحده."],
+    ["👨‍👩‍👧‍👦","تقرير الأسرة الأسبوعي","ملخص أنيق لأوقات الأبناء والضيوف والاستهلاك يشارك بواتساب."],
+    ["📡","رادار الأجهزة الغريبة","تنبيه فوري عند ظهور جهاز جديد لم تصنّفه."],
+    ["🚀","قياس سرعة بسجل","سرعتك الآن وحكم واضح وسجل قياساتك محفوظ في جهازك."]];
+  return `<section class="card" style="border:2px solid var(--accent)"><h2 style="text-align:center">✨ خدمات مميزة صُممت لتريحك</h2>
+  <p class="muted" style="text-align:center">ليست قائمة مزايا مدفونة؛ كل خدمة تجربها الآن بضغطة، وبعضها دون تسجيل أصلاً.</p>
+  <div class="grid">${items.map(i=>`<div class="card"><span class="feat-icon">${i[0]}</span><h3>${i[1]}</h3><p class="muted">${i[2]}</p></div>`).join("")}</div>
+  <div class="row" style="justify-content:center;margin-top:10px">
+  <button class="btn primary" onclick="document.getElementById('hotspotNow').scrollIntoView({behavior:'smooth'})">جرّب رفيق نقطة الاتصال الآن</button>
+  <button class="btn" onclick="openSubscribe('family')">ابدأ تجربتك المجانية</button></div></section>`;
+}
+function hotspotCompanionHtml(){
+  return `<div class="card" id="hotspotNow" style="border:2px solid var(--accent)">
+  <h2 style="margin-top:0">🌿 رفيق نقطة اتصالك — بين يديك الآن</h2>
+  <p class="muted">أنت تشارك إنترنت جوالك مع أصحابك؟ اطمئن على اتصالك، وشارك شبكتك بباركود أنيق
+  دون نطق كلمات مرور، واعرف كلفة جلستك على باقتك قبل أن تبدأ. كلها محلياً في متصفحك ودون تسجيل.
+  وبلطف وصدق: تشغيل نقطة الاتصال وإيقافها من إعدادات جوالك نفسه.</p>
+  <div class="grid">
+  <div class="card"><h3>📶 كيف حال اتصالك؟</h3>
+    <button class="btn primary" onclick="runSpeedTest()">قس سرعتي الآن</button>
+    <div id="speed_result"></div></div>
+  <div class="card"><h3>🔗 شاركها بباركود أنيق</h3>
+    <form autocomplete="off" onsubmit="return false"><div class="row">
+    <span>اسم الشبكة<input id="hn_ssid" name="hn-hotspot-ssid" autocomplete="off" value="MyHotspot" oninput="drawHotspotQr()"></span>
+    <span>كلمة المرور<input id="hn_pw" name="hn-hotspot-secret" autocomplete="off" data-lpignore="true" value="" oninput="drawHotspotQr()"></span></div></form>
+    <div class="row" style="margin-top:10px"><button class="btn primary" onclick="genHotspotPw()">ولّد كلمة قوية</button>
+    <button class="btn" onclick="downloadHotspotQr()">تنزيل صورة QR</button></div>
+    <div class="qrbox" id="hn_qr" style="margin-top:10px"></div>
+    <p class="small muted">اجعل اسم شبكة جوالك وكلمتها مطابقين لما هنا، ثم يمسح صاحبك الباركود فيتصل. الكلمة لا تُرسل لأي مكان.</p></div>
+  <div class="card"><h3>🧮 باقتك في أمان؟</h3>
+    <div class="row"><span>باقتك المتبقية GB<input id="hn_quota" type="number" min="0" value="20" autocomplete="off"></span>
+    <span>عدد المتصلين<input id="hn_persons" type="number" min="1" value="3" autocomplete="off"></span></div>
+    <div class="row"><span>مدة الجلسة بالساعات<input id="hn_hours" type="number" min="0" step="0.5" value="2" autocomplete="off"></span>
+    <span>نوع الاستخدام<select id="hn_quality"><option value="light">تواصل وتصفح</option>
+    <option value="video" selected>فيديو وبث</option><option value="hd">فيديو عالي الجودة</option>
+    <option value="gaming">ألعاب</option></select></span></div>
+    <button class="btn primary" style="margin-top:10px" onclick="runSessionCalc()">احسب بهدوء</button>
+    <div id="hn_session_result"></div></div></div></div>`;
+}
+function hotspotQrCanvas(){
+  const ssid=($("hn_ssid")||{}).value||"",pw=($("hn_pw")||{}).value||"";
+  if(!ssid||!pw)return null;
+  const qr=qrMatrix(wifiQrPayload(ssid,pw));if(!qr)return null;
+  const quiet=4,scale=8,size=(qr.size+quiet*2)*scale;
+  const c=document.createElement("canvas");c.width=size;c.height=size;
+  const ctx=c.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,size,size);ctx.fillStyle="#000000";
+  qr.modules.forEach((row,y)=>row.forEach((dark,x)=>{if(dark)ctx.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale);}));
+  return c;
+}
+function drawHotspotQr(){const el=$("hn_qr");if(!el)return;const c=hotspotQrCanvas();el.innerHTML="";
+  if(c)el.appendChild(c);else el.innerHTML='<span class="small muted">ولّد كلمة قوية ليظهر الباركود هنا.</span>';}
+function genHotspotPw(){$("hn_pw").value=genStrongWifiPassword(14);drawHotspotQr();}
+function downloadHotspotQr(){const c=hotspotQrCanvas();if(!c)return alert("ولّد كلمة قوية أولاً ليظهر الباركود.");
+  const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="hotspot-qr.png";a.click();}
+function runSessionCalc(){
+  const rates={light:0.15,video:0.7,hd:1.5,gaming:0.4};
+  const gb=Math.round((rates[$("hn_quality").value]||0.7)*(Number($("hn_persons").value)||1)*(Number($("hn_hours").value)||0)*10)/10;
+  const quota=Number($("hn_quota").value)||0;
+  const pct=quota?Math.round(gb/quota*100):null;
+  $("hn_session_result").innerHTML=`<div class="notice ${pct!=null&&pct>=50?"":"info"}">جلستك قد تستهلك نحو <strong>${gb} GB</strong>${pct!=null?` — أي <strong>${pct}%</strong> من باقتك المتبقية`:""}.
+  ${pct!=null&&pct>=50?"انتبه: هذه جلسة ثقيلة على باقتك.":"باقتك في أمان مع هذه الجلسة غالباً."}</div>`;
+}
+function healthAndRadarHtml(){
+  let hist=[];try{hist=JSON.parse(localStorage.getItem("hn_speed_history")||"[]");}catch(e){}
+  const unknown=activeOnly(S.devices).filter(d=>!d.memberId&&!d.blocked);
+  const children=activeOnly(S.members).filter(m=>m.kind==="child"||m.isChild);
+  const noLimits=children.filter(m=>!(Number(m.dailyLimitMin)>0)&&!m.bedStart).length;
+  const month=todayStr().slice(0,7);
+  const usedMonth=usageSum(u=>String(u.date||"").startsWith(month));
+  const quota=Number(S.tenant&&S.tenant.simQuotaGB)||0;
+  const h=networkHealthScore({mbps:hist.length?hist[0].mbps:0,unknownDevices:unknown.length,
+    childrenWithoutLimits:noLimits,quotaPct:quota?Math.round(usedMonth/quota*100):null,
+    guestsActive:activeOnly(S.guestNetworks).some(g=>g.enabled),guestIsolated:true});
+  return `<div class="card" style="border:2px solid var(--accent)"><h3>💚 درجة صحة شبكتك: <span class="kpi">${h.score}/100</span> — ${esc(h.label)}</h3>
+  <ol class="steps">${h.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>
+  ${unknown.length?`<div class="notice"><strong>📡 رادار الأجهزة الغريبة:</strong> ${unknown.length} جهاز غير مصنّف (${unknown.slice(0,5).map(d=>esc(d.name||d.mac||"جهاز")).join("، ")}).
+  <button class="btn sm" onclick="goTenantTab('devices')">راجعها الآن</button></div>`
+  :`<p class="small muted">📡 رادار الأجهزة الغريبة: لا أجهزة مجهولة الآن، شبكتك نظيفة.</p>`}
+  <div class="row" style="margin-top:8px">
+  <button class="btn" onclick="startFocusMode(2)">🎯 وضع التركيز ساعتين</button>
+  <button class="btn" onclick="startFocusMode(4)">🎯 وضع الامتحانات 4 ساعات</button>
+  <button class="btn green" onclick="shareWeeklyReport()">👨‍👩‍👧‍👦 تقرير الأسرة بواتساب</button></div>
+  <p class="small muted">وضع التركيز يوقف أجهزة الأبناء مؤقتاً (تنفيذ فعلي عبر البوابة أو يدوياً في نقطة الاتصال) ويستأنف وحده بعد المدة عند فتحك اللوحة.</p></div>`;
+}
+function startFocusMode(hours){
+  if(!guardEdit())return;
+  const kids=activeOnly(S.members).filter(m=>(m.kind==="child"||m.isChild)&&!m.paused);
+  if(!kids.length)return alert("لا أبناء مسجلين أو كلهم موقوفون أصلاً؛ أضف أبناءك من تبويب الأعضاء.");
+  if(!confirm("إيقاف إنترنت "+kids.length+" من الأبناء لمدة "+hours+" ساعة؟"))return;
+  const until=new Date(Date.now()+hours*3600*1000).toISOString();
+  kids.forEach(m=>{m.paused=true;m.focusUntil=until;
+    const home=S.homes.find(h=>h.id===m.homeId);
+    if(home&&!isPhoneHotspotHome(home))queueCommand("pause_member",m.homeId,{memberId:m.id},"وضع تركيز: إيقاف "+m.name);});
+  render();alert("بدأ وضع التركيز حتى "+until.slice(11,16)+"؛ سيستأنف وحده بعد المدة عند فتحك اللوحة.");
+}
+function endExpiredFocus(){
+  let changed=false;const now=new Date().toISOString();
+  (S.members||[]).forEach(m=>{if(m.focusUntil&&m.focusUntil<=now&&m.paused){
+    m.paused=false;m.focusUntil="";changed=true;
+    const home=(S.homes||[]).find(h=>h.id===m.homeId);
+    if(home&&!isPhoneHotspotHome(home)&&typeof queueCommand==="function")
+      queueCommand("resume_member",m.homeId,{memberId:m.id},"انتهاء وضع التركيز: استئناف "+m.name);}});
+  return changed;
+}
+function shareWeeklyReport(){
+  const weekAgo=addDays(todayStr(),-6);
+  const weekGB=usageSum(u=>u.date>=weekAgo);
+  const unknown=activeOnly(S.devices).filter(d=>!d.memberId).length;
+  const text="👨‍👩‍👧‍👦 تقرير أسرتنا الأسبوعي — شبكتي المنزلية\n"
+    +"الاستهلاك هذا الأسبوع: "+weekGB.toFixed(2)+" GB\n"
+    +"الأعضاء: "+activeOnly(S.members).length+" · الأجهزة: "+activeOnly(S.devices).length
+    +" · أجهزة غريبة: "+unknown+"\n"
+    +"شبكات ضيوف مفعّلة: "+activeOnly(S.guestNetworks).filter(g=>g.enabled).length;
+  window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank","noopener");
+}
+function coverageMapHtml(){
+  let rooms=[];try{rooms=JSON.parse(localStorage.getItem("hn_coverage")||"[]");}catch(e){}
+  const color=m=>m>=40?"var(--accent2)":m>=15?"#e0a100":"var(--danger)";
+  return `<div class="card"><h3>🗺️ خريطة تغطية بيتك</h3>
+  <p class="small muted">امشِ بجوالك أو كمبيوترك إلى كل غرفة، اكتب اسمها وقس السرعة فيها؛ نرسم لك خريطة ألوان
+  تعرف بها أين الإشارة قوية وأين تحتاج مقوياً. القياسات محفوظة في جهازك فقط.</p>
+  <div class="row"><span>اسم الغرفة<input id="cov_room" autocomplete="off" placeholder="مثال: المجلس"></span>
+  <button class="btn primary" onclick="measureRoom()">قس سرعة هذه الغرفة</button></div>
+  <div id="cov_result"></div>
+  ${rooms.length?`<div class="grid" style="margin-top:10px">${rooms.map(r=>`<div class="card" style="border-top:6px solid ${color(r.mbps)}">
+    <strong>${esc(r.room)}</strong><div class="kpi">${esc(r.mbps)}</div><div class="small muted">Mbps · ${esc(speedVerdict(r.mbps).label)} · ${esc(r.at)}</div></div>`).join("")}</div>
+  <p class="small">${rooms.some(r=>r.mbps<15)?"أضعف غرفة تحتاج مقوي إشارة أو تقريب الراوتر منها.":"تغطيتك جيدة في كل الغرف المقاسة."}</p>`:""}</div>`;
+}
+async function measureRoom(){
+  const room=($("cov_room").value||"").trim();
+  if(!room)return alert("اكتب اسم الغرفة أولاً.");
+  const el=$("cov_result");el.innerHTML='<p class="small muted">جارٍ قياس سرعة '+esc(room)+'…</p>';
+  try{
+    const bytes=3000000,start=performance.now();
+    const r=await fetch("https://speed.cloudflare.com/__down?bytes="+bytes,{cache:"no-store"});
+    const buf=await r.arrayBuffer();const sec=(performance.now()-start)/1000;
+    const mbps=Math.round(buf.byteLength*8/sec/100000)/10;
+    let rooms=[];try{rooms=JSON.parse(localStorage.getItem("hn_coverage")||"[]");}catch(e){}
+    rooms=rooms.filter(x=>x.room!==room);
+    rooms.push({room:room,mbps:mbps,at:todayStr()});
+    localStorage.setItem("hn_coverage",JSON.stringify(rooms.slice(0,20)));
+    render();
+  }catch(e){el.innerHTML='<div class="notice err">تعذر القياس في هذه الغرفة؛ تحقق من الاتصال وأعد المحاولة.</div>';}
+}
+function quotaForecastHtml(){
+  const today=todayStr(),month=today.slice(0,7);
+  const used=usageSum(u=>String(u.date||"").startsWith(month));
+  const quota=Number(S.tenant&&S.tenant.simQuotaGB)||0;
+  const dim=new Date(Number(today.slice(0,4)),Number(today.slice(5,7)),0).getDate();
+  const f=quotaForecast(used,quota,Number(today.slice(8,10)),dim);
+  if(!f.known)return "";
+  return `<div class="card"><h3>🔮 توقع نفاد باقتك</h3>
+  <p>استهلكت <strong>${used.toFixed(2)} GB</strong> من <strong>${quota} GB</strong> (${f.pct}%)،
+  بمعدل <strong>${f.dailyGB} GB يومياً</strong>؛ المتوقع نهاية الشهر <strong>${f.projectedGB} GB</strong>.</p>
+  ${f.willExceed?`<div class="notice"><strong>انتبه:</strong> بهذا المعدل تنفد باقتك قبل نهاية الشهر${f.daysLeft!=null?" بنحو "+f.daysLeft+" يوم":""}؛ خفّف البث عالي الجودة أو جدّد مبكراً.</div>`
+  :`<p class="small muted">باقتك تكفيك هذا الشهر بهذا المعدل غالباً.</p>`}</div>`;
+}
 function freeToolsHtml(){
-  return `${sectionImageHtml("freeTools")}<h2 style="text-align:center">خدمات مجانية للزوار — دون تسجيل</h2>
+  return hotspotCompanionHtml()+`${sectionImageHtml("freeTools")}<h2 style="text-align:center">خدمات مجانية للزوار — دون تسجيل</h2>
   <p class="muted" style="text-align:center">جرّب بنفسك قبل الاشتراك: كل الأدوات تعمل <strong>محلياً في متصفحك</strong> ولا تُرسل بياناتك ولا تحفظها في أي مكان،
   إلا سجل الراوترات غير المدعومة وبإقرارك الصريح قبل الإرسال فقط. حقول هذه الأدوات ليست حقول دخول، فلا يملؤها متصفحك ببريدك أو كلمة مرورك.</p>
   <div class="card" id="compatCard"><h3>🔍 اختبار توافق راوترك — اتصال مباشر تلقائي</h3>
@@ -2247,7 +2443,8 @@ function tenantOverview(){
   const byMember={};S.usage.filter(u=>!u.archived&&u.date>=weekAgo).forEach(u=>{byMember[u.memberId]=(byMember[u.memberId]||0)+(Number(u.gb)||0);});
   const topId=Object.keys(byMember).sort((a,b)=>byMember[b]-byMember[a])[0];
   const topMember=S.members.find(m=>m.id===topId);
-  return myContactCardHtml()+tenantTipsHtml()+tenantChartsHtml()+`<div class="grid">
+  endExpiredFocus();
+  return healthAndRadarHtml()+myContactCardHtml()+tenantTipsHtml()+tenantChartsHtml()+`<div class="grid">
     <div class="card"><div class="muted">الخطة</div><div class="kpi">${esc(plan?plan.name:"—")}</div>
       <div class="small">الحالة: <span class="badge ${subscriptionActive(S.sub)?"ok":"bad"}">${esc(subscriptionStatusLabel(S.sub))}</span>
       حتى ${fmtDate(S.sub&&correctedSubscriptionEnd(S.sub))}${S.sub&&S.sub.billingPeriod?` · الفترة: ${billingPeriodLabel(S.sub.billingPeriod)}`:""}${plan?(()=>{const pr=planPricing(plan,S.settings);return `<br>شهري ${pr.monthly} ر.س · سنوي ${pr.yearly} ر.س <span class="save-badge">خصم سنوي ${pr.discountPct}% — وفّر ${pr.saving} ر.س</span>`;})():""}</div></div>
@@ -2754,7 +2951,7 @@ function usageHtml(){
   const row=(label,fn)=>`<tr><td>${esc(label)}</td><td>${usageSum(u=>fn(u)&&u.date===today).toFixed(2)}</td><td>${usageSum(u=>fn(u)&&String(u.date||"").startsWith(month)).toFixed(2)}</td></tr>`;
   const usedMonth=usageSum(u=>String(u.date||"").startsWith(month));
   const q=quotaStatus(usedMonth,S.tenant&&S.tenant.simQuotaGB,S.tenant&&S.tenant.quotaAlertPct);
-  return speedTestHtml()+`<div class="card"><h3>📈 مؤشرات الاستهلاك الرسومية</h3>${tenantChartsHtml()}</div>
+  return quotaForecastHtml()+coverageMapHtml()+speedTestHtml()+`<div class="card"><h3>📈 مؤشرات الاستهلاك الرسومية</h3>${tenantChartsHtml()}</div>
   ${hotspotUsageHtml()}
   <div class="card"><h3>باقة الشريحة / باقة الجوال وتنبيه النفاد</h3><div class="row">
     <span>حجم الباقة GB<input id="q_gb" type="number" min="0" value="${esc(S.tenant&&S.tenant.simQuotaGB||0)}"></span>

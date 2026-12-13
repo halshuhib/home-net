@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS,dominantColorsFromPixels,themeColorsFromPalette,contrastRatio,normalizeOccasionThemes,occasionThemeActive,resolveOccasionAppearance,OCCASION_PRESETS,detectInstallPlatform,INSTALL_GUIDES,subscriptionInvoice,speedVerdict};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS,dominantColorsFromPixels,themeColorsFromPalette,contrastRatio,normalizeOccasionThemes,occasionThemeActive,resolveOccasionAppearance,OCCASION_PRESETS,detectInstallPlatform,INSTALL_GUIDES,subscriptionInvoice,speedVerdict,networkHealthScore,quotaForecast};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.12.1");
-    assert(html.includes("الإصدار 1.12.1")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.13.0");
+    assert(html.includes("الإصدار 1.13.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -823,7 +823,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.12.1","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.13.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
@@ -895,6 +895,19 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
      "المشاهدات:","النقرات:","رقابة أبوية فورية عبر DNS","countAdStat"]
       .forEach(x=>assert(html.includes(x),x));
     assert(rules.includes("hasOnly(['impressions', 'clicks'])"));
+  });
+
+
+  t("خدمات مميزة: صحة شبكة ورفيق نقطة اتصال وتغطية وتوقع وفوكس", () => {
+    const h=api.networkHealthScore({mbps:50,unknownDevices:0,childrenWithoutLimits:0,quotaPct:40});
+    assert.strictEqual(h.score,100);
+    assert(api.networkHealthScore({mbps:2,unknownDevices:2}).score<60);
+    const f=api.quotaForecast(50,100,15,30);
+    assert.strictEqual(f.projectedGB,100); assert.strictEqual(f.willExceed,false);
+    assert.strictEqual(api.quotaForecast(80,100,15,30).willExceed,true);
+    ["خدمات مميزة صُممت لتريحك","رفيق نقطة اتصالك","درجة صحة شبكتك","رادار الأجهزة الغريبة",
+     "خريطة تغطية بيتك","توقع نفاد باقتك","وضع التركيز","تقرير الأسرة بواتساب"]
+      .forEach(x=>assert(html.includes(x),x));
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
