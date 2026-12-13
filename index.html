@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.12.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.12.1</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -120,7 +120,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.12.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.12.1</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -156,7 +156,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.12.0";
+var APP_VERSION="1.12.1";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -460,11 +460,11 @@ function memberTimeStatus(member,usedMinutesToday,hhmm){
   if(member.dailyLimitMin>0&&usedMinutesToday>=member.dailyLimitMin)return{blocked:true,reason:"بلغ الحد اليومي"};
   return{blocked:false,reason:""};
 }
-// فاتورة ضريبية سعودية: ضريبة قيمة مضافة 15%
-function vatInvoice(amountBeforeVat){
-  var before=Math.max(0,Number(amountBeforeVat)||0);
-  var vat=Math.round(before*0.15*100)/100;
-  return {beforeVat:before,vat:vat,total:Math.round((before+vat)*100)/100,ratePct:15};
+// فاتورة اشتراك دون ضريبة: حسين غير مسجل في ضريبة القيمة المضافة،
+// فلا تُضاف أي ضريبة والمبلغ الإجمالي هو سعر الخطة نفسه.
+function subscriptionInvoice(amount){
+  var total=Math.max(0,Number(amount)||0);
+  return {subtotal:total,tax:0,total:total};
 }
 function speedVerdict(mbps){
   var n=Number(mbps);
@@ -1972,16 +1972,16 @@ function showVatInvoice(tenantId){
   const plan=planById(sub&&sub.planId)||{};const pr=planPricing(plan,S.settings);
   const period=sub&&sub.billingPeriod==="monthly"?"monthly":"yearly";
   const amount=period==="monthly"?pr.monthly:pr.yearly;
-  const inv=vatInvoice(amount);
+  const inv=subscriptionInvoice(amount);
   const no="INV-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+String(tenantId).slice(-4).toUpperCase();
   $("modal").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">
-  <h2 style="text-align:center">🧾 فاتورة ضريبية</h2>
+  <h2 style="text-align:center">🧾 فاتورة اشتراك</h2>
   <p class="small">رقم الفاتورة: <strong>${esc(no)}</strong> · التاريخ: ${todayStr()}<br>
   من: شبكتي المنزلية — حسين يوسف الشهيب<br>إلى: ${esc(t?t.name:"—")} ${t&&t.contactEmail?"· "+esc(t.contactEmail):""}</p>
   <table><tr><th>البند</th><th>المبلغ</th></tr>
-  <tr><td>اشتراك خطة ${esc(plan.name||"—")} (${billingPeriodLabel(period)})</td><td>${inv.beforeVat} ر.س</td></tr>
-  <tr><td>ضريبة القيمة المضافة (${inv.ratePct}%)</td><td>${inv.vat} ر.س</td></tr>
+  <tr><td>اشتراك خطة ${esc(plan.name||"—")} (${billingPeriodLabel(period)})</td><td>${inv.subtotal} ر.س</td></tr>
   <tr><td><strong>الإجمالي المستحق</strong></td><td><strong>${inv.total} ر.س</strong></td></tr></table>
+  <p class="small muted">المبلغ دون ضريبة قيمة مضافة.</p>
   <p class="small muted">السداد خارج النظام؛ سجّله من لوحة المشتركين بعد استلامه لتفعيل الاشتراك.</p>
   <div class="row"><button class="btn primary" onclick="window.print()">طباعة / حفظ PDF</button>
   <button class="btn" onclick="closeModal()">إغلاق</button></div></div></div>`;
@@ -3010,7 +3010,7 @@ function ownerSubsHtml(){
       <button class="btn sm green" onclick="createOwnerFreeSubscription()">تجديد/ترقية مجاناً</button>`
       :`<button class="btn sm green" onclick="ownerActivate('${esc(t.id)}')">تفعيل بالفترة المختارة</button>
       <button class="btn sm danger" onclick="ownerSuspend('${esc(t.id)}')">إيقاف الاشتراك</button>
-      <button class="btn sm" onclick="showVatInvoice('${esc(t.id)}')">🧾 فاتورة ضريبية</button>
+      <button class="btn sm" onclick="showVatInvoice('${esc(t.id)}')">🧾 فاتورة اشتراك</button>
       <button class="btn sm" onclick="ownerPayment('${esc(t.id)}')">تسجيل سداد خارجي</button>`}
       <button class="btn sm" onclick="ownerEditContact('${esc(t.id)}')">تحديث بيانات التواصل</button>
       ${t.contactPhone?`<a class="btn sm" target="_blank" rel="noopener noreferrer" href="${esc(whatsappLink(t.contactPhone,"مرحباً "+(t.name||"")+"، معك إدارة شبكتي المنزلية."))}" onclick="recordContact('${esc(t.id)}')">واتساب</a>`:""}
