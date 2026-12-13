@@ -186,7 +186,181 @@ var DEFAULT_PLANS=[
   {id:"smallbiz",name:"أعمال صغيرة",priceYear:499,maxHomes:5,maxMembers:40,maxDevices:150,archived:false,sort:3,
    features:"حتى 5 مواقع، أعضاء أكثر، شبكات ضيوف بحدود سرعة وأجهزة"}
 ];
-var DEFAULT_SETTINGS={extraAdFee:49,bannerText:"أدر شبكة منزلك من أي مكان: أبناء، ضيوف، أجهزة، استهلاك.",trialDays:14};
+var DEFAULT_SETTINGS={extraAdFee:49,bannerText:"أدر شبكة منزلك من أي مكان: أبناء، ضيوف، أجهزة، استهلاك.",trialDays:14,supportedRouters:DEFAULT_SUPPORTED_ROUTERS};
+
+/* ---------- اختبار توافق الراوتر والخدمات المجانية للزوار ---------- */
+// قائمة الراوترات المدعومة: تبدأ بهواوي/بروفي 5G، ويحرّرها المالك من إعدادات المنصة
+// (platform/settings.supportedRouters) دون تعديل كود. المستوى: full مدعوم كلياً
+// عبر البوابة الوسيطة، partial جزئياً، وما عداه غير مدعوم بعد.
+var DEFAULT_SUPPORTED_ROUTERS=[
+  {brand:"Huawei",brandAr:"هواوي",model:"H155-381",level:"full",note:"راوتر 5G Wi-Fi 6 (Brovi) — الدعم الكلي عبر البوابة الوسيطة"},
+  {brand:"Brovi",brandAr:"بروفي",model:"H155-381",level:"full",note:"راوتر 5G Wi-Fi 6 — الدعم الكلي عبر البوابة الوسيطة"},
+  {brand:"Huawei",brandAr:"هواوي",model:"H122-373",level:"full",note:"راوتر 5G CPE Pro — الدعم الكلي عبر البوابة الوسيطة"},
+  {brand:"Huawei",brandAr:"هواوي",model:"H112-372",level:"full",note:"راوتر 5G CPE Pro — الدعم الكلي عبر البوابة الوسيطة"},
+  {brand:"Huawei",brandAr:"هواوي",model:"H158-381",level:"partial",note:"طراز 5G حديث: دعم جزئي حتى اكتمال اختباره"},
+  {brand:"Huawei",brandAr:"هواوي",model:"",level:"partial",note:"أي راوتر هواوي/بروفي آخر: دعم جزئي (إعدادات ومنصة، وتنفيذ بحسب واجهته)"},
+  {brand:"Brovi",brandAr:"بروفي",model:"",level:"partial",note:"أي راوتر بروفي آخر: دعم جزئي"}
+];
+function normRouterText(v){
+  return String(v==null?"":v).toLowerCase().trim()
+    .replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")
+    .replace(/[\s_\-./]+/g,"");
+}
+var ROUTER_BRAND_ALIASES={huawei:["huawei","هواوي"],brovi:["brovi","بروفي"],
+  tp:["tplink","تيبي لينك","تيبيلينك"],zte:["zte","زدتياي"],nokia:["nokia","نوكيا"],
+  netgear:["netgear","نتقير"],asus:["asus","اسوس"],xiaomi:["xiaomi","شاومي"],
+  dlink:["dlink","ديلينك"],linksys:["linksys","لينكسيس"],stc:["stc","اس تي سي"],
+  zain:["zain","زين"],mobily:["mobily","موبايلي"]};
+function routerBrandKey(v){
+  var n=normRouterText(v);
+  for(var k in ROUTER_BRAND_ALIASES)
+    if(ROUTER_BRAND_ALIASES[k].some(function(a){return normRouterText(a)===n||n.indexOf(normRouterText(a))>=0;}))return k;
+  return n;
+}
+var COMPAT_FEATURES={
+  full:["إدارة الأعضاء والأبناء بحدود وقت ونوم وإيقاف فوري (تنفيذ عبر البوابة الوسيطة)",
+        "شبكة ضيوف معزولة بكلمة مؤقتة وانتهاء تلقائي ورمز QR",
+        "قائمة أجهزة وتنبيه جهاز غريب وحظر وتسمية",
+        "استهلاك كل عضو وجهاز وتنبيه باقة الشريحة","إدارة من خارج المنزل"],
+  partial:["كل مزايا المنصة الإدارية: أعضاء وأبناء وضيوف وأجهزة واستهلاك يدوي",
+        "تنفيذ الأوامر على الشبكة بحسب ما تتيحه واجهة راوترك — قد لا تعمل كل الأوامر",
+        "شبكة ضيوف من إعدادات الراوتر نفسه إن توفرت فيه"],
+  unsupported:["مزايا المنصة الإدارية والتجربة المجانية متاحة لك الآن",
+        "تنفيذ الأوامر على شبكتك غير مدعوم بعد لهذا الطراز — لا نعدك به",
+        "بموافقتك نسجّل طرازك لنطوّر دعمه بحسب كثرة الطلب"]
+};
+function checkRouterCompatibility(input,supportedList){
+  input=input||{};
+  var list=(supportedList&&supportedList.length)?supportedList:DEFAULT_SUPPORTED_ROUTERS;
+  var brandKey=routerBrandKey(input.brand),modelN=normRouterText(input.model);
+  var exact=null,brandPartial=null;
+  list.forEach(function(r){
+    if(r.archived)return;
+    if(routerBrandKey(r.brand)!==brandKey&&routerBrandKey(r.brandAr||"")!==brandKey)return;
+    var rm=normRouterText(r.model);
+    if(rm&&modelN&&(rm===modelN||modelN.indexOf(rm)>=0||rm.indexOf(modelN)>=0))exact=r;
+    else if(!rm)brandPartial=r;
+  });
+  var hit=exact||brandPartial;
+  var level=hit?(hit.level==="full"?"full":"partial"):"unsupported";
+  return {level:level,
+    label:level==="full"?"مدعوم كلياً":level==="partial"?"مدعوم جزئياً":"غير مدعوم بعد",
+    matched:hit?((hit.brandAr||hit.brand)+" "+(hit.model||"")).trim():"",
+    note:hit?(hit.note||""):"هذا الطراز ليس في قائمة الدعم الحالية.",
+    features:COMPAT_FEATURES[level].slice(),
+    honestNote:"التنفيذ الفعلي على الشبكة يتطلب بوابة وسيطة في المنزل أو راوتراً مدعوماً يتصل بالمنصة؛ دونها تبقى الأوامر «بانتظار التنفيذ»."};
+}
+// فحص قوة كلمة مرور الشبكة محلياً في المتصفح — لا تُرسل لأي مكان
+function passwordStrength(pw){
+  pw=String(pw||"");var score=0,tips=[];
+  if(pw.length>=8)score++;else tips.push("اجعلها 12 حرفاً فأكثر");
+  if(pw.length>=12)score++;
+  if(/[a-z]/.test(pw)&&/[A-Z]/.test(pw))score++;else tips.push("امزج حروفاً صغيرة وكبيرة");
+  if(/[0-9]/.test(pw))score++;else tips.push("أضف أرقاماً");
+  if(/[^A-Za-z0-9]/.test(pw))score++;else tips.push("أضف رمزاً مثل ! أو #");
+  if(/(.)\1\1/.test(pw)||/1234|abcd|password|admin|qwerty/i.test(pw)){score=Math.max(0,score-2);tips.push("تجنب التكرار والكلمات الشائعة");}
+  var label=score>=5?"قوية جداً":score>=4?"قوية":score>=3?"متوسطة":score>=2?"ضعيفة":"ضعيفة جداً";
+  return {score:score,max:6,label:label,tips:tips};
+}
+function genStrongWifiPassword(len){
+  var groups=["ABCDEFGHJKLMNPQRSTUVWXYZ","abcdefghjkmnpqrstuvwxyz","23456789","!@#$%*-_"];
+  var all=groups.join(""),n=Math.max(12,len||16),buf=new Uint8Array(n);
+  (globalThis.crypto||{}).getRandomValues?crypto.getRandomValues(buf):buf.forEach(function(_,i){buf[i]=Math.floor(Math.random()*256);});
+  var out=groups.map(function(g,i){return g[buf[i]%g.length];}).join("");
+  for(var i=groups.length;i<n;i++)out+=all[buf[i]%all.length];
+  return out.split("").sort(function(){return Math.random()-0.5;}).join("");
+}
+// حاسبة استهلاك باقة الشريحة: تقدير تقريبي صريح لا وعد
+function quotaCalculator(input){
+  input=input||{};
+  var persons=Math.max(1,Number(input.persons)||1);
+  var videoH=Math.max(0,Number(input.videoHoursPerDay)||0);   // فيديو/بث لكل شخص يومياً
+  var socialH=Math.max(0,Number(input.socialHoursPerDay)||0); // تواصل وتصفح
+  var gamingH=Math.max(0,Number(input.gamingHoursPerDay)||0); // ألعاب
+  var quota=Math.max(0,Number(input.quotaGB)||0);
+  // معدلات تقريبية GB/ساعة: فيديو HD ‏1.5، تواصل 0.15، ألعاب 0.1 (دون تنزيلات كبيرة)
+  var dailyGB=persons*(videoH*1.5+socialH*0.15+gamingH*0.1);
+  var monthlyGB=Math.round(dailyGB*30*10)/10;
+  var days=quota>0&&dailyGB>0?Math.floor(quota/dailyGB):null;
+  var verdict=!quota?"أدخل حجم باقتك لتقدير كفايتها":
+    days>=30?"باقتك تكفي شهراً كاملاً بهذا الاستخدام التقديري":
+    days>=20?"باقتك قريبة من الكفاية؛ راقب الاستهلاك آخر الشهر":
+    "باقتك لا تكفي شهراً بهذا الاستخدام؛ فكّر بباقة أكبر أو خفّف الفيديو عالي الجودة";
+  return {dailyGB:Math.round(dailyGB*100)/100,monthlyGB:monthlyGB,days:days,verdict:verdict,
+    note:"تقدير تقريبي بمعدلات متوسطة (فيديو HD نحو 1.5GB/ساعة)؛ التنزيلات والتحديثات الكبيرة تزيد الاستهلاك."};
+}
+// نصائح المشترك من بياناته هو — كل نصيحة بعنوان وشرح وتبويب إصلاح
+function buildTenantTips(data){
+  data=data||{};var tips=[],now=data.nowMs||Date.now();
+  var devices=activeOnly(data.devices),members=activeOnly(data.members),
+      guests=activeOnly(data.guestNetworks),homes=activeOnly(data.homes);
+  var unknown=devices.filter(function(d){return !d.memberId&&!d.blocked;});
+  if(unknown.length)tips.push({level:"warn",tab:"devices",
+    title:unknown.length+" جهاز غريب غير مصنّف على شبكتك",
+    text:"صنّف كل جهاز لعضو أو احظره إن لم تعرفه: "+unknown.slice(0,5).map(function(d){return d.name||d.mac||"جهاز";}).join("، ")});
+  guests.forEach(function(g){
+    var pwAt=g.passwordChangedAt||g.createdAt;
+    if(pwAt&&(now-new Date(pwAt).getTime())>30*86400000)
+      tips.push({level:"warn",tab:"guests",title:"كلمة مرور شبكة الضيوف قديمة (أكثر من 30 يوماً)",
+        text:"ولّد كلمة جديدة من تبويب شبكة الضيوف حتى لا تبقى بيد ضيوف سابقين."});
+    if(g.enabled&&!guestExpired(g,now)){
+      var since=g.enabledAt||g.createdAt;
+      if(since&&(now-new Date(since).getTime())>48*3600000)
+        tips.push({level:"warn",tab:"guests",title:"شبكة الضيوف مفتوحة منذ أكثر من يومين",
+          text:"أوقفها إن غادر ضيوفك، أو جدّد كلمتها ومدة انتهائها."});
+      else if(!g.expiresAt)
+        tips.push({level:"info",tab:"guests",title:"شبكة الضيوف بلا مدة انتهاء",
+          text:"اضبط انتهاءً تلقائياً بالساعات حتى تُغلق وحدها بعد مغادرة الضيوف."});
+    }
+  });
+  var q=quotaStatus(data.usedMonthGB||0,data.simQuotaGB,data.quotaAlertPct);
+  if(q.level==="warning")tips.push({level:"warn",tab:"usage",
+    title:"باقة الشريحة اقتربت من النفاد ("+q.pct+"%)",
+    text:"خفّف الفيديو عالي الجودة أو جدّد الباقة قبل انقطاع الخدمة."});
+  if(q.level==="exceeded")tips.push({level:"bad",tab:"usage",
+    title:"تجاوزت باقة الشريحة ("+q.pct+"%)",text:"جدّد الباقة أو اشترِ إضافة حتى لا تتوقف الشبكة."});
+  (data.memberUsage||[]).forEach(function(mu){
+    var m=members.find(function(x){return x.id===mu.memberId;});
+    if(m&&m.dailyLimitMin>0&&mu.minutes>=m.dailyLimitMin)
+      tips.push({level:"info",tab:"members",title:m.name+" بلغ حدّه اليومي ("+m.dailyLimitMin+" دقيقة)",
+        text:"راجع حد الوقت أو موعد النوم إن أردت تعديله."});
+  });
+  var offline=homes.filter(function(h){return h.gatewayStatus!=="online";});
+  if(homes.length&&offline.length===homes.length)
+    tips.push({level:"info",tab:"homes",title:"بوابة المنزل غير متصلة",
+      text:"الأوامر تبقى «بانتظار التنفيذ» حتى تتصل بوابة وسيطة أو راوتر مدعوم برمز الربط."});
+  var pending=(data.commands||[]).filter(function(c){return c.status==="pending"&&!c.archived;});
+  if(pending.length>=5)tips.push({level:"info",tab:"commands",
+    title:pending.length+" أوامر بانتظار التنفيذ",
+    text:"تحقق من اتصال البوابة حتى تُنفَّذ أوامرك على الشبكة."});
+  if(!tips.length)tips.push({level:"ok",tab:"overview",title:"شبكتك بحالة جيدة 👍",
+    text:"لا تنبيهات الآن: لا أجهزة غريبة، والضيوف والباقة والحدود تحت السيطرة."});
+  return tips;
+}
+// سجل الراوترات غير المدعومة: بيانات تقنية فقط وبموافقة صريحة، دون محتوى أو كلمات مرور
+function sanitizeRouterRequest(input){
+  input=input||{};
+  var cut=function(v,n){return String(v==null?"":v).trim().slice(0,n);};
+  var ifaces=Array.isArray(input.interfaces)?input.interfaces:[];
+  return {brand:cut(input.brand,60),model:cut(input.model,60),
+    firmware:cut(input.firmware,60),city:cut(input.city,60),
+    interfaces:ifaces.map(function(x){return cut(x,40);}).filter(Boolean).slice(0,8),
+    consent:input.consent===true,archived:false};
+}
+function aggregateRouterRequests(list){
+  var map={};
+  (list||[]).filter(function(r){return !r.archived;}).forEach(function(r){
+    var key=normRouterText(r.brand)+"|"+normRouterText(r.model);
+    if(!map[key])map[key]={brand:r.brand||"",model:r.model||"",count:0,cities:{},interfaces:{}};
+    map[key].count++;
+    if(r.city)map[key].cities[r.city]=(map[key].cities[r.city]||0)+1;
+    (r.interfaces||[]).forEach(function(i){map[key].interfaces[i]=true;});
+  });
+  return Object.keys(map).map(function(k){var g=map[k];
+    g.cities=Object.keys(g.cities);g.interfaces=Object.keys(g.interfaces);return g;})
+    .sort(function(a,b){return b.count-a.count;});
+}
+
 /*PURE-END*/
 
 const firebaseReady = !String(FIREBASE_CONFIG.apiKey).includes("REPLACE_ME") && typeof firebase!=="undefined";
@@ -196,7 +370,7 @@ if(firebaseReady){ firebase.initializeApp(FIREBASE_CONFIG); db=firebase.firestor
 const S={user:null,profile:null,role:null,tenantId:null,tenant:null,sub:null,
   plans:JSON.parse(JSON.stringify(DEFAULT_PLANS)),ads:[],settings:Object.assign({},DEFAULT_SETTINGS),
   homes:[],members:[],devices:[],guestNetworks:[],commands:[],usage:[],adsOwn:[],
-  allTenants:[],allSubs:[],allTenantAds:[],tab:"overview",msg:"",err:""};
+  allTenants:[],allSubs:[],allTenantAds:[],routerRequests:[],tab:"overview",msg:"",err:""};
 const COLLS=["homes","members","devices","guestNetworks","commands","usage","adsOwn"];
 const $=id=>document.getElementById(id);
 const planById=id=>S.plans.find(p=>p.id===id)||null;
@@ -237,6 +411,7 @@ async function loadOwnerData(){
   if(!pl.empty)S.plans=pl.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.sort||0)-(b.sort||0));
   S.ads=ad.docs.map(d=>Object.assign({id:d.id},d.data()));
   try{const cg=await db.collectionGroup("adsOwn").get();S.allTenantAds=cg.docs.map(d=>Object.assign({id:d.id,tenantId:d.ref.parent.parent.id},d.data()));}catch(e){S.allTenantAds=[];}
+  try{const rr=await db.collection("routerRequests").get();S.routerRequests=rr.docs.map(d=>Object.assign({id:d.id},d.data()));}catch(e){S.routerRequests=[];}
 }
 async function seedIfEmpty(){
   // زرع الخطط والإعدادات عند أول دخول مالك إن فرغت
@@ -374,8 +549,110 @@ function marketingHtml(){
   <div class="row" style="justify-content:center"><button class="btn primary" onclick="openSubscribe('family')">ابدأ التجربة المجانية</button>
   <button class="btn" onclick="openLogin()">تسجيل الدخول</button></div></section>
   <div class="grid">${feats.map(f=>`<div class="card"><h3>${f[0]} ${esc(f[1])}</h3><p class="muted">${esc(f[2])}</p></div>`).join("")}</div>
+  ${freeToolsHtml()}
   ${plansHtml()}
   <div class="notice info"><strong>حدّ صريح للتحكم الفعلي:</strong> المنصة تدير الإعدادات وتصدر الأوامر، لكن تنفيذها على الشبكة فعلياً (إيقاف عضو، حظر جهاز، تشغيل ضيوف) يتطلب <strong>بوابة وسيطة</strong> في المنزل أو راوتراً مدعوماً يتصل بالمنصة وينفّذ الأوامر المعلّقة. دون بوابة تبقى الأوامر بحالة «بانتظار التنفيذ» ولا ندّعي أنها نُفّذت.</div>`;
+}
+
+
+/* ---------- خدمات مجانية للزوار: دون تسجيل ودون جمع بيانات إلا بموافقة ---------- */
+function trialCtaHtml(){return `<div class="row" style="margin-top:10px">
+  <button class="btn primary" onclick="openSubscribe('family')">جرّب المنصة مجاناً ${TRIAL_DAYS} يوماً</button>
+  <span class="small muted">دون بطاقة، ودون التزام.</span></div>`;}
+function freeToolsHtml(){
+  return `<h2 style="text-align:center">خدمات مجانية للزوار — دون تسجيل</h2>
+  <p class="muted" style="text-align:center">جرّب بنفسك قبل الاشتراك: كل الأدوات تعمل في متصفحك ولا تُرسل بياناتك لأي مكان،
+  إلا سجل الراوترات غير المدعومة وبموافقتك الصريحة فقط.</p>
+  <div class="card" id="compatCard"><h3>🔍 اختبار توافق راوترك</h3>
+    <p class="small muted">أدخل شركة راوترك وطرازه كما هو مكتوب عليه، ونخبرك صراحة: مدعوم كلياً أو جزئياً أو غير مدعوم بعد، وما الذي سيعمل عندك.</p>
+    <div class="row"><input id="cp_brand" placeholder="الشركة (مثال: هواوي / Huawei)">
+    <input id="cp_model" placeholder="الطراز (مثال: H155-381)">
+    <input id="cp_fw" placeholder="إصدار البرمجية إن عرفته (اختياري)"></div>
+    <button class="btn primary" style="margin-top:10px" onclick="runCompatCheck()">افحص التوافق مجاناً</button>
+    <div id="cp_result"></div></div>
+  <div class="grid">
+  <div class="card"><h3>🔑 فحص قوة كلمة مرور شبكتك</h3>
+    <p class="small muted">الفحص محلي في متصفحك؛ كلمتك لا تُرسل ولا تُحفظ.</p>
+    ${pwField("ft_pw","كلمة مرور شبكتك الحالية")}
+    <div class="row" style="margin-top:10px"><button class="btn primary" onclick="runPwCheck()">افحص القوة</button>
+    <button class="btn" onclick="genStrongPw()">ولّد كلمة قوية</button></div>
+    <div id="ft_pw_result"></div>${trialCtaHtml()}</div>
+  <div class="card"><h3>🧮 حاسبة باقة الشريحة</h3>
+    <div class="row"><span>حجم الباقة GB<input id="qc_quota" type="number" min="0" value="100"></span>
+    <span>عدد الأشخاص<input id="qc_persons" type="number" min="1" value="4"></span></div>
+    <div class="row"><span>فيديو/بث ساعات يومياً لكل شخص<input id="qc_video" type="number" min="0" step="0.5" value="2"></span>
+    <span>تواصل وتصفح ساعات<input id="qc_social" type="number" min="0" step="0.5" value="3"></span>
+    <span>ألعاب ساعات<input id="qc_gaming" type="number" min="0" step="0.5" value="1"></span></div>
+    <button class="btn primary" style="margin-top:10px" onclick="runQuotaCalc()">احسب كفاية الباقة</button>
+    <div id="qc_result"></div>${trialCtaHtml()}</div></div>
+  <div class="grid">
+  <div class="card"><h3>🛜 دليل شبكة ضيوف آمنة خطوة بخطوة</h3><ol>
+    <li>فعّل شبكة الضيوف من إعدادات راوترك وسمِّها اسماً مختلفاً عن شبكتك الرئيسية.</li>
+    <li>فعّل «عزل الضيوف/AP Isolation» إن وُجد حتى لا يصل الضيوف لأجهزتك.</li>
+    <li>ضع كلمة مرور مؤقتة قوية مختلفة عن كلمة شبكتك الرئيسية، وغيّرها بعد كل زيارة.</li>
+    <li>حدّد مدة انتهاء وحد سرعة وعدد أجهزة إن أتاح راوترك ذلك.</li>
+    <li>شاركها برمز QR بدل نطقها، وأوقف الشبكة بعد مغادرة الضيوف.</li></ol>
+    <p class="small muted">في المنصة تُدار هذه الخطوات من جوالك: كلمة مؤقتة وانتهاء تلقائي وQR وإيقاف فوري.</p>${trialCtaHtml()}</div>
+  <div class="card"><h3>🛡️ نصائح أمان منزلية سريعة</h3><ul>
+    <li>غيّر كلمة مرور إدارة الراوتر الافتراضية وكلمة الشبكة دورياً.</li>
+    <li>حدّث برمجية الراوتر عند توفر تحديث من الشركة.</li>
+    <li>استخدم تشفير WPA2 أو WPA3 وأوقف WPS إن أمكن.</li>
+    <li>راجع الأجهزة المتصلة شهرياً واحظر أي جهاز لا تعرفه.</li>
+    <li>للأبناء: حدود وقت وموعد نوم وفلترة بحسب العمر.</li></ul>${trialCtaHtml()}</div></div>`;
+}
+function runCompatCheck(){
+  const brand=$("cp_brand").value.trim(),model=$("cp_model").value.trim(),fw=$("cp_fw").value.trim();
+  if(!brand&&!model)return alert("أدخل شركة الراوتر أو طرازه على الأقل.");
+  const r=checkRouterCompatibility({brand,model,firmware:fw},S.settings.supportedRouters);
+  const badge=r.level==="full"?"ok":r.level==="partial"?"warnb":"bad";
+  let h=`<div class="notice ${r.level==="full"?"info":""}"><strong>النتيجة: <span class="badge ${badge}">${esc(r.label)}</span></strong>
+    ${r.matched?` — طابق: ${esc(r.matched)}`:""}<br>${esc(r.note)}
+    <br><strong>ما الذي سيعمل عندك:</strong><ul>${r.features.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
+    <span class="small muted">${esc(r.honestNote)}</span></div>`;
+  if(r.level!=="full"){
+    h+=`<div class="card"><h4>ساعدنا ندعم راوترك مستقبلاً (اختياري)</h4>
+    <p class="small muted">بموافقتك نحفظ بيانات تقنية فقط: الشركة والطراز والإصدار والواجهات المتاحة ومدينة اختيارية.
+    لا محتوى ولا كلمات مرور ولا اسم ولا بريد. نطوّر دعم الأكثر طلباً أولاً.</p>
+    <div class="row"><input id="rr_city" placeholder="المدينة (اختياري)">
+    <input id="rr_ifaces" placeholder="واجهات متاحة إن عرفتها (مثال: تطبيق الشركة، صفحة ويب)"></div>
+    <label style="font-weight:400"><input type="checkbox" id="rr_consent" style="width:auto">
+    أوافق على حفظ هذه البيانات التقنية فقط لتطوير دعم طرازي</label>
+    <button class="btn" onclick="submitRouterRequest()">إرسال بموافقتي</button>
+    <div id="rr_result"></div></div>`;
+  }
+  h+=trialCtaHtml();
+  $("cp_result").innerHTML=h;
+}
+async function submitRouterRequest(){
+  if(!$("rr_consent")||!$("rr_consent").checked)return alert("يلزم تأشير موافقتك الصريحة أولاً؛ دونها لا نحفظ شيئاً.");
+  const data=sanitizeRouterRequest({brand:$("cp_brand").value,model:$("cp_model").value,
+    firmware:$("cp_fw").value,city:$("rr_city").value,
+    interfaces:$("rr_ifaces").value.split(/[،,]/),consent:true});
+  if(!data.brand&&!data.model)return alert("أدخل الشركة أو الطراز.");
+  if(needFirebase())return;
+  try{
+    await db.collection("routerRequests").add(Object.assign(data,{createdAt:new Date().toISOString()}));
+    $("rr_result").innerHTML=`<div class="notice info">شكراً! سُجّل طرازك في قائمة الراوترات المطلوبة، وسنطوّر دعم الأكثر تكراراً أولاً.</div>`;
+  }catch(e){$("rr_result").innerHTML=`<div class="notice err">تعذر الإرسال الآن (${esc(e.message)}). لم يُحفظ شيء.</div>`;}
+}
+function runPwCheck(){
+  const r=passwordStrength($("ft_pw").value);
+  $("ft_pw_result").innerHTML=`<div class="notice ${r.score>=4?"info":""}"><strong>القوة: ${esc(r.label)}</strong>
+    (${r.score}/${r.max})${r.tips.length?`<ul>${r.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:" — كلمة ممتازة."}
+    <br><span class="small muted">فُحصت محلياً في متصفحك ولم تُرسل لأي مكان.</span></div>`;
+}
+function genStrongPw(){
+  const pw=genStrongWifiPassword(16);
+  $("ft_pw").value=pw;runPwCheck();
+  $("ft_pw_result").innerHTML+=`<p>كلمتك القوية المولّدة محلياً: <code>${esc(pw)}</code>
+   <button class="btn sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('ft_pw').value);alert('نُسخت')">نسخ</button></p>`;
+}
+function runQuotaCalc(){
+  const r=quotaCalculator({quotaGB:$("qc_quota").value,persons:$("qc_persons").value,
+    videoHoursPerDay:$("qc_video").value,socialHoursPerDay:$("qc_social").value,gamingHoursPerDay:$("qc_gaming").value});
+  $("qc_result").innerHTML=`<div class="notice info">استهلاكك التقديري: <strong>${r.dailyGB} GB يومياً</strong>،
+   نحو <strong>${r.monthlyGB} GB شهرياً</strong>${r.days!=null?`، وباقتك تكفي نحو <strong>${r.days} يوماً</strong>`:""}.
+   <br><strong>${esc(r.verdict)}</strong><br><span class="small muted">${esc(r.note)}</span></div>`;
 }
 
 /* ---------- أوامر البوابة ---------- */
@@ -390,6 +667,19 @@ const CMD_LABEL={pause_member:"إيقاف إنترنت عضو",resume_member:"ا
 /* ---------- لوحة المشترك ---------- */
 function usageSum(filterFn){return S.usage.filter(u=>!u.archived&&filterFn(u)).reduce((s,u)=>s+(Number(u.gb)||0),0);}
 function memberUsedMinToday(mid){return S.usage.filter(u=>!u.archived&&u.memberId===mid&&u.date===todayStr()).reduce((s,u)=>s+(Number(u.minutes)||0),0);}
+
+function tenantTipsHtml(){
+  const memberUsage=activeOnly(S.members).map(m=>({memberId:m.id,minutes:memberUsedMinToday(m.id)}));
+  const month=todayStr().slice(0,7);
+  const tips=buildTenantTips({devices:S.devices,members:S.members,guestNetworks:S.guestNetworks,
+    homes:S.homes,commands:S.commands,memberUsage,
+    usedMonthGB:usageSum(u=>String(u.date||"").startsWith(month)),
+    simQuotaGB:S.tenant&&S.tenant.simQuotaGB,quotaAlertPct:S.tenant&&S.tenant.quotaAlertPct});
+  return `<div class="card"><h3>💡 نصائح شبكتك</h3>`+tips.map(t=>
+    `<div class="notice ${t.level==="ok"?"info":t.level==="bad"?"err":""}">
+     <strong>${esc(t.title)}</strong><br>${esc(t.text)}
+     <div style="margin-top:6px"><button class="btn sm" onclick="S.tab='${esc(t.tab)}';render()">إصلاح من هنا</button></div></div>`).join("")+`</div>`;
+}
 function tenantOverview(){
   const plan=myPlan(),month=todayStr().slice(0,7);
   const usedMonth=usageSum(u=>String(u.date||"").startsWith(month));
@@ -401,7 +691,7 @@ function tenantOverview(){
   const byMember={};S.usage.filter(u=>!u.archived&&u.date>=weekAgo).forEach(u=>{byMember[u.memberId]=(byMember[u.memberId]||0)+(Number(u.gb)||0);});
   const topId=Object.keys(byMember).sort((a,b)=>byMember[b]-byMember[a])[0];
   const topMember=S.members.find(m=>m.id===topId);
-  return `<div class="grid">
+  return tenantTipsHtml()+`<div class="grid">
     <div class="card"><div class="muted">الخطة</div><div class="kpi">${esc(plan?plan.name:"—")}</div>
       <div class="small">الحالة: <span class="badge ${subscriptionActive(S.sub)?"ok":"bad"}">${esc(S.sub?S.sub.status:"لا اشتراك")}</span>
       حتى ${fmtDate(S.sub&&S.sub.endsAt)}</div></div>
@@ -513,19 +803,19 @@ function guestsHtml(){
 function drawQrs(){S.guestNetworks.filter(g=>!g.archived).forEach(g=>{const el=$("qr_"+g.id);
   if(el&&typeof QRCode!=="undefined"&&!el.children.length)new QRCode(el,{text:wifiQrPayload(g.ssid,g.password),width:160,height:160});});}
 function createGuest(homeId){if(!guardEdit())return;
-  S.guestNetworks.push({id:uid("guest"),homeId,ssid:"ضيوف-منزلي",password:genGuestPassword(12),enabled:false,
+  S.guestNetworks.push({id:uid("guest"),homeId,ssid:"ضيوف-منزلي",password:genGuestPassword(12),enabled:false,createdAt:new Date().toISOString(),passwordChangedAt:new Date().toISOString(),enabledAt:null,
     durationHours:24,expiresAt:null,speedMbps:10,maxDevices:10,archived:false});
   persist("guestNetworks");render();}
 function guestById(id){return S.guestNetworks.find(x=>x.id===id);}
-function regenGuestPw(id){if(!guardEdit())return;const g=guestById(id);g.password=genGuestPassword(12);
+function regenGuestPw(id){if(!guardEdit())return;const g=guestById(id);g.password=genGuestPassword(12);g.passwordChangedAt=new Date().toISOString();
   persist("guestNetworks");queueCommand("guest_password",g.homeId,{guestId:id,ssid:g.ssid,password:g.password},"كلمة ضيوف جديدة");render();}
 function saveGuest(id){if(!guardEdit())return;const g=guestById(id);
-  g.ssid=$("g_ssid_"+id).value.trim()||g.ssid;g.password=$("g_pw_"+id).value;
+  g.ssid=$("g_ssid_"+id).value.trim()||g.ssid;if(g.password!==$("g_pw_"+id).value)g.passwordChangedAt=new Date().toISOString();g.password=$("g_pw_"+id).value;
   g.durationHours=Number($("g_hours_"+id).value)||24;g.speedMbps=Number($("g_speed_"+id).value)||0;g.maxDevices=Number($("g_max_"+id).value)||10;
   if(g.enabled)g.expiresAt=guestExpiryFromHours(g.durationHours);
   persist("guestNetworks");queueCommand("guest_password",g.homeId,{guestId:id,ssid:g.ssid,password:g.password,speedMbps:g.speedMbps,maxDevices:g.maxDevices},"إعدادات ضيوف");render();}
 function toggleGuest(id,turnOn){if(!guardEdit())return;const g=guestById(id);
-  g.enabled=!!turnOn;g.expiresAt=turnOn?guestExpiryFromHours(g.durationHours||24):g.expiresAt;
+  g.enabled=!!turnOn;g.enabledAt=turnOn?new Date().toISOString():g.enabledAt;g.expiresAt=turnOn?guestExpiryFromHours(g.durationHours||24):g.expiresAt;
   persist("guestNetworks");queueCommand(turnOn?"guest_on":"guest_off",g.homeId,{guestId:id,ssid:g.ssid,password:g.password,expiresAt:g.expiresAt,speedMbps:g.speedMbps,maxDevices:g.maxDevices},turnOn?"تشغيل ضيوف":"إيقاف ضيوف");render();}
 function devicesHtml(){
   const unknown=activeOnly(S.devices).filter(d=>!d.memberId);
@@ -631,6 +921,8 @@ function ownerOverview(){
    <div class="card"><div class="muted">اشتراكات سارية/تجريبية</div><div class="kpi">${active}</div></div>
    <div class="card"><div class="muted">إعلانات بنر نشطة</div><div class="kpi">${S.ads.filter(adLive).length}</div>
      <div class="small muted">دون إعلان نشط يظهر بنر «أعلن هنا» الافتراضي</div></div>
+   <div class="card"><div class="muted">راوترات مطلوبة غير مدعومة</div><div class="kpi">${S.routerRequests.filter(r=>!r.archived).length}</div>
+     <div class="small muted">الأكثر تكراراً في تبويب «راوترات مطلوبة»</div></div>
    <div class="card"><div class="muted">إعلانات مشتركين بانتظار تفعيل</div><div class="kpi">${S.allTenantAds.filter(a=>!a.active&&!a.archived).length}</div></div></div>
    ${bannerHtml()}`;
 }
@@ -681,7 +973,10 @@ function ownerPlansHtml(){
   `<div class="card"><h3>إعدادات المنصة</h3><div class="row">
    <span>رسوم الإعلان الإضافي للمشترك ر.س<input id="set_fee" type="number" value="${esc(S.settings.extraAdFee)}"></span>
    <span>نص بنر «أعلن هنا»<input id="set_banner" value="${esc(S.settings.bannerText||"")}"></span>
-   <button class="btn primary" onclick="ownerSaveSettings()">حفظ الإعدادات</button></div></div>`;
+   <button class="btn primary" onclick="ownerSaveSettings()">حفظ الإعدادات</button></div>
+   <label>قائمة الراوترات المدعومة (سطر لكل طراز: الشركة|الاسم العربي|الطراز|full أو partial|ملاحظة — طراز فارغ يعني الشركة عموماً)</label>
+   <textarea id="set_routers" rows="8">${esc((S.settings.supportedRouters||DEFAULT_SUPPORTED_ROUTERS).map(r=>[r.brand,r.brandAr||"",r.model||"",r.level||"partial",r.note||""].join("|")).join("\n"))}</textarea>
+   <p class="small muted">تظهر نتيجة اختبار التوافق للزوار فور الحفظ. ابدأ بهواوي/بروفي 5G ومنها H155-381، وأضف الطرازات المطلوبة بعد تطوير دعمها.</p></div>`;
 }
 async function ownerSavePlan(id){const p=planById(id);
   Object.assign(p,{name:$("p_name_"+id).value.trim(),priceYear:Number($("p_price_"+id).value)||0,
@@ -690,6 +985,10 @@ async function ownerSavePlan(id){const p=planById(id);
   const {id:_id,...data}=p;await saveDoc("plans/"+id,data);render();}
 async function ownerArchivePlan(id,archive){const p=planById(id);p.archived=archive;await saveDoc("plans/"+id,{archived:archive});render();}
 async function ownerSaveSettings(){S.settings.extraAdFee=Number($("set_fee").value)||0;S.settings.bannerText=$("set_banner").value.trim();
+  const lines=($("set_routers")?$("set_routers").value:"").split("\n").map(s=>s.trim()).filter(Boolean);
+  if(lines.length)S.settings.supportedRouters=lines.map(s=>{const a=s.split("|");
+    return {brand:(a[0]||"").trim(),brandAr:(a[1]||"").trim(),model:(a[2]||"").trim(),
+      level:(a[3]||"").trim()==="full"?"full":"partial",note:(a[4]||"").trim()};}).filter(r=>r.brand);
   await saveDoc("platform/settings",S.settings);render();}
 
 /* إعلانات البنر المدفوعة: صورة/نص، رابط https فقط، مدة، سعر، حالة سداد، تفعيل مالك */
@@ -767,12 +1066,35 @@ async function ownerActivateTenantAd(tid,id){const a=S.allTenantAds.find(x=>x.id
 async function ownerDeactivateTenantAd(tid,id){const a=S.allTenantAds.find(x=>x.id===id&&x.tenantId===tid);
   if(a)a.active=false;await saveDoc("tenants/"+tid+"/adsOwn/"+id,{active:false});render();}
 
+
+function ownerRoutersHtml(){
+  const agg=aggregateRouterRequests(S.routerRequests);
+  const rows=S.routerRequests.slice().sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+  return `<div class="card"><h3>📡 راوترات مطلوبة غير مدعومة — الأكثر تكراراً أولاً</h3>
+   <p class="small muted">بيانات تقنية فقط أرسلها العملاء بموافقتهم الصريحة (شركة وطراز وإصدار وواجهات ومدينة اختيارية)،
+   دون محتوى أو كلمات مرور. طوّر دعم الأعلى تكراراً أولاً، ثم أضفه لقائمة المدعومة في الخطط والإعدادات.</p>
+   ${agg.length?`<table><tr><th>الشركة</th><th>الطراز</th><th>مرات الطلب</th><th>مدن</th><th>واجهات مذكورة</th></tr>
+   ${agg.map(g=>`<tr><td>${esc(g.brand)}</td><td><strong>${esc(g.model||"—")}</strong></td><td>${g.count}</td>
+   <td class="small">${esc(g.cities.join("، ")||"—")}</td><td class="small">${esc(g.interfaces.join("، ")||"—")}</td></tr>`).join("")}</table>`
+   :'<p class="muted">لا طلبات بعد.</p>'}</div>
+  <div class="card"><h3>كل الطلبات (${rows.filter(r=>!r.archived).length} نشط)</h3>
+   ${rows.map(r=>`<div class="row"><span>${esc(r.brand)} ${esc(r.model)} ${r.firmware?"· إصدار "+esc(r.firmware):""}
+     ${r.city?"· "+esc(r.city):""} <span class="small muted">${fmtDate(r.createdAt)}</span>
+     ${r.archived?'<span class="badge bad">مؤرشف</span>':""}</span>
+     <button class="btn sm warn" onclick="ownerArchiveRouterReq('${esc(r.id)}',${!r.archived})">${r.archived?"استعادة":"أرشفة"}</button></div>`).join("")||'<p class="muted">لا طلبات.</p>'}</div>`;
+}
+async function ownerArchiveRouterReq(id,archive){
+  const r=S.routerRequests.find(x=>x.id===id);if(!r)return;
+  r.archived=archive;r.archivedAt=archive?new Date().toISOString():null;
+  await saveDoc("routerRequests/"+id,{archived:r.archived,archivedAt:r.archivedAt});render();
+}
+
 /* ---------- النسخ الاحتياطية والاستعادة ---------- */
 function tenantSnapshot(){const o={kind:"home-net-tenant-backup",version:1,exportedAt:new Date().toISOString(),
   tenant:S.tenant,subscription:S.sub};COLLS.forEach(c=>o[c]=S[c]);return o;}
 async function ownerSnapshot(){
   const o={kind:"home-net-full-backup",version:1,exportedAt:new Date().toISOString(),
-    settings:S.settings,plans:S.plans,ads:S.ads,tenants:S.allTenants,subscriptions:S.allSubs,tenantData:{}};
+    settings:S.settings,plans:S.plans,ads:S.ads,tenants:S.allTenants,subscriptions:S.allSubs,routerRequests:S.routerRequests,tenantData:{}};
   for(const t of S.allTenants){o.tenantData[t.id]={};
     for(const c of COLLS){const snap=await db.collection("tenants/"+t.id+"/"+c).get();
       o.tenantData[t.id][c]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));}}
@@ -814,6 +1136,7 @@ async function applyRestore(){
     for(const a of d.ads||[]){const {id,...x}=a;await saveDoc("ads/"+id,x);}
     for(const t of d.tenants||[]){const {id,...x}=t;await saveDoc("tenants/"+id,x);}
     for(const s of d.subscriptions||[]){const {id,...x}=s;await saveDoc("subscriptions/"+id,x);}
+    for(const r of d.routerRequests||[]){const {id,...x}=r;await saveDoc("routerRequests/"+id,x);}
     for(const tid of Object.keys(d.tenantData||{}))
       for(const c of COLLS)await syncDiff("tenants/"+tid+"/"+c,d.tenantData[tid][c]||[]);
     await loadOwnerData();
@@ -848,8 +1171,8 @@ function render(){
   if(S.err)h+=`<div class="notice err">${esc(S.err)}</div>`;
   if(!S.user){h+=marketingHtml();}
   else if(S.role==="owner"){
-    h+=`<h2>لوحة مالك المنصة</h2>`+tabsHtml([["overview","نظرة عامة"],["subs","المشتركون والاشتراكات"],["plans","الخطط والإعدادات"],["ads","البنر والإعلانات"],["backup","النسخ الاحتياطية"]]);
-    h+=S.tab==="subs"?ownerSubsHtml():S.tab==="plans"?ownerPlansHtml():S.tab==="ads"?ownerAdsHtml():S.tab==="backup"?backupHtml():ownerOverview();
+    h+=`<h2>لوحة مالك المنصة</h2>`+tabsHtml([["overview","نظرة عامة"],["subs","المشتركون والاشتراكات"],["plans","الخطط والإعدادات"],["ads","البنر والإعلانات"],["routers","راوترات مطلوبة"],["backup","النسخ الاحتياطية"]]);
+    h+=S.tab==="subs"?ownerSubsHtml():S.tab==="plans"?ownerPlansHtml():S.tab==="ads"?ownerAdsHtml():S.tab==="routers"?ownerRoutersHtml():S.tab==="backup"?backupHtml():ownerOverview();
   }else if(S.role==="tenantAdmin"){
     h+=bannerHtml();
     if(!subscriptionActive(S.sub))h+=`<div class="notice">اشتراكك ${S.sub?"منتهٍ/موقوف":"غير موجود"}: التعديل متوقف، وبياناتك باقية للقراءة وتنزيل النسخة. تواصل مع إدارة المنصة للتجديد بعد السداد الخارجي.</div>`;
