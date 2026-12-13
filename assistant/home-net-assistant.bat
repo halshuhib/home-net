@@ -143,7 +143,7 @@ try {
   Invoke-RestMethod -Method Patch -Uri "$base/tenants/$uid/homes/$homeId`?$mask" -Headers $headers -Body ($body | ConvertTo-Json -Depth 8) -ContentType "application/json" | Out-Null
   foreach ($d in $devices) {
     $docId = "dev_" + ($d.mac -replace "-", "")
-    $df = @{ name = $(if ($d.name) { $d.name } else { "جهاز " + $d.ip }); mac = $d.mac; ip = $d.ip; homeId = $homeId; memberId = ""; blocked = $false; archived = $false; source = "assistant"; lastSeen = $nowIso }
+    $df = @{ name = $(if ($d.name) { $d.name } else { "جهاز " + $d.ip }); mac = $d.mac; ip = $d.ip; homeId = $homeId; source = "assistant"; lastSeen = $nowIso }
     $dmask = ($df.Keys | ForEach-Object { "updateMask.fieldPaths=$_" }) -join "&"
     $dbody = @{ fields = @{} }; foreach ($k in $df.Keys) { $dbody.fields[$k] = FsVal $df[$k] }
     Invoke-RestMethod -Method Patch -Uri "$base/tenants/$uid/devices/$docId`?$dmask" -Headers $headers -Body ($dbody | ConvertTo-Json -Depth 6) -ContentType "application/json" | Out-Null
