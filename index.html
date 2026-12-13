@@ -3,8 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.10.1</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.11.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a6ebd">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="شبكتي">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -102,6 +110,9 @@ code{word-break:break-all;background:var(--surface2);padding:2px 6px;border-radi
 @media(max-width:640px){.chart-row{grid-template-columns:1fr auto}.chart-track{grid-column:1/-1;order:3}}
 .hero h1{background:linear-gradient(120deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .btn{transition:filter .15s}.btn:hover{filter:brightness(1.06)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:var(--occasion-bg,none);background-size:cover;background-position:center;opacity:var(--occasion-opacity,0);pointer-events:none}
+.hero-occasion{background-size:cover;background-position:center}
+.install-steps{text-align:right}.install-steps h4{margin:14px 0 4px}.swatch{display:inline-block;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);vertical-align:middle;margin-inline-end:6px}
 footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 @media(max-width:640px){.row>*{flex:1 1 100%}.row .btn{flex:1 1 auto}th,td{font-size:.92rem;padding:6px}}
 </style>
@@ -109,13 +120,14 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.9.1</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.11.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
     <option value="light">فاتح</option><option value="dark">داكن</option><option value="teal">فيروزي</option>
     <option value="sand">رملي</option><option value="violet">بنفسجي</option>
   </select>
+  <button class="btn sm" id="btnInstallApp" type="button" onclick="installApp()">📲 ثبّت التطبيق</button>
   <span id="authBtns"></span>
 </div></header>
 <div id="updateNotice" role="alert"><span id="updateNoticeText"></span><button id="btnApplyUpdate" type="button" class="btn sm primary">حدّث الآن 🔄</button><button id="btnDismissUpdate" type="button" class="btn sm" aria-label="إخفاء تنبيه النسخة الجديدة">✕ إخفاء</button></div>
@@ -144,7 +156,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.10.1";
+var APP_VERSION="1.11.0";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -515,7 +527,9 @@ var DEFAULT_APPEARANCE={
     slogan:"أبناء وضيوف وأجهزة واستهلاك — من جوالك أينما كنت",
     heroText:"منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، بحدود وقت ونوم للأبناء وإيقاف فوري — وتجربة مجانية 14 يوماً دون بطاقة.",
     primaryButton:"ابدأ التجربة المجانية",
-    footerText:"«شبكتي المنزلية» — منصة اشتراكات مجانية التشغيل (GitHub Pages + Firebase Spark)."}
+    footerText:"«شبكتي المنزلية» — منصة اشتراكات مجانية التشغيل (GitHub Pages + Firebase Spark)."},
+  overlay:{opacity:18,dim:55,placement:"hero"},
+  occasionThemes:[]
 };
 var APPEARANCE_PRESETS=[
   {id:"ocean",label:"🌊 محيطي (الافتراضي)",colors:{primary:"#0a6ebd",secondary:"#0aa06e",bg:"#eef4fb",card:"#ffffff",text:"#14263f",button:"#0a6ebd",buttonText:"#ffffff"}},
@@ -524,6 +538,11 @@ var APPEARANCE_PRESETS=[
   {id:"violet",label:"💜 بنفسجي عصري",colors:{primary:"#7c3aed",secondary:"#db2777",bg:"#f5f1fc",card:"#ffffff",text:"#2a1a4d",button:"#7c3aed",buttonText:"#ffffff"},fonts:{heading:"rubik",body:"rubik"}},
   {id:"night",label:"🌙 ليلي أنيق",colors:{primary:"#4da3ff",secondary:"#2ecc9a",bg:"#0d1522",card:"#16233a",text:"#eaf1fb",button:"#1f6fd6",buttonText:"#ffffff"}},
   {id:"forest",label:"🌿 أخضر طبيعي",colors:{primary:"#1e7a46",secondary:"#e0a100",bg:"#eef7ee",card:"#ffffff",text:"#17301f",button:"#1e7a46",buttonText:"#ffffff"},fonts:{heading:"almarai",body:"almarai"}}
+];
+var OCCASION_PRESETS=[
+  {id:"ramadan",label:"🌙 رمضان",name:"رمضان",colors:{primary:"#0b5d4e",secondary:"#c9a227",bg:"#f7f3e8",card:"#fffdf5",text:"#17352c",button:"#0b5d4e",buttonText:"#ffffff"},fonts:{heading:"amiri",body:"tajawal"},slogan:"🌙 رمضان مبارك — شبكة منزلك تحت إدارتك"},
+  {id:"eid",label:"🎉 العيد",name:"العيد",colors:{primary:"#0a7a5c",secondary:"#e0a100",bg:"#f2faf4",card:"#ffffff",text:"#17352a",button:"#0a7a5c",buttonText:"#ffffff"},fonts:{heading:"cairo",body:"almarai"},slogan:"🎉 عيدكم مبارك — أبناء وضيوف وأجهزة بأمان"},
+  {id:"national",label:"🇸🇦 اليوم الوطني",name:"اليوم الوطني",colors:{primary:"#006c35",secondary:"#8a6d1d",bg:"#f0f7f1",card:"#ffffff",text:"#123524",button:"#006c35",buttonText:"#ffffff"},fonts:{heading:"cairo",body:"ibmplex"},slogan:"🇸🇦 اليوم الوطني — شبكة منزلك تحت إدارتك"}
 ];
 function validHexColor(v){return /^#[0-9a-fA-F]{6}$/.test(String(v||""));}
 function validAppearanceImage(src){
@@ -542,7 +561,8 @@ function normalizeAppearance(input){
   var im=(a.images&&typeof a.images==="object")?a.images:{};
   var tx=(a.texts&&typeof a.texts==="object")?a.texts:{};
   var fontIds=APPEARANCE_FONTS.map(function(x){return x.id;});
-  var out={colors:{},fonts:{},shape:{},images:{},texts:{}};
+  var ov=(a.overlay&&typeof a.overlay==="object")?a.overlay:{};
+  var out={colors:{},fonts:{},shape:{},images:{},texts:{},overlay:{},occasionThemes:[]};
   ["primary","secondary","bg","card","text","button","buttonText"].forEach(function(k){
     out.colors[k]=validHexColor(c[k])?String(c[k]).toLowerCase():d.colors[k];});
   out.fonts.heading=fontIds.indexOf(f.heading)>=0?f.heading:d.fonts.heading;
@@ -566,8 +586,137 @@ function normalizeAppearance(input){
   out.texts.heroText=_cleanText(tx.heroText,d.texts.heroText,400);
   out.texts.primaryButton=_cleanText(tx.primaryButton,d.texts.primaryButton,60);
   out.texts.footerText=_cleanText(tx.footerText,d.texts.footerText,300);
+  out.overlay.opacity=_clampNum(ov.opacity,0,60,d.overlay.opacity);
+  out.overlay.dim=_clampNum(ov.dim,0,85,d.overlay.dim);
+  out.overlay.placement=["hero","sections","both","none"].indexOf(ov.placement)>=0?ov.placement:d.overlay.placement;
+  out.occasionThemes=normalizeOccasionThemes(a.occasionThemes);
   return out;
 }
+function normalizeOccasionThemes(list){
+  if(!Array.isArray(list))return [];
+  return list.slice(0,12).map(function(t,i){
+    t=(t&&typeof t==="object")?t:{};
+    var c=(t.colors&&typeof t.colors==="object")?t.colors:{};
+    var colors={};
+    ["primary","secondary","bg","card","text","button","buttonText"].forEach(function(k){
+      colors[k]=validHexColor(c[k])?String(c[k]).toLowerCase():DEFAULT_APPEARANCE.colors[k];});
+    var ov=(t.overlay&&typeof t.overlay==="object")?t.overlay:{};
+    var img=String(t.image||"").trim();
+    return {id:String(t.id||("occ_"+i)).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40)||("occ_"+i),
+      name:_cleanText(t.name,"ثيم مناسبة",60),colors:colors,
+      fonts:(t.fonts&&typeof t.fonts==="object")?{heading:t.fonts.heading||"",body:t.fonts.body||""}:{heading:"",body:""},
+      slogan:_cleanText(t.slogan,"",160),
+      image:validAppearanceImage(img)?img:"",
+      overlay:{opacity:_clampNum(ov.opacity,0,60,18),dim:_clampNum(ov.dim,0,85,55),
+        placement:["hero","sections","both","none"].indexOf(ov.placement)>=0?ov.placement:"hero"},
+      startsAt:/^\d{4}-\d{2}-\d{2}$/.test(String(t.startsAt||""))?String(t.startsAt):"",
+      endsAt:/^\d{4}-\d{2}-\d{2}$/.test(String(t.endsAt||""))?String(t.endsAt):"",
+      archived:!!t.archived,createdAt:String(t.createdAt||"").slice(0,30)};
+  }).filter(function(t){return t.name;});
+}
+function occasionThemeActive(t,today){
+  if(!t||t.archived||!t.startsAt||!t.endsAt)return false;
+  var d=today||todayStr();return t.startsAt<=d&&d<=t.endsAt&&t.startsAt<=t.endsAt;
+}
+// المظهر الفعلي اليوم: ثيم مناسبة مجدول سارٍ يغطي الأساسي، وبعد فترته عودة تلقائية للسابق
+function resolveOccasionAppearance(appearance,today){
+  var a=normalizeAppearance(appearance);
+  var live=a.occasionThemes.filter(function(t){return occasionThemeActive(t,today);})
+    .sort(function(x,y){return String(y.startsAt).localeCompare(String(x.startsAt));})[0];
+  if(!live)return a;
+  var out=normalizeAppearance(a);
+  Object.assign(out.colors,live.colors);
+  if(live.fonts&&live.fonts.heading)out.fonts.heading=live.fonts.heading;
+  if(live.fonts&&live.fonts.body)out.fonts.body=live.fonts.body;
+  if(live.slogan)out.texts.slogan=live.slogan;
+  if(live.image)out.images.hero=live.image;
+  out.overlay=Object.assign({},live.overlay);
+  out._occasionName=live.name;
+  return normalizeAppearance(out);
+}
+/* ---------- صناعة ثيم من صورة: ألوان سائدة وتباين مقروء (محلياً) ---------- */
+function hexToRgb(hex){var m=String(hex||"").match(/^#([0-9a-fA-F]{6})$/);if(!m)return null;
+  var n=parseInt(m[1],16);return [(n>>16)&255,(n>>8)&255,n&255];}
+function rgbToHex(r,g,b){var p=function(v){return Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0");};
+  return "#"+p(r)+p(g)+p(b);}
+function mixHex(a,b,t){var x=hexToRgb(a),y=hexToRgb(b);if(!x||!y)return a;
+  return rgbToHex(x[0]+(y[0]-x[0])*t,x[1]+(y[1]-x[1])*t,x[2]+(y[2]-x[2])*t);}
+function relativeLuminance(hex){var c=hexToRgb(hex);if(!c)return 0;
+  var f=function(v){v=v/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);};
+  return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);}
+function contrastRatio(a,b){var x=relativeLuminance(a),y=relativeLuminance(b);
+  return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+function ensureContrast(fg,bg,min){
+  var out=fg,guard=0;
+  while(contrastRatio(out,bg)<(min||4.5)&&guard++<24)
+    out=mixHex(out,relativeLuminance(bg)>0.35?"#000000":"#ffffff",0.12);
+  return out;
+}
+// pixels: مصفوفة [r,g,b] أو مسطحة RGBA من canvas. يعيد حتى 5 ألوان سائدة متميزة
+function dominantColorsFromPixels(pixels,maxColors){
+  var buckets={},list=[];
+  function add(r,g,b,a){
+    if(a!=null&&a<200)return;
+    var key=[r,g,b].map(function(v){return Math.round(v/32)*32;}).join(",");
+    if(!buckets[key])buckets[key]={n:0,r:0,g:0,b:0};
+    var bk=buckets[key];bk.n++;bk.r+=r;bk.g+=g;bk.b+=b;
+  }
+  if(Array.isArray(pixels)&&pixels.length&&Array.isArray(pixels[0]))
+    pixels.forEach(function(px){add(px[0],px[1],px[2],px[3]);});
+  else if(pixels&&pixels.length)
+    for(var i=0;i+2<pixels.length;i+=4)add(pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]);
+  Object.keys(buckets).forEach(function(k){var bk=buckets[k];
+    list.push({hex:rgbToHex(bk.r/bk.n,bk.g/bk.n,bk.b/bk.n),n:bk.n});});
+  list.sort(function(x,y){return y.n-x.n;});
+  var picked=[];
+  list.forEach(function(c){
+    if(picked.length>=(maxColors||5))return;
+    var rgb=hexToRgb(c.hex);
+    var distinct=picked.every(function(p){var q=hexToRgb(p);
+      return Math.sqrt(Math.pow(rgb[0]-q[0],2)+Math.pow(rgb[1]-q[1],2)+Math.pow(rgb[2]-q[2],2))>64;});
+    if(distinct)picked.push(c.hex);
+  });
+  return picked;
+}
+function _saturation(hex){var c=hexToRgb(hex);if(!c)return 0;
+  var mx=Math.max(c[0],c[1],c[2]),mn=Math.min(c[0],c[1],c[2]);
+  return mx===0?0:(mx-mn)/mx;}
+// ثيم كامل متناسق من لوحة ألوان الصورة بتباين مقروء مضمون
+function themeColorsFromPalette(palette){
+  var pal=(palette||[]).filter(validHexColor);
+  if(!pal.length)pal=["#0a6ebd","#0aa06e"];
+  var bySat=pal.slice().sort(function(a,b){return _saturation(b)-_saturation(a);});
+  var primary=bySat[0];
+  var secondary=bySat.find(function(c){return c!==primary;})||mixHex(primary,"#ffffff",0.35);
+  var avgLum=pal.reduce(function(s,c){return s+relativeLuminance(c);},0)/pal.length;
+  var dark=avgLum<0.12;
+  var bg=dark?mixHex(primary,"#000000",0.82):mixHex(primary,"#ffffff",0.92);
+  var card=dark?mixHex(primary,"#000000",0.68):"#ffffff";
+  var text=ensureContrast(dark?"#ffffff":mixHex(primary,"#000000",0.72),bg,7);
+  text=ensureContrast(text,card,7);
+  var button=ensureContrast(primary,"#ffffff",4.5);
+  if(contrastRatio(button,"#ffffff")<4.5)button=mixHex(primary,"#000000",0.35);
+  var primaryOk=ensureContrast(primary,bg,3);
+  return {primary:primaryOk,secondary:ensureContrast(secondary,bg,3),bg:bg,card:card,
+    text:text,button:button,buttonText:"#ffffff"};
+}
+/* ---------- تثبيت التطبيق PWA: كشف المنصة وخطواتها ---------- */
+function detectInstallPlatform(ua){
+  var s=String(ua||"");
+  if(/iPhone|iPad|iPod/i.test(s))return "ios";
+  if(/Android/i.test(s))return "android";
+  if(/Macintosh|Mac OS X/i.test(s))return /Safari/i.test(s)&&!/Chrome|Chromium|Edg/i.test(s)?"mac-safari":"mac-chromium";
+  if(/Windows/i.test(s))return "windows";
+  return "other";
+}
+var INSTALL_GUIDES={
+  "windows":{title:"🪟 ويندوز — كروم أو إيدج",steps:["افتح الموقع في Chrome أو Edge.","اضغط أيقونة التثبيت ⊕ في شريط العنوان، أو قائمة ⋮ ثم «تثبيت شبكتي المنزلية».","اضغط «تثبيت» فتظهر أيقونته مع برامجك وقائمة ابدأ."]},
+  "mac-chromium":{title:"🍎 ماك — كروم أو إيدج",steps:["افتح الموقع في Chrome أو Edge.","اضغط أيقونة التثبيت في شريط العنوان، أو قائمة ⋮ ثم «تثبيت شبكتي المنزلية».","اضغط «تثبيت» فتظهر أيقونته في Launchpad والتطبيقات."]},
+  "mac-safari":{title:"🍎 ماك — سفاري",steps:["افتح الموقع في Safari.","من قائمة «ملف» اختر «إضافة إلى Dock» (Add to Dock).","اضغط «إضافة» فتظهر أيقونته في Dock ويفتح نافذة مستقلة."]},
+  "ios":{title:"📱 آيفون — سفاري",steps:["افتح الموقع في Safari.","اضغط زر المشاركة ⎙ أسفل الشاشة.","اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة»."]},
+  "android":{title:"🤖 أندرويد — كروم",steps:["افتح الموقع في Chrome.","اضغط «ثبّت التطبيق» هنا أو قائمة ⋮ ثم «تثبيت التطبيق».","اضغط «تثبيت» فتظهر أيقونته مع تطبيقاتك."]},
+  "other":{title:"💻 متصفحك",steps:["افتح قائمة المتصفح ⋮ وابحث عن «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».","إن لم تجدها جرّب Chrome أو Edge أو Safari على جهازك."]}
+};
 function appearanceFontFamily(id){
   var f=APPEARANCE_FONTS.find(function(x){return x.id===id;})||APPEARANCE_FONTS[0];
   return f.family;
@@ -1352,7 +1501,8 @@ function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.s
 
 /* ---------- تطبيق مظهر المالك على كل أجزاء النظام ---------- */
 let draftAppearance=null; // مسودة لوحة المظهر قبل الحفظ (معاينة حية)
-const currentAppearance=()=>normalizeAppearance(S.settings&&S.settings.appearance);
+const storedAppearance=()=>normalizeAppearance(S.settings&&S.settings.appearance);
+const currentAppearance=()=>resolveOccasionAppearance(storedAppearance());
 const activeAppearance=()=>draftAppearance||currentAppearance();
 function applyAppearance(appearance,forceColors){
   const a=normalizeAppearance(appearance);
@@ -1365,6 +1515,11 @@ function applyAppearance(appearance,forceColors){
       document.documentElement.style.removeProperty(k);
     else document.documentElement.style.setProperty(k,vars[k]);
   });
+  const ov=a.overlay||{opacity:18,dim:55,placement:"hero"};
+  const occImg=(ov.placement==="sections"||ov.placement==="both")?a.images.hero:"";
+  document.documentElement.style.setProperty("--occasion-bg",
+    occImg?'url("'+String(occImg).replace(/["\\]/g,"")+'")':"none");
+  document.documentElement.style.setProperty("--occasion-opacity",String((ov.opacity||0)/100));
   document.documentElement.dataset.headerStyle=a.shape.headerStyle;
   document.documentElement.dataset.bannerStyle=a.shape.bannerStyle;
   const url=appearanceFontUrl(a);
@@ -1725,13 +1880,18 @@ function marketingHtml(){
   ["remote","🌍","إدارة عن بُعد","أدر شبكة منزلك من خارج المنزل من جوالك، أينما كنت."],
   ["hotspot","📱","نقطة اتصال الجوال","لا مودم لديك؟ أدر مشاركة إنترنت جوالك مع أصحابك: كلمة مؤقتة وباركود QR ومشاركون وتنبيهات واستهلاك باقة — والإيقاف والحظر يدوياً من جوالك بخطوات واضحة."],
   ["privacy","🔒","خصوصية صارمة","لا نجمع محتوى تصفح إطلاقاً؛ إعدادات وحجوم إجمالية فقط."]];
+  const ov=ap.overlay||{opacity:18,dim:55,placement:"hero"};
+  const heroBg=(ap.images.hero&&(ov.placement==="hero"||ov.placement==="both"))
+    ?` style="background-image:linear-gradient(rgba(10,25,45,${(ov.dim||0)/100}),rgba(10,25,45,${(ov.dim||0)/100})),url(&quot;${esc(String(ap.images.hero).replace(/["\\]/g,""))}&quot;);color:#fff"`:"";
   return `${bannerHtml()}
-  <section class="hero"><span class="hero-slogan">${esc(ap.texts.slogan)}</span><h1>${esc(ap.texts.mainTitle)}</h1>
-  <p>${esc(ap.texts.heroText)}</p>
-  ${sectionImageHtml("hero","hero-img")}
+  <section class="hero${heroBg?" hero-occasion":""}"${heroBg}><span class="hero-slogan">${esc(ap.texts.slogan)}</span><h1>${esc(ap.texts.mainTitle)}</h1>
+  <p${heroBg?' style="color:#fff"':""}>${esc(ap.texts.heroText)}</p>
+  ${heroBg?"":sectionImageHtml("hero","hero-img")}
   <div class="row" style="justify-content:center"><button class="btn primary" onclick="openSubscribe('family')">${esc(ap.texts.primaryButton)}</button>
   <button class="btn" onclick="openLogin()">تسجيل الدخول</button>
-  <button class="btn" onclick="openSupportedDevices()">📡 الأجهزة المدعومة</button></div></section>
+  <button class="btn" onclick="openSupportedDevices()">📡 الأجهزة المدعومة</button>
+  <button class="btn green" id="btnInstallHero" type="button" onclick="installApp()">📲 ثبّت التطبيق</button></div>
+  <p class="small muted">ثبّته كتطبيق على ويندوز أو ماك أو جوالك: أيقونة مع برامجك ونافذة مستقلة دون شريط متصفح.</p></section>
   <div class="grid">${feats.map(f=>`<div class="card">${ap.images[f[0]]
     ?`<img class="feat-img" src="${esc(ap.images[f[0]])}" alt="" loading="lazy">`
     :`<span class="feat-icon">${f[1]}</span>`}<h3>${esc(f[2])}</h3><p class="muted">${esc(f[3])}</p></div>`).join("")}</div>
@@ -3092,7 +3252,7 @@ async function ownerSaveSettings(){
 const DESIGN_COLOR_FIELDS=[["primary","اللون الأساسي"],["secondary","اللون الثانوي"],
   ["bg","خلفية الصفحة"],["card","خلفية البطاقات"],["text","لون النص"],
   ["button","لون الأزرار الرئيسية"],["buttonText","نص الأزرار الرئيسية"]];
-function designDraft(){if(!draftAppearance)draftAppearance=currentAppearance();return draftAppearance;}
+function designDraft(){if(!draftAppearance)draftAppearance=storedAppearance();return draftAppearance;}
 function collectDesignDraft(){
   const a=designDraft();
   DESIGN_COLOR_FIELDS.forEach(([k])=>{
@@ -3120,6 +3280,8 @@ function collectDesignDraft(){
     const v=inp.value.trim();
     if(v)a.images[sec.key]=v; // فارغ يبقي الصورة المرفوعة؛ الإزالة بزرها
   });
+  if($("d_occ_opacity"))a.overlay={opacity:Number(val("d_occ_opacity",a.overlay.opacity)),
+    dim:Number(val("d_occ_dim",a.overlay.dim)),placement:val("d_occ_placement",a.overlay.placement)};
   a.texts.mainTitle=val("d_text_mainTitle",a.texts.mainTitle);
   a.texts.slogan=val("d_text_slogan",a.texts.slogan);
   a.texts.heroText=val("d_text_heroText",a.texts.heroText);
@@ -3194,6 +3356,7 @@ function ownerDesignHtml(){
    <h4>ثيمات جاهزة</h4>
    <div class="row">${APPEARANCE_PRESETS.map(p=>
      `<button class="btn sm" onclick="applyDesignPreset('${p.id}')">${esc(p.label)}</button>`).join("")}</div>
+   ${occasionDesignHtml(a)}
    <h4>الألوان</h4><div class="row">${colorRows}</div>
    <h4>الخطوط</h4><div class="row">
      <span>خط العناوين<select id="d_font_heading" onchange="designPreviewChanged()">${fontOpts(a.fonts.heading)}</select></span>
@@ -3247,6 +3410,160 @@ function applyDesignPreset(presetId){
   draftAppearance=applyAppearancePreset(draftAppearance,presetId);
   applyAppearance(draftAppearance,true);render();
 }
+
+/* ---------- 🖼️ صناعة ثيم من صورة وثيمات المناسبات ---------- */
+let pendingOccasion=null; // {palette,colors,image} قبل الحفظ باسم مناسبة
+function occasionDesignHtml(a){
+  const today=todayStr();
+  const saved=(a.occasionThemes||[]).map(t=>`<div class="card" style="margin:8px 0">
+    ${t.image?`<img class="thumb" src="${esc(t.image)}" alt="" style="margin-bottom:8px">`:""}
+    <strong>${esc(t.name)}</strong>
+    <span class="badge ${occasionThemeActive(t,today)?"ok":t.archived?"bad":"warnb"}">${t.archived?"مؤرشف":occasionThemeActive(t,today)?"سارٍ الآن":(t.startsAt?"مجدول":"عند التفعيل")}</span>
+    <span class="small muted">${t.startsAt?esc(t.startsAt)+" ← "+esc(t.endsAt):"دون جدولة"}</span>
+    <div style="margin:6px 0">${Object.values(t.colors).map(c=>`<span class="swatch" style="background:${esc(c)}" title="${esc(c)}"></span>`).join("")}</div>
+    <div class="row">
+      <button class="btn sm primary" onclick="applyOccasionTheme('${esc(t.id)}')">تفعيل الآن في المعاينة</button>
+      <button class="btn sm warn" onclick="archiveOccasionTheme('${esc(t.id)}',${!t.archived})">${t.archived?"استعادة":"أرشفة"}</button>
+    </div></div>`).join("");
+  const pal=pendingOccasion?`<p class="small">الألوان المستخرجة من صورتك محلياً:
+    ${pendingOccasion.palette.map(c=>`<span class="swatch" style="background:${esc(c)}" title="${esc(c)}"></span>`).join("")}
+    طُبّقت على المعاينة الحية؛ سمِّ المناسبة واحفظ الثيم ثم «حفظ المظهر».</p>`:"";
+  return `<div class="card" style="margin:12px 0"><h4>🖼️ اصنع ثيماً من صورة — رمضان والأعياد والمناسبات</h4>
+   <p class="small muted">ضع صورة من جهازك أو رابط https، فيستخرج النظام ألوانها السائدة
+   <strong>محلياً في متصفحك</strong> ويولّد ثيماً كاملاً متناسقاً بتباين مقروء، ويضع الصورة
+   خلفية بطلة أو زخرفة أقسام بشفافية وتعتيم تضبطهما. احفظه باسم مناسبة وجدول تفعيله
+   بفترة تاريخية اختيارياً، وبعد انتهائها يعود الموقع تلقائياً لمظهرك السابق.</p>
+   <div class="row">${OCCASION_PRESETS.map(o=>
+     `<button class="btn sm" onclick="applyOccasionPreset('${o.id}')">${esc(o.label)} جاهز</button>`).join("")}</div>
+   <div class="row" style="margin-top:10px">
+     <span>صورة من جهازك<input type="file" accept="image/*" onchange="themeFromImageFile(this)"></span>
+     <span>أو رابط صورة https<input id="d_occ_url" dir="ltr" autocomplete="off" spellcheck="false" placeholder="https://…"></span>
+     <button class="btn" onclick="themeFromImageUrl()">اصنع ثيماً من صورة الرابط</button>
+   </div>
+   ${pal}
+   <div class="row">
+     <span>اسم المناسبة<input id="d_occ_name" placeholder="رمضان / عيد / وطني" autocomplete="off"></span>
+     <span>تفعيل مجدول من (اختياري)<input id="d_occ_start" type="date"></span>
+     <span>إلى<input id="d_occ_end" type="date"></span>
+   </div>
+   <div class="row">
+     <span>موضع الصورة<select id="d_occ_placement" onchange="designPreviewChanged()">
+       ${[["hero","خلفية البطلة"],["sections","زخرفة أقسام"],["both","البطلة والأقسام"],["none","ألوان فقط دون صورة"]].map(([v,l])=>
+         `<option value="${v}" ${a.overlay.placement===v?"selected":""}>${l}</option>`).join("")}</select></span>
+     <span>شفافية زخرفة الأقسام ${a.overlay.opacity}%<input id="d_occ_opacity" type="range" min="0" max="60" step="1" value="${a.overlay.opacity}" oninput="designPreviewChanged()"></span>
+     <span>تعتيم خلفية البطلة ${a.overlay.dim}%<input id="d_occ_dim" type="range" min="0" max="85" step="1" value="${a.overlay.dim}" oninput="designPreviewChanged()"></span>
+   </div>
+   <div class="row" style="margin-top:10px">
+     <button class="btn green" onclick="saveOccasionTheme()">💾 احفظ الثيم باسم المناسبة</button>
+     <span class="small muted">الحفظ هنا في مسودة المظهر؛ ثبّته بزر «حفظ المظهر» أعلى اللوحة.</span>
+   </div>
+   ${saved?`<h4>ثيمات مناسباتي المحفوظة</h4>${saved}`:'<p class="small muted">لا ثيمات مناسبات محفوظة بعد.</p>'}
+  </div>`;
+}
+function applyOccasionPreset(id){
+  const o=OCCASION_PRESETS.find(x=>x.id===id);if(!o)return;
+  collectDesignDraft();
+  Object.assign(draftAppearance.colors,o.colors);
+  if(o.fonts)Object.assign(draftAppearance.fonts,o.fonts);
+  if(o.slogan)draftAppearance.texts.slogan=o.slogan;
+  pendingOccasion={palette:Object.values(o.colors),colors:Object.assign({},o.colors),
+    image:draftAppearance.images.hero||"",presetName:o.name};
+  draftAppearance=normalizeAppearance(draftAppearance);
+  applyAppearance(draftAppearance,true);render();
+  const nameEl=$("d_occ_name");if(nameEl)nameEl.value=o.name;
+}
+function _occasionFromCanvas(img,sourceLabel){
+  // استخراج الألوان من نسخة مصغرة محلياً
+  const c=document.createElement("canvas");c.width=80;c.height=80;
+  const ctx=c.getContext("2d",{willReadFrequently:true});
+  ctx.drawImage(img,0,0,80,80);
+  let data;
+  try{data=ctx.getImageData(0,0,80,80).data;}
+  catch(e){showResultModal(false,"تعذر قراءة ألوان الصورة",
+    ["المتصفح منع قراءة بكسلات صورة الرابط (قيود مصدر الصورة). ارفع الصورة نفسها من جهازك بدل الرابط."]);return;}
+  const palette=dominantColorsFromPixels(data,5);
+  if(!palette.length){showResultModal(false,"تعذر استخراج ألوان",["جرّب صورة أوضح ألواناً."]);return;}
+  const colors=themeColorsFromPalette(palette);
+  // ضغط الصورة لخلفية البطلة
+  const scale=Math.min(1,1600/img.width,700/img.height);
+  const bc=document.createElement("canvas");
+  bc.width=Math.max(1,Math.round(img.width*scale));bc.height=Math.max(1,Math.round(img.height*scale));
+  bc.getContext("2d").drawImage(img,0,0,bc.width,bc.height);
+  let q=0.85,imgData=bc.toDataURL("image/jpeg",q);
+  while(imgData.length>120*1024*1.37&&q>0.3){q-=0.1;imgData=bc.toDataURL("image/jpeg",q);}
+  collectDesignDraft();
+  Object.assign(draftAppearance.colors,colors);
+  if(imgData.length<=180000)draftAppearance.images.hero=imgData;
+  pendingOccasion={palette:palette,colors:colors,image:draftAppearance.images.hero||""};
+  draftAppearance=normalizeAppearance(draftAppearance);
+  applyAppearance(draftAppearance,true);render();
+  showResultModal(true,"صُنع ثيم من صورتك 🎨",
+    ["استُخرجت "+palette.length+" ألوان سائدة محلياً ووُلّد ثيم كامل بتباين مقروء وطُبّق على المعاينة الحية.",
+     "اضبط الشفافية والتعتيم وموضع الصورة، وسمِّ المناسبة وجدولها إن شئت، ثم «احفظ الثيم» و«حفظ المظهر»."]);
+}
+function themeFromImageFile(input){
+  const file=input.files&&input.files[0];if(!file)return;
+  if(!/^image\//.test(file.type||"")){alert("اختر ملف صورة.");return;}
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{_occasionFromCanvas(img,"file");URL.revokeObjectURL(url);};
+  img.onerror=()=>{URL.revokeObjectURL(url);alert("تعذر قراءة الصورة؛ جرّب صورة أخرى.");};
+  img.src=url;
+}
+function themeFromImageUrl(){
+  const v=($("d_occ_url")||{}).value||"";
+  if(!isHttpsUrl(v)){showResultModal(false,"رابط صورة غير صحيح",
+    ["أدخل رابط صورة يبدأ بـ https:// أو ارفع الصورة من جهازك."]);return;}
+  const img=new Image();img.crossOrigin="anonymous";
+  img.onload=()=>_occasionFromCanvas(img,"url");
+  img.onerror=()=>showResultModal(false,"تعذر تحميل صورة الرابط",
+    ["تحقق من الرابط، أو ارفع الصورة من جهازك؛ بعض المواقع تمنع استخدام صورها خارجها."]);
+  img.src=normalizeHttpsUrl(v);
+}
+function saveOccasionTheme(){
+  collectDesignDraft();
+  const name=(($("d_occ_name")||{}).value||"").trim()||(pendingOccasion&&pendingOccasion.presetName)||"";
+  if(!name){showResultModal(false,"سمِّ المناسبة أولاً",["اكتب اسماً مثل: رمضان، عيد، وطني."]);return;}
+  const startsAt=($("d_occ_start")||{}).value||"",endsAt=($("d_occ_end")||{}).value||"";
+  if((startsAt&&!endsAt)||(!startsAt&&endsAt)||(startsAt&&endsAt<startsAt)){
+    showResultModal(false,"فترة الجدولة غير صحيحة",
+      ["أدخل تاريخي البداية والنهاية معاً وبحيث لا تسبق النهاية البداية، أو اتركهما فارغين للتفعيل اليدوي."]);return;}
+  const theme={id:uid("occ"),name:name,
+    colors:Object.assign({},pendingOccasion?pendingOccasion.colors:draftAppearance.colors),
+    fonts:{heading:draftAppearance.fonts.heading,body:draftAppearance.fonts.body},
+    slogan:draftAppearance.texts.slogan,
+    image:pendingOccasion?pendingOccasion.image:(draftAppearance.images.hero||""),
+    overlay:Object.assign({},draftAppearance.overlay),
+    startsAt:startsAt,endsAt:endsAt,archived:false,createdAt:new Date().toISOString()};
+  draftAppearance.occasionThemes=normalizeOccasionThemes(
+    [theme].concat(draftAppearance.occasionThemes||[]));
+  draftAppearance=normalizeAppearance(draftAppearance);
+  pendingOccasion=null;
+  applyAppearance(resolveOccasionAppearance(draftAppearance),true);render();
+  showResultModal(true,"حُفظ ثيم «"+name+"» في المسودة",
+    [startsAt?("سيُفعَّل تلقائياً من "+startsAt+" إلى "+endsAt+" ثم يعود الموقع لمظهرك السابق.")
+      :"فعّله متى شئت من قائمة ثيمات مناسباتي.",
+     "اضغط «حفظ المظهر» أعلى اللوحة لتثبيته على الموقع."]);
+}
+function applyOccasionTheme(id){
+  collectDesignDraft();
+  const t=(draftAppearance.occasionThemes||[]).find(x=>x.id===id);if(!t)return;
+  Object.assign(draftAppearance.colors,t.colors);
+  if(t.fonts&&t.fonts.heading)draftAppearance.fonts.heading=t.fonts.heading;
+  if(t.fonts&&t.fonts.body)draftAppearance.fonts.body=t.fonts.body;
+  if(t.slogan)draftAppearance.texts.slogan=t.slogan;
+  if(t.image)draftAppearance.images.hero=t.image;
+  draftAppearance.overlay=Object.assign({},t.overlay);
+  pendingOccasion={palette:Object.values(t.colors),colors:Object.assign({},t.colors),image:t.image,presetName:t.name};
+  draftAppearance=normalizeAppearance(draftAppearance);
+  applyAppearance(draftAppearance,true);render();
+}
+function archiveOccasionTheme(id,archived){
+  collectDesignDraft();
+  const t=(draftAppearance.occasionThemes||[]).find(x=>x.id===id);if(!t)return;
+  t.archived=!!archived;
+  draftAppearance=normalizeAppearance(draftAppearance);
+  applyAppearance(resolveOccasionAppearance(draftAppearance),true);render();
+}
 function removeDesignImage(key){
   collectDesignDraft();
   draftAppearance.images[key]="";
@@ -3298,9 +3615,9 @@ async function saveDesign(){
       S.settings.appearance=f.data.appearance;cacheAppearance(f.data.appearance);
       draftAppearance=normalizeAppearance(f.data.appearance);applyAppearance(f.data.appearance,true);render();return f;}));return;}
   S.settings.appearance=a;
-  cacheAppearance(a);
+  cacheAppearance(resolveOccasionAppearance(a));
   draftAppearance=normalizeAppearance(a);
-  applyAppearance(a,true);render();
+  applyAppearance(resolveOccasionAppearance(a),true);render();
   alert("حُفظ المظهر وطُبّق على جميع أجزاء النظام: الزوار والمالك والمشترك والبنر والخطط والخدمات.");
 }
 function cancelDesign(){
@@ -3612,7 +3929,7 @@ function render(){
     h+=`<div class="notice">حسابك مسجل لكن لا دور له بعد في المنصة. إن كنت مشتركاً جديداً أعد الدخول، أو تواصل مع إدارة المنصة ${esc(OWNER_EMAIL)}.</div>`+marketingHtml();
   }
   $("app").innerHTML=h;
-  drawQrs();initAutoCompatCheck();initCarousels();
+  drawQrs();initAutoCompatCheck();initCarousels();updateInstallButtons();
 }
 /* ---------- زر التحديث وإشعار النسخة الجديدة (نمط التقويم 3.8.4) ---------- */
 // إعادة تحميل متجاوزة للذاكرة المؤقتة مع تحديث تسجيل Service Worker إن وُجد
@@ -3642,6 +3959,67 @@ async function checkForUpdate(){
     }
   }catch(e){/* تجاهل صامت: لا إزعاج عند فشل الفحص */}
 }
+
+/* ---------- 📲 تثبيت التطبيق PWA (ويندوز وماك وجوال) ---------- */
+let deferredInstallPrompt=null;
+const isStandaloneApp=()=>
+  (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)
+  ||window.navigator.standalone===true;
+function updateInstallButtons(){
+  const installed=isStandaloneApp();
+  ["btnInstallApp","btnInstallHero"].forEach(id=>{
+    const b=$(id);if(!b)return;
+    b.textContent=installed?"✓ التطبيق مثبت":"📲 ثبّت التطبيق";
+    b.disabled=installed;
+    b.title=installed?"أنت تستخدم النسخة المثبتة":"ثبّت شبكتي المنزلية كتطبيق مع برامجك";
+  });
+}
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();deferredInstallPrompt=e;updateInstallButtons();
+});
+window.addEventListener("appinstalled",()=>{
+  deferredInstallPrompt=null;updateInstallButtons();
+  showResultModal(true,"ثُبّت التطبيق 📲",
+    ["ستجد «شبكتي المنزلية» الآن مع برامجك، ويفتح نافذة مستقلة دون شريط متصفح."]);
+});
+async function installApp(){
+  if(isStandaloneApp()){updateInstallButtons();return;}
+  if(deferredInstallPrompt){
+    const promptEvent=deferredInstallPrompt;deferredInstallPrompt=null;
+    try{
+      await promptEvent.prompt();
+      const choice=await promptEvent.userChoice;
+      if(choice&&choice.outcome==="accepted")return; // appinstalled يؤكد
+    }catch(e){/* نعرض الخطوات اليدوية */}
+  }
+  openInstallGuide();
+}
+function openInstallGuide(){
+  const platform=detectInstallPlatform(navigator.userAgent);
+  const order=[platform].concat(Object.keys(INSTALL_GUIDES).filter(k=>k!==platform));
+  $("modal").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal wide install-steps" role="dialog" aria-label="تثبيت التطبيق">
+   <h2>📲 ثبّت «شبكتي المنزلية» كتطبيق</h2>
+   <p class="small muted">أيقونة مع برامجك ونافذة مستقلة دون شريط متصفح، على ويندوز أو ماك أو جوالك.
+   خطوات جهازك أولاً، وبقية الأنظمة بعدها. دون اتصال تفتح الواجهة، وبياناتك تحتاج اتصالاً كالمعتاد.</p>
+   ${order.map(k=>{const g=INSTALL_GUIDES[k];return `<h4>${esc(g.title)}${k===platform?" — جهازك":""}</h4>
+     <ol class="steps">${g.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`;}).join("")}
+   <div class="row" style="margin-top:14px"><button class="btn primary" onclick="closeModal()">حسناً</button></div>
+  </div></div>`;
+}
+// تسجيل Service Worker: هيكل التطبيق دون اتصال، وnetwork-first فلا تعلق نسخة قديمة
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("sw.js").then(reg=>{
+      reg.addEventListener("updatefound",()=>{
+        const nw=reg.installing;if(!nw)return;
+        nw.addEventListener("statechange",()=>{
+          if(nw.state==="installed"&&navigator.serviceWorker.controller)checkForUpdate();
+        });
+      });
+    }).catch(()=>{/* التثبيت من قائمة المتصفح يبقى متاحاً */});
+  });
+}
+updateInstallButtons();
 $("appVersion").textContent=APP_VERSION;
 $("btnCheckUpdate").addEventListener("click",forceReload);
 $("btnApplyUpdate").addEventListener("click",forceReload);
