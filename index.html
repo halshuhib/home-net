@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.14.1</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.15.1</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -120,8 +120,9 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
+  <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.14.1</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.15.1</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -157,7 +158,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.14.1";
+var APP_VERSION="1.15.1";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -506,6 +507,81 @@ function quotaForecast(usedGB,quotaGB,dayOfMonth,daysInMonth){
     willExceed:projected>quota,daysLeft:daysLeft,
     pct:Math.round(used/quota*100)};
 }
+
+// تقسيم الخدمات حسب الباقة: كل خدمة ومستواها الأدنى
+var PLAN_SERVICES=[
+ {name:"🚀 قياس السرعة ورفيق نقطة الاتصال وخدمات الزوار",min:"free"},
+ {name:"💚 درجة صحة الشبكة",min:"free"},
+ {name:"🛜 شبكة ضيوف بباركود QR وكلمة مؤقتة",min:"free"},
+ {name:"👨‍👩‍👧 حدود وقت الأبناء وموعد النوم والإيقاف الفوري",min:"basic"},
+ {name:"📡 رادار الأجهزة الغريبة وتنبيه الجديد",min:"basic"},
+ {name:"🗺️ خريطة تغطية غرف البيت",min:"basic"},
+ {name:"🔮 توقع نفاد الباقة وتنبيه الاستهلاك",min:"basic"},
+ {name:"👨‍👩‍👧‍👦 تقرير الأسرة الأسبوعي بواتساب",min:"basic"},
+ {name:"🎯 وضع التركيز والامتحانات",min:"family"},
+ {name:"🛡️ رقابة أبوية عبر DNS وجداول أبناء متقدمة",min:"family"},
+ {name:"🏠 منزلان وإدارة عن بُعد كاملة",min:"family"},
+ {name:"🏢 حتى 5 مواقع و40 عضواً و150 جهازاً",min:"smallbiz"},
+ {name:"🎫 تصاريح ضيوف للعملاء وحدود سرعة لكل ضيف",min:"smallbiz"},
+ {name:"📣 إعلان مجاني واحد في بنر المنصة",min:"smallbiz"}
+];
+var PLAN_RANK={free:0,basic:1,family:2,smallbiz:3};
+function planAllows(planId,minPlan){
+  return (PLAN_RANK[planId]!=null?PLAN_RANK[planId]:0)>=(PLAN_RANK[minPlan]||0);
+}
+function planServiceMatrixHtml(){
+  const plans=[["free","المجانية"],["basic","الأساسية"],["family","العائلية"],["smallbiz","أعمال صغيرة"]];
+  return `<div class="card"><h3 style="text-align:center">📋 مواصفات الباقات — كل خدمة وباقتها</h3>
+  <div class="table-scroll"><table><tr><th>الخدمة</th>${plans.map(p=>`<th>${p[1]}</th>`).join("")}</tr>
+  ${PLAN_SERVICES.map(sv=>`<tr><td>${esc(sv.name)}</td>${plans.map(p=>
+    `<td style="text-align:center">${planAllows(p[0],sv.min)?"✅":"—"}</td>`).join("")}</tr>`).join("")}
+  </table></div>
+  <p class="small muted" style="text-align:center">كل باقة تشمل خدمات ما قبلها. الأسعار دون ضريبة قيمة مضافة، والتجربة المجانية 14 يوماً للباقات المدفوعة.</p></div>`;
+}
+function requirePlan(minPlan,serviceName){
+  const plan=myPlan();
+  if(plan&&planAllows(plan.id,minPlan))return true;
+  const names={basic:"الأساسية",family:"العائلية",smallbiz:"أعمال صغيرة"};
+  notify("خدمة «"+serviceName+"» متاحة من باقة "+(names[minPlan]||minPlan)+" فأعلى؛ رقِّ باقتك من إدارة المنصة لتفعيلها.");
+  return false;
+}
+function prayerTimes(date,lat,lng,tzOffsetHours){
+  const rad=Math.PI/180;
+  const start=new Date(date.getFullYear(),0,0);
+  const doy=Math.floor((date-start)/86400000);
+  const decl=-23.44*Math.cos(rad*(360/365)*(doy+10));
+  const B=rad*(360/365)*(doy-81);
+  const eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B); // دقائق
+  const noon=12+(tzOffsetHours*15-lng)/15-eot/60;
+  const hourAngle=alt=>{
+    const c=(Math.sin(rad*alt)-Math.sin(rad*lat)*Math.sin(rad*decl))/
+            (Math.cos(rad*lat)*Math.cos(rad*decl));
+    return Math.acos(Math.max(-1,Math.min(1,c)))/rad/15;};
+  const asrAlt=Math.atan(1/(1+Math.tan(rad*Math.abs(lat-decl))))/rad;
+  const t={
+    "الفجر":noon-hourAngle(-18.5),
+    "الشروق":noon-hourAngle(-0.833),
+    "الظهر":noon,
+    "العصر":noon+hourAngle(asrAlt),
+    "المغرب":noon+hourAngle(-0.833)};
+  t["العشاء"]=t["المغرب"]+1.5; // أم القرى: 90 دقيقة بعد المغرب
+  return t;
+}
+function nextPrayerInfo(now,lat,lng,tz){
+  const t=prayerTimes(now,lat,lng,tz);
+  const cur=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
+  for(const name of Object.keys(t)){
+    if(t[name]>cur)return{name:name,at:t[name],inHours:t[name]-cur,tomorrow:false};
+  }
+  const tm=new Date(now.getTime()+86400000);
+  const fajr=prayerTimes(tm,lat,lng,tz)["الفجر"];
+  return{name:"الفجر",at:fajr,inHours:(24-cur)+fajr,tomorrow:true};
+}
+function fmtPrayerTime(h){
+  const hh=Math.floor(h)%24,mm=Math.floor((h%1)*60);
+  const suffix=hh<12?"صباحاً":"مساءً";const h12=hh%12||12;
+  return h12+":"+String(mm).padStart(2,"0")+" "+suffix;
+}
 // لا حذف إطلاقاً: الأرشفة فقط، مع إمكان الاستعادة
 function archiveEntity(e){var c=Object.assign({},e);c.archived=true;c.archivedAt=new Date().toISOString();return c;}
 function restoreEntity(e){var c=Object.assign({},e);c.archived=false;c.archivedAt=null;return c;}
@@ -586,8 +662,9 @@ var APPEARANCE_PRESETS=[
   {id:"forest",label:"🌿 أخضر طبيعي",colors:{primary:"#1e7a46",secondary:"#e0a100",bg:"#eef7ee",card:"#ffffff",text:"#17301f",button:"#1e7a46",buttonText:"#ffffff"},fonts:{heading:"almarai",body:"almarai"}}
 ];
 var OCCASION_PRESETS=[
-  {id:"ramadan",label:"🌙 رمضان",name:"رمضان",colors:{primary:"#0b5d4e",secondary:"#c9a227",bg:"#f7f3e8",card:"#fffdf5",text:"#17352c",button:"#0b5d4e",buttonText:"#ffffff"},fonts:{heading:"amiri",body:"tajawal"},slogan:"🌙 رمضان مبارك — شبكة منزلك تحت إدارتك"},
-  {id:"eid",label:"🎉 العيد",name:"العيد",colors:{primary:"#0a7a5c",secondary:"#e0a100",bg:"#f2faf4",card:"#ffffff",text:"#17352a",button:"#0a7a5c",buttonText:"#ffffff"},fonts:{heading:"cairo",body:"almarai"},slogan:"🎉 عيدكم مبارك — أبناء وضيوف وأجهزة بأمان"},
+  {id:"ramadan",label:"🌙 رمضان المبارك",name:"رمضان",colors:{primary:"#0b5d4e",secondary:"#c9a227",bg:"#f7f3e8",card:"#fffdf5",text:"#17352c",button:"#0b5d4e",buttonText:"#ffffff"},fonts:{heading:"amiri",body:"tajawal"},slogan:"🌙 رمضان مبارك — شبكة منزلك تحت إدارتك"},
+  {id:"eid-fitr",label:"🌙🎉 عيد الفطر",name:"عيد الفطر",colors:{primary:"#0a7a5c",secondary:"#e0a100",bg:"#f2faf4",card:"#ffffff",text:"#17352a",button:"#0a7a5c",buttonText:"#ffffff"},fonts:{heading:"cairo",body:"almarai"},slogan:"🎉 عيد فطر مبارك — تقبل الله منا ومنكم"},
+  {id:"eid-adha",label:"🕋 عيد الأضحى",name:"عيد الأضحى",colors:{primary:"#14532d",secondary:"#b8860b",bg:"#f7f5ee",card:"#fffdf5",text:"#1c2b1a",button:"#14532d",buttonText:"#ffffff"},fonts:{heading:"amiri",body:"tajawal"},slogan:"🕋 عيد أضحى مبارك — كل عام وأنتم بخير"},
   {id:"national",label:"🇸🇦 اليوم الوطني",name:"اليوم الوطني",colors:{primary:"#006c35",secondary:"#8a6d1d",bg:"#f0f7f1",card:"#ffffff",text:"#123524",button:"#006c35",buttonText:"#ffffff"},fonts:{heading:"cairo",body:"ibmplex"},slogan:"🇸🇦 اليوم الوطني — شبكة منزلك تحت إدارتك"}
 ];
 function validHexColor(v){return /^#[0-9a-fA-F]{6}$/.test(String(v||""));}
@@ -804,13 +881,13 @@ function applyAppearancePreset(appearance,presetId){
 
 var DEFAULT_PLANS=[
   {id:"free",name:"المجانية",priceMonth:0,annualDiscountPct:0,maxHomes:1,maxMembers:3,maxDevices:5,archived:false,sort:0,
-   features:"منزل واحد، حتى 5 أجهزة، قياس سرعة، خدمات الزوار المجانية"},
+   features:"قياس سرعة ورفيق نقطة اتصال، درجة صحة الشبكة، شبكة ضيوف بباركود"},
   {id:"basic",name:"الأساسية",priceMonth:12,annualDiscountPct:31,maxHomes:1,maxMembers:6,maxDevices:20,archived:false,sort:1,
-   features:"منزل واحد، أعضاء وأبناء، شبكة ضيوف، إدارة عن بُعد"},
+   features:"كل المجانية + حدود أبناء ونوم، رادار أجهزة غريبة، خريطة تغطية، توقع نفاد باقة، تقرير أسرة أسبوعي"},
   {id:"family",name:"العائلية",priceMonth:24,annualDiscountPct:31,maxHomes:2,maxMembers:12,maxDevices:50,archived:false,sort:2,
-   features:"منزلان، حدود وقت ونوم لكل ابن، تقارير استهلاك أسبوعية"},
+   features:"كل الأساسية + وضع تركيز وامتحانات، رقابة DNS، جداول أبناء متقدمة، منزلان"},
   {id:"smallbiz",name:"أعمال صغيرة",priceMonth:60,annualDiscountPct:30.7,maxHomes:5,maxMembers:40,maxDevices:150,archived:false,sort:3,
-   features:"حتى 5 مواقع، أعضاء أكثر، شبكات ضيوف بحدود سرعة وأجهزة"}
+   features:"كل العائلية + 5 مواقع، تصاريح ضيوف عملاء، إعلان مجاني في بنر المنصة"}
 ];
 var DEFAULT_SETTINGS={extraAdFee:49,bannerText:"أدر شبكة منزلك من أي مكان: أبناء، ضيوف، أجهزة، استهلاك.",trialDays:14,annualDiscountPct:31,bannerSpeedSec:5,promotions:[],supportedRouters:DEFAULT_SUPPORTED_ROUTERS,appearance:DEFAULT_APPEARANCE};
 
@@ -1767,7 +1844,28 @@ function tickLiveClock(){
   const time=now.toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   el.textContent="🕐 "+time+" · "+date+" · "+hijri;
 }
+
+/* أقرب وقت صلاة: حساب فلكي محلي بطريقة أم القرى، بموقع جهازك إن أذنت وإلا مكة المكرمة */
+let prayerCoords=null;
+try{prayerCoords=JSON.parse(localStorage.getItem("hn_prayer_coords")||"null");}catch(e){}
+if(!prayerCoords&&navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(pos=>{
+    prayerCoords={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    try{localStorage.setItem("hn_prayer_coords",JSON.stringify(prayerCoords));}catch(e){}
+    tickLiveClock();
+  },()=>{},{timeout:4000});
+}
+function tickPrayer(){
+  const el=document.getElementById("nextPrayer");if(!el)return;
+  const c=prayerCoords||{lat:21.4225,lng:39.8262}; // مكة المكرمة افتراضياً
+  const tz=-new Date().getTimezoneOffset()/60;
+  const n=nextPrayerInfo(new Date(),c.lat,c.lng,tz);
+  const mins=Math.round(n.inHours*60);
+  const remain=mins>=60?Math.floor(mins/60)+" س و"+(mins%60)+" د":mins+" دقيقة";
+  el.textContent="🕌 "+n.name+" "+fmtPrayerTime(n.at)+" · بعد "+remain+(prayerCoords?"":" (مكة)");
+}
 setInterval(tickLiveClock,1000);
+setInterval(tickPrayer,30000);
 /* كل رسالة إطار منبثق أنيق؛ لا تنبيهات متصفح ولا صمت عند الخطأ */
 function notify(msg,ok){
   const text=String(msg==null?"":msg);
@@ -1928,7 +2026,7 @@ function plansHtml(){
     ${promoPriceHtml(p,period)}
     <ul><li>حتى ${esc(p.maxHomes)} منزل/موقع</li><li>حتى ${esc(p.maxMembers)} عضو وابن</li><li>حتى ${esc(p.maxDevices)} جهاز</li>
     <li>${esc(p.features||"")}</li></ul>
-    <button class="btn primary" onclick="openSubscribe('${esc(p.id)}','${period}')">اطلب الاشتراك ${billingPeriodLabel(period)} وابدأ التجربة</button></div>`;}).join("")+`</div>`;
+    <button class="btn primary" onclick="openSubscribe('${esc(p.id)}','${period}')">اطلب الاشتراك ${billingPeriodLabel(period)} وابدأ التجربة</button></div>`;}).join("")+`</div>`+planServiceMatrixHtml();
 }
 /* ---------- قائمة منبثقة بالأجهزة المدعومة ---------- */
 function supportedDevicesTableHtml(query){
@@ -2152,6 +2250,7 @@ function healthAndRadarHtml(){
 }
 async function startFocusMode(hours){
   if(!guardEdit())return;
+  if(!requirePlan("family","وضع التركيز والامتحانات"))return;
   const kids=activeOnly(S.members).filter(m=>(m.kind==="child"||m.isChild)&&!m.paused);
   if(!kids.length)return notify("لا أبناء مسجلين أو كلهم موقوفون أصلاً؛ أضف أبناءك من تبويب الأعضاء.");
   if(!await confirmAsync("إيقاف إنترنت "+kids.length+" من الأبناء لمدة "+hours+" ساعة؟"))return;
@@ -2171,6 +2270,7 @@ function endExpiredFocus(){
   return changed;
 }
 function shareWeeklyReport(){
+  if(!requirePlan("basic","تقرير الأسرة الأسبوعي"))return;
   const weekAgo=addDays(todayStr(),-6);
   const weekGB=usageSum(u=>u.date>=weekAgo);
   const unknown=activeOnly(S.devices).filter(d=>!d.memberId).length;
@@ -2195,6 +2295,7 @@ function coverageMapHtml(){
   <p class="small">${rooms.some(r=>r.mbps<15)?"أضعف غرفة تحتاج مقوي إشارة أو تقريب الراوتر منها.":"تغطيتك جيدة في كل الغرف المقاسة."}</p>`:""}</div>`;
 }
 async function measureRoom(){
+  if(S.user&&!requirePlan("basic","خريطة تغطية البيت"))return;
   const room=($("cov_room").value||"").trim();
   if(!room)return notify("اكتب اسم الغرفة أولاً.");
   const el=$("cov_result");el.innerHTML='<p class="small muted">جارٍ قياس سرعة '+esc(room)+'…</p>';
@@ -4251,7 +4352,7 @@ function render(){
     h+=`<div class="notice">حسابك مسجل لكن لا دور له بعد في المنصة. إن كنت مشتركاً جديداً أعد الدخول، أو تواصل مع إدارة المنصة ${esc(OWNER_EMAIL)}.</div>`+marketingHtml();
   }
   $("app").innerHTML=h;
-  drawQrs();tickLiveClock();initAutoCompatCheck();initCarousels();updateInstallButtons();
+  drawQrs();tickLiveClock();tickPrayer();initAutoCompatCheck();initCarousels();updateInstallButtons();
 }
 /* ---------- زر التحديث وإشعار النسخة الجديدة (نمط التقويم 3.8.4) ---------- */
 // إعادة تحميل متجاوزة للذاكرة المؤقتة مع تحديث تسجيل Service Worker إن وُجد
