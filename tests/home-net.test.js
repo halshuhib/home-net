@@ -206,9 +206,9 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert(rules.indexOf("match /routerRequests/{reqId}")<rules.indexOf("allow read: if isOwner();",rules.indexOf("match /routerRequests/{reqId}")));
   });
   t("الواجهة: خدمات مجانية للزوار ونصائح وراوترات مطلوبة", () => {
-    ["اختبار توافق راوترك","فحص قوة كلمة مرور","حاسبة باقة الشريحة","دليل شبكة ضيوف آمنة",
-     "نصائح أمان منزلية","نصائح شبكتك","راوترات مطلوبة","أقرّ وأوافق على إرسال بيانات جهازي التقنية فقط",
-     "جرّب المنصة مجاناً"].forEach(s=>assert(html.includes(s),s));
+    ["هل يناسب راوترك منصتنا؟","كلمة شبكتك قوية بما يكفي؟","باقتك تكفي أسرتك؟","ضيوفك على شبكة آمنة",
+     "لمسات أمان لبيتك","نصائح شبكتك","راوترات مطلوبة","أقرّ وأوافق على إرسال بيانات جهازي التقنية فقط",
+     "خدمات لطيفة لزوارنا"].forEach(s=>assert(html.includes(s),s));
   });
 
   t("أدوات الزوار لا تُملأ تلقائياً ببريد أو كلمة مرور الدخول", () => {
@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.12.0");
-    assert(html.includes("الإصدار 1.12.0")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.13.0");
+    assert(html.includes("الإصدار 1.13.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -823,7 +823,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.12.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.13.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
@@ -896,12 +896,25 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert(api.hotspotSessionEstimate({quotaGB:5,persons:4,hours:3,quality:"hd"}).pct>=100);
     assert(api.connectionInfoLabel(null).includes("قِس زمن الاستجابة"));
     assert(api.connectionInfoLabel({effectiveType:"4g",downlink:10,rtt:50}).includes("4G"));
-    ["hotspotNowHtml","متصل بنقطة اتصال جوال؟ استفد الآن — دون تسجيل","measureLatency",
-     "genHotspotNowPw","drawHotspotNowQr","runHotspotSessionCalc","كم ستستهلك جلستك من الباقة",
+    ["hotspotNowHtml","رفيق نقطة اتصالك","measureLatency",
+     "genHotspotNowPw","drawHotspotNowQr","runHotspotSessionCalc","باقتك في أمان؟",
      "خطوات جوالك: تشغيل وإيقاف وحظر"].forEach(x=>assert(html.includes(x),x));
     // اللوحة في أعلى الصفحة الرئيسية وفي نظرة المشترك العامة دون إعداد
     assert(html.indexOf("${hotspotNowHtml()}")<html.indexOf("${freeToolsHtml()}"));
     assert(html.includes("return hotspotNowHtml()+myContactCardHtml()"));
+  });
+
+
+  t("رسائل أنيقة: كل تنبيه بإطار منبثق ودعوة تجربة واحدة أعلى الصفحة وعند الاشتراك", () => {
+    assert(!html.includes("alert("),"لا alert متصفح");
+    assert(!/[^A]confirm\(/.test(html.replace(/confirmAsync/g,"")),"لا confirm متصفح");
+    ["function notify(","function confirmAsync(","answerConfirm","تم بنجاح 🌿","لحظة من فضلك 🌿",
+     "نعم، تابع","modalIn"].forEach(x=>assert(html.includes(x),x));
+    assert(!html.includes("trialCtaHtml"),"لا دعوات تجربة مكررة");
+    const trialMentions=(html.match(/تجربة مجانية|ابدأ التجربة|جرّب المنصة/g)||[]).length;
+    assert.strictEqual(trialMentions,3); // نص البطلة + زرها أعلى الصفحة + عنوان نموذج الاشتراك
+    ["رفيق نقطة اتصالك","خدمات لطيفة لزوارنا","كيف حال اتصالك؟","شاركها بباركود أنيق",
+     "باقتك في أمان؟","هل يناسب راوترك منصتنا؟"].forEach(x=>assert(html.includes(x),x));
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
