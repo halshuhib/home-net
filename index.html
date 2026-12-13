@@ -3,38 +3,55 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.8.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.9.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <!-- رمز QR يُرسم بمرمّز محلي مضمّن في الصفحة: لا مكتبة خارجية ولا تُرسل كلمة مرور الضيوف لأي خدمة -->
+<script>
+/* تطبيق المظهر المحفوظ محلياً قبل الرسم حتى لا يومض الشكل الافتراضي */
+try{
+  var _hnTheme=localStorage.getItem("home-net-theme")||"light";
+  document.documentElement.dataset.theme=_hnTheme;
+  var _hnApp=JSON.parse(localStorage.getItem("home-net-appearance")||"null");
+  if(_hnApp&&_hnApp.vars){
+    var _colorVars=["--bg","--surface","--text","--accent","--accent2","--btn-bg","--btn-text"];
+    Object.keys(_hnApp.vars).forEach(function(k){
+      if(_hnTheme!=="light"&&_colorVars.indexOf(k)>=0)return;
+      document.documentElement.style.setProperty(k,_hnApp.vars[k]);});
+    if(_hnApp.headerStyle)document.documentElement.dataset.headerStyle=_hnApp.headerStyle;
+    if(_hnApp.bannerStyle)document.documentElement.dataset.bannerStyle=_hnApp.bannerStyle;
+    if(_hnApp.fontUrl){var _l=document.createElement("link");_l.rel="stylesheet";_l.id="appearanceFonts";_l.href=_hnApp.fontUrl;document.head.appendChild(_l);}
+  }
+}catch(e){}
+</script>
 <style>
-:root{--bg:#f4f7fb;--surface:#fff;--surface2:#eef3fa;--text:#16233a;--muted:#5b6b84;--border:#d7e1ef;--accent:#0b6bcb;--accent2:#0aa06e;--warn:#b45309;--danger:#c0392b;--radius:16px;--shadow:0 6px 24px rgba(20,50,100,.10)}
+:root{--bg:#eef4fb;--surface:#fff;--surface2:#e6eef9;--text:#14263f;--muted:#5b6b84;--border:#d7e1ef;--accent:#0a6ebd;--accent2:#0aa06e;--btn-bg:#0a6ebd;--btn-text:#fff;--warn:#b45309;--danger:#c0392b;--radius:18px;--btn-radius:999px;--border-width:1px;--density-pad:18px;--content-width:1120px;--font-heading:"Cairo",system-ui,Tahoma,sans-serif;--font-body:"IBM Plex Sans Arabic",system-ui,Tahoma,sans-serif;--base-size:16px;--heading-weight:800;--line-height:1.7;--shadow:0 6px 24px rgba(20,50,100,.10)}
 html[data-theme="dark"]{--bg:#0d1522;--surface:#16233a;--surface2:#1d2f4d;--text:#eaf1fb;--muted:#a7b8d2;--border:#2b4066;--accent:#4da3ff;--accent2:#2ecc9a;--shadow:0 6px 24px rgba(0,0,0,.4)}
 html[data-theme="teal"]{--bg:#eef8f6;--surface:#fff;--surface2:#dff2ee;--text:#0d2f2b;--muted:#4c6f6a;--border:#bfe3dc;--accent:#0a8a7a;--accent2:#0b6bcb}
 html[data-theme="sand"]{--bg:#faf5ec;--surface:#fffdf8;--surface2:#f3ead9;--text:#3a2d18;--muted:#7a6a4d;--border:#e6d9bf;--accent:#b7791f;--accent2:#0a8a7a}
 html[data-theme="violet"]{--bg:#f5f1fc;--surface:#fff;--surface2:#ece3fa;--text:#2a1a4d;--muted:#6a5a94;--border:#d9cbf5;--accent:#7c3aed;--accent2:#db2777}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.65}
+*{box-sizing:border-box}body{margin:0;font-family:var(--font-body);font-size:var(--base-size);background:linear-gradient(180deg,var(--surface2),var(--bg) 340px);background-color:var(--bg);color:var(--text);line-height:var(--line-height)}h1,h2,h3,h4{font-family:var(--font-heading);font-weight:var(--heading-weight)}
 a{color:var(--accent)}button,input,select,textarea{font:inherit}
-.wrap{max-width:1120px;margin:0 auto;padding:0 16px 64px}
+.wrap{max-width:var(--content-width);margin:0 auto;padding:0 16px 64px}
 header.top{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border)}
-.top-in{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top-in{max-width:var(--content-width);margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .logo{font-weight:800;font-size:1.25rem}.logo span{color:var(--accent)}
 .ver-badge{display:inline-flex;gap:6px;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
 .ver-badge button{border:0;background:none;cursor:pointer;font-size:1rem;padding:0;line-height:1}
 #updateNotice{display:none;background:#fef3c7;border-bottom:2px solid #f59e0b;color:#78350f;padding:8px 16px;font-weight:700;text-align:center}
 #updateNotice.show{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 .spacer{flex:1}.muted{color:var(--muted)}.small{font-size:.88rem}
-.btn{display:inline-block;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:8px 16px;border-radius:999px;cursor:pointer;text-decoration:none;font-weight:600}
-.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{display:inline-block;border:var(--border-width) solid var(--border);background:var(--surface);color:var(--text);padding:8px 16px;border-radius:var(--btn-radius);cursor:pointer;text-decoration:none;font-weight:600}
+.btn:hover{border-color:var(--accent)}.btn.primary{background:linear-gradient(120deg,var(--btn-bg),var(--accent2));border-color:var(--btn-bg);color:var(--btn-text)}
 .btn.green{background:var(--accent2);border-color:var(--accent2);color:#fff}
 .btn.danger{color:var(--danger);border-color:var(--danger)}.btn.warn{color:var(--warn);border-color:var(--warn)}
 .btn:disabled{opacity:.45;cursor:not-allowed}.btn.sm{padding:4px 12px;font-size:.9rem}
-.card{transition:transform .15s,box-shadow .15s;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin:14px 0}
+.card{transition:transform .15s,box-shadow .15s;background:var(--surface);border:var(--border-width) solid var(--border);border-radius:var(--radius);padding:var(--density-pad);box-shadow:var(--shadow);margin:14px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .grid .card{margin:0}
-.hero{text-align:center;padding:44px 16px 10px}.hero h1{font-size:clamp(1.7rem,5vw,2.7rem);margin:.2em 0}
+.hero{text-align:center;padding:44px 22px 30px;margin:18px 0;background:linear-gradient(140deg,var(--surface),var(--surface2));border:var(--border-width) solid var(--border);border-radius:calc(var(--radius) + 8px);box-shadow:var(--shadow)}.hero-slogan{display:inline-block;background:var(--surface2);border:1px solid var(--border);color:var(--accent);font-weight:800;border-radius:999px;padding:3px 16px}.hero-img,.section-img{width:100%;object-fit:cover;border-radius:var(--radius);display:block;margin:14px 0}.hero-img{max-height:380px}.section-img{max-height:260px}.feat-img{width:100%;height:150px;object-fit:cover;border-radius:calc(var(--radius) - 4px);display:block;margin-bottom:12px}.feat-icon{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;font-size:1.55rem;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:var(--shadow);margin-bottom:8px}.logo img{height:42px;width:auto;max-width:160px;object-fit:contain;vertical-align:middle;border-radius:10px}footer img{max-width:100%;max-height:180px;object-fit:cover;border-radius:var(--radius);display:block;margin:0 auto 12px}html[data-header-style="gradient"] header.top{background:linear-gradient(120deg,var(--accent),var(--accent2));color:#fff;border-bottom:0}html[data-header-style="gradient"] header.top .logo span,html[data-header-style="gradient"] header.top a{color:#fff}html[data-header-style="glass"] header.top{background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}html[data-banner-style="solid"] .banner{background:var(--accent)}html[data-banner-style="outline"] .banner{background:var(--surface);color:var(--text);border:2px dashed var(--accent)}html[data-banner-style="outline"] .banner a{color:var(--accent)}.design-preview{border:2px dashed var(--accent);border-radius:var(--radius);padding:16px;background:var(--bg)}.color-row{display:flex;gap:8px;align-items:center}.color-row input[type=color]{width:52px;height:42px;padding:2px;flex:0 0 auto}.thumb{width:110px;height:70px;object-fit:cover;border-radius:10px;border:1px solid var(--border);display:block}.hero h1{font-size:clamp(1.7rem,5vw,2.7rem);margin:.2em 0}
 .hero p{max-width:720px;margin:8px auto;color:var(--muted);font-size:1.08rem}
 .banner{margin:16px 0;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);background:linear-gradient(120deg,var(--accent),var(--accent2));color:#fff;text-align:center}
 .banner img{width:100%;max-height:220px;object-fit:cover;display:block}
@@ -45,7 +62,7 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border
 .eye{position:absolute;left:6px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:1.1rem;padding:4px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row .btn{flex:0 0 auto}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.tabs button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 16px;cursor:pointer;font-weight:600}
+.tabs button{border:var(--border-width) solid var(--border);background:var(--surface);color:var(--text);border-radius:var(--btn-radius);padding:7px 16px;cursor:pointer;font-weight:600}
 .tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--border);text-align:right;vertical-align:top}
 .badge{display:inline-block;padding:1px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);font-size:.85rem;font-weight:700}
@@ -82,8 +99,8 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <div class="logo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.8.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.9.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -95,7 +112,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <div id="updateNotice" role="alert"><span id="updateNoticeText"></span><button id="btnApplyUpdate" type="button" class="btn sm primary">حدّث الآن 🔄</button><button id="btnDismissUpdate" type="button" class="btn sm" aria-label="إخفاء تنبيه النسخة الجديدة">✕ إخفاء</button></div>
 <main class="wrap" id="app"><p class="muted" style="text-align:center;padding:40px">جارٍ التحميل…</p></main>
 <div id="modal"></div>
-<footer>«شبكتي المنزلية» — منصة اشتراكات مجانية التشغيل (GitHub Pages + Firebase Spark).<br>
+<footer id="siteFooter">«شبكتي المنزلية» — منصة اشتراكات مجانية التشغيل (GitHub Pages + Firebase Spark).<br>
 لا نجمع محتوى تصفحك إطلاقاً: لا مواقع ولا صفحات ولا رسائل؛ فقط إعدادات الشبكة وأسماء الأجهزة وحجوم استهلاك إجمالية إن أبلغتها البوابة.</footer>
 
 <script>
@@ -118,7 +135,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.8.0";
+var APP_VERSION="1.9.0";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -441,6 +458,135 @@ async function decryptPayload(box,password){
   var plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:_unb64(box.iv)},key,_unb64(box.data));
   return JSON.parse(new TextDecoder().decode(plain));
 }
+
+/* ---------- لوحة المظهر والتصميم (يديرها مالك النظام) ---------- */
+// المظهر يُحفظ في platform/settings.appearance (قراءة عامة، كتابة مالك فقط).
+// صور الأقسام: رابط https أو صورة مرفوعة مضغوطة data:image فقط.
+var APPEARANCE_FONTS=[
+  {id:"system",label:"خط النظام",family:'system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif',google:""},
+  {id:"ibmplex",label:"IBM Plex Sans Arabic",family:'"IBM Plex Sans Arabic",system-ui,Tahoma,sans-serif',google:"IBM+Plex+Sans+Arabic:wght@400;600;700"},
+  {id:"tajawal",label:"Tajawal — تجوّل",family:'"Tajawal",system-ui,Tahoma,sans-serif',google:"Tajawal:wght@400;500;700;800"},
+  {id:"cairo",label:"Cairo — القاهرة",family:'"Cairo",system-ui,Tahoma,sans-serif',google:"Cairo:wght@400;600;700;800"},
+  {id:"almarai",label:"Almarai — المراعي",family:'"Almarai",system-ui,Tahoma,sans-serif',google:"Almarai:wght@400;700;800"},
+  {id:"rubik",label:"Rubik",family:'"Rubik",system-ui,Tahoma,sans-serif',google:"Rubik:wght@400;600;700;800"},
+  {id:"kufi",label:"Noto Kufi Arabic",family:'"Noto Kufi Arabic",system-ui,Tahoma,sans-serif',google:"Noto+Kufi+Arabic:wght@400;600;700;800"},
+  {id:"amiri",label:"Amiri — أميري (عناوين)",family:'"Amiri",serif',google:"Amiri:wght@400;700"}
+];
+var APPEARANCE_IMAGE_SECTIONS=[
+  {key:"logo",label:"الشعار",w:512,h:512,maxKB:60,hint:"مربع 512×512"},
+  {key:"hero",label:"الصورة البطلة (أعلى الصفحة)",w:1600,h:700,maxKB:120,hint:"1600×700"},
+  {key:"members",label:"قسم الأعضاء والأبناء",w:900,h:560,maxKB:80,hint:"900×560"},
+  {key:"guests",label:"قسم شبكة الضيوف",w:900,h:560,maxKB:80,hint:"900×560"},
+  {key:"devices",label:"قسم الأجهزة",w:900,h:560,maxKB:80,hint:"900×560"},
+  {key:"usage",label:"قسم الاستهلاك",w:900,h:560,maxKB:80,hint:"900×560"},
+  {key:"remote",label:"قسم الإدارة عن بُعد",w:900,h:560,maxKB:80,hint:"900×560"},
+  {key:"hotspot",label:"قسم نقطة اتصال الجوال",w:900,h:560,maxKB:80,hint:"900×560"},
+  {key:"privacy",label:"قسم الخصوصية",w:900,h:560,maxKB:80,hint:"900×560"},
+  {key:"plans",label:"قسم الخطط",w:1400,h:500,maxKB:100,hint:"1400×500"},
+  {key:"freeTools",label:"قسم الخدمات المجانية",w:1400,h:500,maxKB:100,hint:"1400×500"},
+  {key:"footer",label:"التذييل",w:1200,h:300,maxKB:80,hint:"1200×300"}
+];
+var DEFAULT_APPEARANCE={
+  colors:{primary:"#0a6ebd",secondary:"#0aa06e",bg:"#eef4fb",card:"#ffffff",text:"#14263f",button:"#0a6ebd",buttonText:"#ffffff"},
+  fonts:{heading:"cairo",body:"ibmplex",baseSize:16,headingWeight:800,lineHeight:1.7},
+  shape:{cardRadius:18,buttonRadius:999,shadow:"soft",borderWidth:1,density:"normal",contentWidth:1120,headerStyle:"glass",bannerStyle:"gradient"},
+  images:{logo:"",hero:"",members:"",guests:"",devices:"",usage:"",remote:"",hotspot:"",privacy:"",plans:"",freeTools:"",footer:""},
+  texts:{mainTitle:"شبكة منزلك… تحت إدارتك من أي مكان",
+    slogan:"أبناء وضيوف وأجهزة واستهلاك — من جوالك أينما كنت",
+    heroText:"منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، بحدود وقت ونوم للأبناء وإيقاف فوري — وتجربة مجانية 14 يوماً دون بطاقة.",
+    primaryButton:"ابدأ التجربة المجانية",
+    footerText:"«شبكتي المنزلية» — منصة اشتراكات مجانية التشغيل (GitHub Pages + Firebase Spark)."}
+};
+var APPEARANCE_PRESETS=[
+  {id:"ocean",label:"🌊 محيطي (الافتراضي)",colors:{primary:"#0a6ebd",secondary:"#0aa06e",bg:"#eef4fb",card:"#ffffff",text:"#14263f",button:"#0a6ebd",buttonText:"#ffffff"}},
+  {id:"teal",label:"🩵 فيروزي هادئ",colors:{primary:"#0a8a7a",secondary:"#0b6bcb",bg:"#eaf7f3",card:"#ffffff",text:"#0d2f2b",button:"#0a8a7a",buttonText:"#ffffff"}},
+  {id:"sand",label:"🏜️ رملي دافئ",colors:{primary:"#b7791f",secondary:"#0a8a7a",bg:"#faf5ec",card:"#fffdf8",text:"#3a2d18",button:"#b7791f",buttonText:"#ffffff"},fonts:{heading:"amiri",body:"tajawal"}},
+  {id:"violet",label:"💜 بنفسجي عصري",colors:{primary:"#7c3aed",secondary:"#db2777",bg:"#f5f1fc",card:"#ffffff",text:"#2a1a4d",button:"#7c3aed",buttonText:"#ffffff"},fonts:{heading:"rubik",body:"rubik"}},
+  {id:"night",label:"🌙 ليلي أنيق",colors:{primary:"#4da3ff",secondary:"#2ecc9a",bg:"#0d1522",card:"#16233a",text:"#eaf1fb",button:"#1f6fd6",buttonText:"#ffffff"}},
+  {id:"forest",label:"🌿 أخضر طبيعي",colors:{primary:"#1e7a46",secondary:"#e0a100",bg:"#eef7ee",card:"#ffffff",text:"#17301f",button:"#1e7a46",buttonText:"#ffffff"},fonts:{heading:"almarai",body:"almarai"}}
+];
+function validHexColor(v){return /^#[0-9a-fA-F]{6}$/.test(String(v||""));}
+function validAppearanceImage(src){
+  src=String(src||"");
+  if(!src)return true;
+  if(isHttpsUrl(src))return src.length<=2000;
+  return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(src)&&src.length<=180000;
+}
+function _clampNum(v,min,max,def){var n=Number(v);return isFinite(n)?Math.min(max,Math.max(min,n)):def;}
+function _cleanText(v,def,max){var s=String(v==null?"":v).replace(/<[^>]*>/g,"").trim().slice(0,max||300);return s||def;}
+function normalizeAppearance(input){
+  var d=DEFAULT_APPEARANCE,a=(input&&typeof input==="object")?input:{};
+  var c=(a.colors&&typeof a.colors==="object")?a.colors:{};
+  var f=(a.fonts&&typeof a.fonts==="object")?a.fonts:{};
+  var s=(a.shape&&typeof a.shape==="object")?a.shape:{};
+  var im=(a.images&&typeof a.images==="object")?a.images:{};
+  var tx=(a.texts&&typeof a.texts==="object")?a.texts:{};
+  var fontIds=APPEARANCE_FONTS.map(function(x){return x.id;});
+  var out={colors:{},fonts:{},shape:{},images:{},texts:{}};
+  ["primary","secondary","bg","card","text","button","buttonText"].forEach(function(k){
+    out.colors[k]=validHexColor(c[k])?String(c[k]).toLowerCase():d.colors[k];});
+  out.fonts.heading=fontIds.indexOf(f.heading)>=0?f.heading:d.fonts.heading;
+  out.fonts.body=fontIds.indexOf(f.body)>=0?f.body:d.fonts.body;
+  out.fonts.baseSize=_clampNum(f.baseSize,13,20,d.fonts.baseSize);
+  out.fonts.headingWeight=[400,600,700,800].indexOf(Number(f.headingWeight))>=0?Number(f.headingWeight):d.fonts.headingWeight;
+  out.fonts.lineHeight=_clampNum(f.lineHeight,1.3,2.1,d.fonts.lineHeight);
+  out.shape.cardRadius=_clampNum(s.cardRadius,0,32,d.shape.cardRadius);
+  out.shape.buttonRadius=[6,14,999].indexOf(Number(s.buttonRadius))>=0?Number(s.buttonRadius):d.shape.buttonRadius;
+  out.shape.shadow=["none","soft","medium","strong"].indexOf(s.shadow)>=0?s.shadow:d.shape.shadow;
+  out.shape.borderWidth=_clampNum(s.borderWidth,0,3,d.shape.borderWidth);
+  out.shape.density=["compact","normal","comfortable"].indexOf(s.density)>=0?s.density:d.shape.density;
+  out.shape.contentWidth=_clampNum(s.contentWidth,880,1440,d.shape.contentWidth);
+  out.shape.headerStyle=["solid","gradient","glass"].indexOf(s.headerStyle)>=0?s.headerStyle:d.shape.headerStyle;
+  out.shape.bannerStyle=["gradient","solid","outline"].indexOf(s.bannerStyle)>=0?s.bannerStyle:d.shape.bannerStyle;
+  APPEARANCE_IMAGE_SECTIONS.forEach(function(sec){
+    var v=String(im[sec.key]||"").trim();
+    out.images[sec.key]=validAppearanceImage(v)?v:"";});
+  out.texts.mainTitle=_cleanText(tx.mainTitle,d.texts.mainTitle,120);
+  out.texts.slogan=_cleanText(tx.slogan,d.texts.slogan,160);
+  out.texts.heroText=_cleanText(tx.heroText,d.texts.heroText,400);
+  out.texts.primaryButton=_cleanText(tx.primaryButton,d.texts.primaryButton,60);
+  out.texts.footerText=_cleanText(tx.footerText,d.texts.footerText,300);
+  return out;
+}
+function appearanceFontFamily(id){
+  var f=APPEARANCE_FONTS.find(function(x){return x.id===id;})||APPEARANCE_FONTS[0];
+  return f.family;
+}
+function appearanceFontUrl(appearance){
+  var a=normalizeAppearance(appearance),parts=[];
+  [a.fonts.heading,a.fonts.body].forEach(function(id){
+    var f=APPEARANCE_FONTS.find(function(x){return x.id===id;});
+    if(f&&f.google&&parts.indexOf(f.google)<0)parts.push(f.google);});
+  return parts.length?"https://fonts.googleapis.com/css2?family="+parts.join("&family=")+"&display=swap":"";
+}
+var APPEARANCE_COLOR_VARS=["--bg","--surface","--text","--accent","--accent2","--btn-bg","--btn-text"];
+function appearanceCssVars(appearance){
+  var a=normalizeAppearance(appearance);
+  var shadows={none:"none",soft:"0 6px 24px rgba(20,50,100,.10)",
+    medium:"0 10px 34px rgba(20,50,100,.18)",strong:"0 16px 44px rgba(20,50,100,.28)"};
+  var pads={compact:"12px",normal:"18px",comfortable:"26px"};
+  return {
+    "--bg":a.colors.bg,"--surface":a.colors.card,"--text":a.colors.text,
+    "--accent":a.colors.primary,"--accent2":a.colors.secondary,
+    "--btn-bg":a.colors.button,"--btn-text":a.colors.buttonText,
+    "--font-heading":appearanceFontFamily(a.fonts.heading),
+    "--font-body":appearanceFontFamily(a.fonts.body),
+    "--base-size":a.fonts.baseSize+"px","--heading-weight":String(a.fonts.headingWeight),
+    "--line-height":String(a.fonts.lineHeight),
+    "--radius":a.shape.cardRadius+"px","--btn-radius":a.shape.buttonRadius+"px",
+    "--shadow":shadows[a.shape.shadow],"--border-width":a.shape.borderWidth+"px",
+    "--density-pad":pads[a.shape.density],"--content-width":a.shape.contentWidth+"px"
+  };
+}
+function applyAppearancePreset(appearance,presetId){
+  var a=normalizeAppearance(appearance);
+  var p=APPEARANCE_PRESETS.find(function(x){return x.id===presetId;});
+  if(!p)return a;
+  Object.assign(a.colors,p.colors);
+  if(p.fonts)Object.assign(a.fonts,p.fonts);
+  return normalizeAppearance(a);
+}
+
 var DEFAULT_PLANS=[
   {id:"basic",name:"الأساسية",priceMonth:12,annualDiscountPct:31,maxHomes:1,maxMembers:6,maxDevices:20,archived:false,sort:1,
    features:"منزل واحد، أعضاء وأبناء، شبكة ضيوف، إدارة عن بُعد"},
@@ -449,7 +595,7 @@ var DEFAULT_PLANS=[
   {id:"smallbiz",name:"أعمال صغيرة",priceMonth:60,annualDiscountPct:30.7,maxHomes:5,maxMembers:40,maxDevices:150,archived:false,sort:3,
    features:"حتى 5 مواقع، أعضاء أكثر، شبكات ضيوف بحدود سرعة وأجهزة"}
 ];
-var DEFAULT_SETTINGS={extraAdFee:49,bannerText:"أدر شبكة منزلك من أي مكان: أبناء، ضيوف، أجهزة، استهلاك.",trialDays:14,annualDiscountPct:31,promotions:[],supportedRouters:DEFAULT_SUPPORTED_ROUTERS};
+var DEFAULT_SETTINGS={extraAdFee:49,bannerText:"أدر شبكة منزلك من أي مكان: أبناء، ضيوف، أجهزة، استهلاك.",trialDays:14,annualDiscountPct:31,promotions:[],supportedRouters:DEFAULT_SUPPORTED_ROUTERS,appearance:DEFAULT_APPEARANCE};
 
 /* ---------- اختبار توافق الراوتر والخدمات المجانية للزوار ---------- */
 // قائمة الراوترات المدعومة: تبدأ بهواوي/بروفي 5G، ويحرّرها المالك من إعدادات المنصة
@@ -995,8 +1141,62 @@ function promoPriceHtml(plan,period){
 const myPlan=()=>planById(S.sub&&S.sub.planId)||planById(S.tenant&&S.tenant.planId);
 const canEdit=()=>S.role==="owner"||subscriptionActive(S.sub);
 function guardEdit(){ if(!canEdit()){alert("اشتراكك منتهٍ أو موقوف: التعديل متوقف، وبياناتك باقية للقراءة والنسخة الاحتياطية. جدّد اشتراكك لاستئناف التعديل.");return false;} return true; }
-function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("home-net-theme",t);}catch(e){} $("themeSel").value=t;}
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("home-net-theme",t);}catch(e){} $("themeSel").value=t;
+  if(typeof applyAppearance==="function")applyAppearance(activeAppearance(),!!draftAppearance);}
+
+/* ---------- تطبيق مظهر المالك على كل أجزاء النظام ---------- */
+let draftAppearance=null; // مسودة لوحة المظهر قبل الحفظ (معاينة حية)
+const currentAppearance=()=>normalizeAppearance(S.settings&&S.settings.appearance);
+const activeAppearance=()=>draftAppearance||currentAppearance();
+function applyAppearance(appearance,forceColors){
+  const a=normalizeAppearance(appearance);
+  const vars=appearanceCssVars(a);
+  const theme=document.documentElement.dataset.theme||"light";
+  // ثيم المستخدم الشخصي (داكن/فيروزي…) يبقى خياره للألوان،
+  // وخطوط المالك وأشكاله وصوره ونصوصه تبقى مطبقة دائماً.
+  Object.keys(vars).forEach(k=>{
+    if(!forceColors&&theme!=="light"&&APPEARANCE_COLOR_VARS.indexOf(k)>=0)
+      document.documentElement.style.removeProperty(k);
+    else document.documentElement.style.setProperty(k,vars[k]);
+  });
+  document.documentElement.dataset.headerStyle=a.shape.headerStyle;
+  document.documentElement.dataset.bannerStyle=a.shape.bannerStyle;
+  const url=appearanceFontUrl(a);
+  let link=document.getElementById("appearanceFonts");
+  if(url){
+    if(!link){link=document.createElement("link");link.rel="stylesheet";link.id="appearanceFonts";document.head.appendChild(link);}
+    if(link.href!==url)link.href=url;
+  }else if(link)link.remove();
+  renderLogoFooter(a);
+  return a;
+}
+function cacheAppearance(appearance){
+  const a=normalizeAppearance(appearance);
+  try{localStorage.setItem("home-net-appearance",JSON.stringify({
+    vars:appearanceCssVars(a),fontUrl:appearanceFontUrl(a),
+    headerStyle:a.shape.headerStyle,bannerStyle:a.shape.bannerStyle}));}catch(e){}
+}
+function renderLogoFooter(appearance){
+  const a=normalizeAppearance(appearance||activeAppearance());
+  const logo=document.getElementById("siteLogo");
+  if(logo){
+    logo.innerHTML=(a.images.logo
+      ?`<img src="${esc(a.images.logo)}" alt="${esc(a.texts.mainTitle)}"> `
+      :"📶 ")+"شبكتي <span>المنزلية</span>";
+  }
+  const footer=document.getElementById("siteFooter");
+  if(footer){
+    footer.innerHTML=(a.images.footer?`<img src="${esc(a.images.footer)}" alt="">`:"")
+      +esc(a.texts.footerText)
+      +`<br>لا نجمع محتوى تصفحك إطلاقاً: لا مواقع ولا صفحات ولا رسائل؛ فقط إعدادات الشبكة وأسماء الأجهزة وحجوم استهلاك إجمالية إن أبلغتها البوابة.`;
+  }
+}
+function sectionImageHtml(key,cls){
+  const src=activeAppearance().images[key];
+  return src?`<img class="${cls||"section-img"}" src="${esc(src)}" alt="" loading="lazy">`:"";
+}
 setTheme((()=>{try{return localStorage.getItem("home-net-theme")||"light";}catch(e){return "light";}})());
+applyAppearance(currentAppearance());cacheAppearance(currentAppearance());
 function toggleEye(btn){const i=btn.parentElement.querySelector("input");i.type=i.type==="password"?"text":"password";btn.textContent=i.type==="password"?"👁":"🙈";}
 function pwField(id,label,ph,opts){opts=opts||{};return `<label>${esc(label)}</label><div class="pw"><input id="${id}" name="${esc(opts.name||("hn-"+id))}" type="password" autocomplete="${esc(opts.autocomplete||"current-password")}" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="${opts.noFill?"true":"false"}" placeholder="${esc(ph||"")}"><button type="button" class="eye" onclick="toggleEye(this)" aria-label="إظهار كلمة المرور">👁</button></div>`;}
 function download(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
@@ -1011,6 +1211,7 @@ async function loadPublic(){
     if(!pl.empty)S.plans=pl.docs.map(d=>Object.assign({id:d.id},d.data())).filter(p=>!p.archived).sort((a,b)=>(a.sort||0)-(b.sort||0));
     S.ads=ad.docs.map(d=>Object.assign({id:d.id},d.data())).filter(a=>!a.archived);
     if(st.exists)S.settings=Object.assign({},DEFAULT_SETTINGS,st.data());
+    applyAppearance(currentAppearance());cacheAppearance(currentAppearance());
   }catch(e){/* تبقى الخطط الافتراضية ظاهرة للزائر */}
 }
 async function loadTenantData(tid){
@@ -1189,7 +1390,7 @@ function plansHtml(){
   const period=S.billingPeriod==="monthly"?"monthly":"yearly";
   const first=S.plans.find(p=>!p.archived);
   const fp=first?planPricing(first,S.settings):{discountPct:0};
-  return `<h2 style="text-align:center">خطط اشتراك شهرية أو سنوية — تجربة مجانية ${TRIAL_DAYS} يوماً لكل خطة</h2>
+  return `${sectionImageHtml("plans")}<h2 style="text-align:center">خطط اشتراك شهرية أو سنوية — تجربة مجانية ${TRIAL_DAYS} يوماً لكل خطة</h2>
   <div class="billing-toggle" role="group" aria-label="مبدّل فترة الاشتراك">
     <button type="button" class="${period==="monthly"?"on":""}" onclick="setBillingPeriod('monthly')">شهري</button>
     <button type="button" class="${period==="yearly"?"on":""}" onclick="setBillingPeriod('yearly')">سنوي <span class="save-badge">خصم خاص حتى ${fp.discountPct}%</span></button>
@@ -1238,20 +1439,24 @@ function openSupportedDevices(){
   const inp=$("sd_search");if(inp)inp.focus();
 }
 function marketingHtml(){
-  const feats=[["👨‍👩‍👧‍👦","أعضاء وأبناء","ملف لكل عضو وابن: حد وقت يومي، موعد نوم، فئة فلترة، وإيقاف إنترنت فوري."],
-  ["🛜","شبكة ضيوف","تشغيل وإيقاف فوري، كلمة مرور مؤقتة تنتهي بوقت، حد سرعة وأجهزة، ورمز QR للاتصال السريع."],
-  ["📱","الأجهزة","قائمة أجهزة المنزل، تسمية وحظر ونقل بين الأعضاء، وتنبيه عند ظهور جهاز غريب غير مصنّف."],
-  ["📊","الاستهلاك","استهلاك كل عضو وجهاز اليوم والشهر، وتنبيه قبل نفاد باقة الشريحة، وتقرير أسبوعي بسيط."],
-  ["🌍","إدارة عن بُعد","أدر شبكة منزلك من خارج المنزل من جوالك، أينما كنت."],
-  ["📱","نقطة اتصال الجوال","لا مودم لديك؟ أدر مشاركة إنترنت جوالك مع أصحابك: كلمة مؤقتة وباركود QR ومشاركون وتنبيهات واستهلاك باقة — والإيقاف والحظر يدوياً من جوالك بخطوات واضحة."],
-  ["🔒","خصوصية صارمة","لا نجمع محتوى تصفح إطلاقاً؛ إعدادات وحجوم إجمالية فقط."]];
+  const ap=activeAppearance();
+  const feats=[["members","👨‍👩‍👧‍👦","أعضاء وأبناء","ملف لكل عضو وابن: حد وقت يومي، موعد نوم، فئة فلترة، وإيقاف إنترنت فوري."],
+  ["guests","🛜","شبكة ضيوف","تشغيل وإيقاف فوري، كلمة مرور مؤقتة تنتهي بوقت، حد سرعة وأجهزة، ورمز QR للاتصال السريع."],
+  ["devices","📱","الأجهزة","قائمة أجهزة المنزل، تسمية وحظر ونقل بين الأعضاء، وتنبيه عند ظهور جهاز غريب غير مصنّف."],
+  ["usage","📊","الاستهلاك","استهلاك كل عضو وجهاز اليوم والشهر، وتنبيه قبل نفاد باقة الشريحة، وتقرير أسبوعي بسيط."],
+  ["remote","🌍","إدارة عن بُعد","أدر شبكة منزلك من خارج المنزل من جوالك، أينما كنت."],
+  ["hotspot","📱","نقطة اتصال الجوال","لا مودم لديك؟ أدر مشاركة إنترنت جوالك مع أصحابك: كلمة مؤقتة وباركود QR ومشاركون وتنبيهات واستهلاك باقة — والإيقاف والحظر يدوياً من جوالك بخطوات واضحة."],
+  ["privacy","🔒","خصوصية صارمة","لا نجمع محتوى تصفح إطلاقاً؛ إعدادات وحجوم إجمالية فقط."]];
   return `${bannerHtml()}
-  <section class="hero"><h1>شبكة منزلك… تحت إدارتك من أي مكان</h1>
-  <p>منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، بحدود وقت ونوم للأبناء وإيقاف فوري — وتجربة مجانية ${TRIAL_DAYS} يوماً دون بطاقة.</p>
-  <div class="row" style="justify-content:center"><button class="btn primary" onclick="openSubscribe('family')">ابدأ التجربة المجانية</button>
+  <section class="hero"><span class="hero-slogan">${esc(ap.texts.slogan)}</span><h1>${esc(ap.texts.mainTitle)}</h1>
+  <p>${esc(ap.texts.heroText)}</p>
+  ${sectionImageHtml("hero","hero-img")}
+  <div class="row" style="justify-content:center"><button class="btn primary" onclick="openSubscribe('family')">${esc(ap.texts.primaryButton)}</button>
   <button class="btn" onclick="openLogin()">تسجيل الدخول</button>
   <button class="btn" onclick="openSupportedDevices()">📡 الأجهزة المدعومة</button></div></section>
-  <div class="grid">${feats.map(f=>`<div class="card"><h3>${f[0]} ${esc(f[1])}</h3><p class="muted">${esc(f[2])}</p></div>`).join("")}</div>
+  <div class="grid">${feats.map(f=>`<div class="card">${ap.images[f[0]]
+    ?`<img class="feat-img" src="${esc(ap.images[f[0]])}" alt="" loading="lazy">`
+    :`<span class="feat-icon">${f[1]}</span>`}<h3>${esc(f[2])}</h3><p class="muted">${esc(f[3])}</p></div>`).join("")}</div>
   ${freeToolsHtml()}
   ${plansHtml()}
   <div class="notice info"><strong>حدّ صريح للتحكم الفعلي:</strong> المنصة تدير الإعدادات وتصدر الأوامر، لكن تنفيذها على الشبكة فعلياً (إيقاف عضو، حظر جهاز، تشغيل ضيوف) يتطلب <strong>بوابة وسيطة</strong> في المنزل أو راوتراً مدعوماً يتصل بالمنصة وينفّذ الأوامر المعلّقة. دون بوابة تبقى الأوامر بحالة «بانتظار التنفيذ» ولا ندّعي أنها نُفّذت. وإن كان مصدر اتصالك <strong>نقطة اتصال جوال</strong> بلا مودم، فالإدارة إعداد ومشاركة وتنبيهات واستهلاك باقة، والإيقاف والحظر وحد السرعة يدوياً من جوالك نفسه بخطوات هواوي وأندرويد وآيفون داخل النظام.</div>`;
@@ -1263,7 +1468,7 @@ function trialCtaHtml(){return `<div class="row" style="margin-top:10px">
   <button class="btn primary" onclick="openSubscribe('family')">جرّب المنصة مجاناً ${TRIAL_DAYS} يوماً</button>
   <span class="small muted">دون بطاقة، ودون التزام.</span></div>`;}
 function freeToolsHtml(){
-  return `<h2 style="text-align:center">خدمات مجانية للزوار — دون تسجيل</h2>
+  return `${sectionImageHtml("freeTools")}<h2 style="text-align:center">خدمات مجانية للزوار — دون تسجيل</h2>
   <p class="muted" style="text-align:center">جرّب بنفسك قبل الاشتراك: كل الأدوات تعمل <strong>محلياً في متصفحك</strong> ولا تُرسل بياناتك ولا تحفظها في أي مكان،
   إلا سجل الراوترات غير المدعومة وبإقرارك الصريح قبل الإرسال فقط. حقول هذه الأدوات ليست حقول دخول، فلا يملؤها متصفحك ببريدك أو كلمة مرورك.</p>
   <div class="card" id="compatCard"><h3>🔍 اختبار توافق راوترك — اتصال مباشر تلقائي</h3>
@@ -2496,6 +2701,229 @@ async function ownerSaveSettings(){S.settings.extraAdFee=Number($("set_fee").val
       level:(a[3]||"").trim()==="full"?"full":"partial",note:(a[4]||"").trim()};}).filter(r=>r.brand);
   await saveDoc("platform/settings",S.settings);render();}
 
+
+/* ---------- تبويب مالك: 🎨 المظهر والتصميم (معاينة حية قبل الحفظ) ---------- */
+const DESIGN_COLOR_FIELDS=[["primary","اللون الأساسي"],["secondary","اللون الثانوي"],
+  ["bg","خلفية الصفحة"],["card","خلفية البطاقات"],["text","لون النص"],
+  ["button","لون الأزرار الرئيسية"],["buttonText","نص الأزرار الرئيسية"]];
+function designDraft(){if(!draftAppearance)draftAppearance=currentAppearance();return draftAppearance;}
+function collectDesignDraft(){
+  const a=designDraft();
+  DESIGN_COLOR_FIELDS.forEach(([k])=>{
+    const hex=$("d_hex_"+k),col=$("d_col_"+k);
+    const v=hex&&validHexColor(hex.value.trim())?hex.value.trim():(col?col.value:a.colors[k]);
+    if(validHexColor(v))a.colors[k]=v.toLowerCase();
+  });
+  const val=(id,def)=>{const e=$(id);return e?e.value:def;};
+  a.fonts.heading=val("d_font_heading",a.fonts.heading);
+  a.fonts.body=val("d_font_body",a.fonts.body);
+  a.fonts.baseSize=Number(val("d_base_size",a.fonts.baseSize));
+  a.fonts.headingWeight=Number(val("d_heading_weight",a.fonts.headingWeight));
+  a.fonts.lineHeight=Number(val("d_line_height",a.fonts.lineHeight));
+  a.shape.cardRadius=Number(val("d_card_radius",a.shape.cardRadius));
+  a.shape.buttonRadius=Number(val("d_button_radius",a.shape.buttonRadius));
+  a.shape.shadow=val("d_shadow",a.shape.shadow);
+  a.shape.borderWidth=Number(val("d_border_width",a.shape.borderWidth));
+  a.shape.density=val("d_density",a.shape.density);
+  a.shape.contentWidth=Number(val("d_content_width",a.shape.contentWidth));
+  a.shape.headerStyle=val("d_header_style",a.shape.headerStyle);
+  a.shape.bannerStyle=val("d_banner_style",a.shape.bannerStyle);
+  APPEARANCE_IMAGE_SECTIONS.forEach(sec=>{
+    const inp=$("d_img_"+sec.key);
+    if(!inp)return;
+    const v=inp.value.trim();
+    if(v)a.images[sec.key]=v; // فارغ يبقي الصورة المرفوعة؛ الإزالة بزرها
+  });
+  a.texts.mainTitle=val("d_text_mainTitle",a.texts.mainTitle);
+  a.texts.slogan=val("d_text_slogan",a.texts.slogan);
+  a.texts.heroText=val("d_text_heroText",a.texts.heroText);
+  a.texts.primaryButton=val("d_text_primaryButton",a.texts.primaryButton);
+  a.texts.footerText=val("d_text_footerText",a.texts.footerText);
+  draftAppearance=normalizeAppearance(a);
+  return draftAppearance;
+}
+function designPreviewChanged(syncId){
+  if(syncId){ // مزامنة منتقي اللون مع حقل hex
+    const col=$("d_col_"+syncId),hex=$("d_hex_"+syncId);
+    if(col&&hex)hex.value=col.value;
+  }
+  const a=collectDesignDraft();
+  applyAppearance(a,true); // معاينة حية على النظام كله قبل الحفظ
+  const pv=$("design_preview");
+  if(pv)pv.innerHTML=designPreviewHtml(a);
+  DESIGN_COLOR_FIELDS.forEach(([k])=>{
+    const col=$("d_col_"+k);if(col&&col.value!==a.colors[k])col.value=a.colors[k];});
+}
+function designPreviewHtml(a){
+  a=normalizeAppearance(a);
+  return `<div class="hero" style="margin:0 0 12px;padding:26px 16px">
+    <span class="hero-slogan">${esc(a.texts.slogan)}</span>
+    <h2 style="margin:.3em 0">${esc(a.texts.mainTitle)}</h2>
+    <p class="muted">${esc(a.texts.heroText)}</p>
+    ${a.images.hero?`<img class="hero-img" src="${esc(a.images.hero)}" alt="">`:""}
+    <button class="btn primary" type="button">${esc(a.texts.primaryButton)}</button>
+    <button class="btn" type="button">تسجيل الدخول</button></div>
+  <div class="grid">
+    <div class="card">${a.images.members?`<img class="feat-img" src="${esc(a.images.members)}" alt="">`:'<span class="feat-icon">👨‍👩‍👧‍👦</span>'}
+      <h3>أعضاء وأبناء</h3><p class="muted">بطاقة قسم بمعاينة حية للألوان والخطوط والأشكال والصور.</p></div>
+    <div class="card">${a.images.guests?`<img class="feat-img" src="${esc(a.images.guests)}" alt="">`:'<span class="feat-icon">🛜</span>'}
+      <h3>شبكة ضيوف</h3><p class="muted">هكذا سيظهر مظهرك للزوار والمشتركين بعد الحفظ.</p>
+      <span class="badge ok">مفعّلة</span> <span class="save-badge">خصم سنوي</span></div>
+  </div>
+  <div class="banner"><div class="pad"><div style="font-size:1.2rem;font-weight:800">أعلن هنا</div>
+    <div class="small">معاينة نمط البنر الإعلاني</div></div></div>`;
+}
+function ownerDesignHtml(){
+  const a=designDraft();
+  const fontOpts=sel=>APPEARANCE_FONTS.map(f=>
+    `<option value="${f.id}" ${sel===f.id?"selected":""}>${esc(f.label)}</option>`).join("");
+  const colorRows=DESIGN_COLOR_FIELDS.map(([k,label])=>`
+    <span><label>${label}</label><span class="color-row">
+      <input type="color" id="d_col_${k}" value="${esc(a.colors[k])}" oninput="designPreviewChanged('${k}')" aria-label="${label}">
+      <input id="d_hex_${k}" value="${esc(a.colors[k])}" dir="ltr" autocomplete="off" spellcheck="false"
+        oninput="designPreviewChanged()" aria-label="${label} hex"></span></span>`).join("");
+  const imageRows=APPEARANCE_IMAGE_SECTIONS.map(sec=>{
+    const src=a.images[sec.key];
+    const isData=src&&src.indexOf("data:")===0;
+    return `<div class="card" style="margin:8px 0"><strong>${esc(sec.label)}</strong>
+      <span class="small muted">الأبعاد الموصى بها ${esc(sec.hint)}، وبحد ${sec.maxKB}KB بعد الضغط التلقائي عند الرفع. الرابط https فقط.</span>
+      ${src?`<img class="thumb" src="${esc(src)}" alt="معاينة ${esc(sec.label)}" style="margin:8px 0">`:'<p class="small muted">لا صورة مخصصة؛ يظهر الشكل الافتراضي.</p>'}
+      <div class="row">
+        <span>رابط صورة https<input id="d_img_${sec.key}" dir="ltr" autocomplete="off" spellcheck="false"
+          value="${isData?"":esc(src)}" placeholder="${isData?"صورة مرفوعة من جهازك محفوظة في المسودة":"https://…"}"
+          oninput="designPreviewChanged()"></span>
+        <span>أو رفع من جهازك<input type="file" accept="image/*" onchange="uploadDesignImage(this,'${sec.key}')"></span>
+        ${src?`<button class="btn sm warn" onclick="removeDesignImage('${sec.key}')">إزالة تخصيص الصورة</button>`:""}
+      </div></div>`;
+  }).join("");
+  return `<div class="card"><h3>🎨 المظهر والتصميم — لوحة تحكم جمالية في جميع أجزاء النظام</h3>
+   <p class="small muted">كل تعديل يظهر <strong>معاينة حية فورية</strong> على النظام كله قبل الحفظ.
+   «حفظ المظهر» يطبّقه على الزوار والمالك والمشترك والبنر والخطط والخدمات، و«إلغاء» يعيد المحفوظ.
+   ثيم كل مستخدم الشخصي (داكن/فيروزي…) يبقى خياره للألوان، وخطوطك وأشكالك وصورك ونصوصك تبقى مطبقة.</p>
+   <div class="row" style="position:sticky;top:64px;z-index:5;background:var(--surface);padding:8px 0">
+     <button class="btn primary" onclick="saveDesign()">💾 حفظ المظهر</button>
+     <button class="btn" onclick="cancelDesign()">إلغاء التعديلات</button>
+     <button class="btn warn" onclick="resetDesign()">استعادة المظهر الافتراضي</button>
+   </div>
+   <h4>ثيمات جاهزة</h4>
+   <div class="row">${APPEARANCE_PRESETS.map(p=>
+     `<button class="btn sm" onclick="applyDesignPreset('${p.id}')">${esc(p.label)}</button>`).join("")}</div>
+   <h4>الألوان</h4><div class="row">${colorRows}</div>
+   <h4>الخطوط</h4><div class="row">
+     <span>خط العناوين<select id="d_font_heading" onchange="designPreviewChanged()">${fontOpts(a.fonts.heading)}</select></span>
+     <span>خط النص<select id="d_font_body" onchange="designPreviewChanged()">${fontOpts(a.fonts.body)}</select></span>
+     <span>الحجم الأساسي ${a.fonts.baseSize}px<input id="d_base_size" type="range" min="13" max="20" step="1" value="${a.fonts.baseSize}" oninput="designPreviewChanged()"></span>
+     <span>وزن العناوين<select id="d_heading_weight" onchange="designPreviewChanged()">
+       ${[400,600,700,800].map(w=>`<option value="${w}" ${a.fonts.headingWeight===w?"selected":""}>${w}</option>`).join("")}</select></span>
+     <span>تباعد الأسطر ${a.fonts.lineHeight}<input id="d_line_height" type="range" min="1.3" max="2.1" step="0.1" value="${a.fonts.lineHeight}" oninput="designPreviewChanged()"></span>
+   </div>
+   <p class="small muted">الخطوط العربية مجانية من Google Fonts وتُحمّل الخطوط المختارة فقط، أو اختر خط النظام دون أي تحميل.</p>
+   <h4>الأشكال</h4><div class="row">
+     <span>استدارة زوايا البطاقات ${a.shape.cardRadius}px<input id="d_card_radius" type="range" min="0" max="32" step="1" value="${a.shape.cardRadius}" oninput="designPreviewChanged()"></span>
+     <span>شكل الأزرار<select id="d_button_radius" onchange="designPreviewChanged()">
+       <option value="6" ${a.shape.buttonRadius===6?"selected":""}>حادة</option>
+       <option value="14" ${a.shape.buttonRadius===14?"selected":""}>مستديرة</option>
+       <option value="999" ${a.shape.buttonRadius===999?"selected":""}>كبسولة</option></select></span>
+     <span>الظلال<select id="d_shadow" onchange="designPreviewChanged()">
+       ${[["none","دون ظل"],["soft","ناعمة"],["medium","متوسطة"],["strong","قوية"]].map(([v,l])=>
+         `<option value="${v}" ${a.shape.shadow===v?"selected":""}>${l}</option>`).join("")}</select></span>
+     <span>سماكة الحدود ${a.shape.borderWidth}px<input id="d_border_width" type="range" min="0" max="3" step="1" value="${a.shape.borderWidth}" oninput="designPreviewChanged()"></span>
+     <span>كثافة المسافات<select id="d_density" onchange="designPreviewChanged()">
+       ${[["compact","مدمجة"],["normal","عادية"],["comfortable","مريحة واسعة"]].map(([v,l])=>
+         `<option value="${v}" ${a.shape.density===v?"selected":""}>${l}</option>`).join("")}</select></span>
+     <span>عرض المحتوى ${a.shape.contentWidth}px<input id="d_content_width" type="range" min="880" max="1440" step="40" value="${a.shape.contentWidth}" oninput="designPreviewChanged()"></span>
+     <span>نمط الترويسة<select id="d_header_style" onchange="designPreviewChanged()">
+       ${[["solid","مصمتة"],["gradient","متدرجة"],["glass","زجاجية ضبابية"]].map(([v,l])=>
+         `<option value="${v}" ${a.shape.headerStyle===v?"selected":""}>${l}</option>`).join("")}</select></span>
+     <span>نمط البنر<select id="d_banner_style" onchange="designPreviewChanged()">
+       ${[["gradient","متدرج"],["solid","مصمت"],["outline","إطار منقّط"]].map(([v,l])=>
+         `<option value="${v}" ${a.shape.bannerStyle===v?"selected":""}>${l}</option>`).join("")}</select></span>
+   </div>
+   <h4>النصوص</h4>
+   <label>العنوان الرئيسي<input id="d_text_mainTitle" value="${esc(a.texts.mainTitle)}" oninput="designPreviewChanged()"></label>
+   <label>الشعار اللفظي<input id="d_text_slogan" value="${esc(a.texts.slogan)}" oninput="designPreviewChanged()"></label>
+   <label>نص البطلة<textarea id="d_text_heroText" rows="3" oninput="designPreviewChanged()">${esc(a.texts.heroText)}</textarea></label>
+   <div class="row"><span>نص الزر الرئيسي<input id="d_text_primaryButton" value="${esc(a.texts.primaryButton)}" oninput="designPreviewChanged()"></span>
+   <span>نص التذييل<input id="d_text_footerText" value="${esc(a.texts.footerText)}" oninput="designPreviewChanged()"></span></div>
+   <h4>صور الأقسام — من رابط أو من جهازك</h4>
+   <p class="small muted">إزالة صورة قسم هي إزالة تخصيص فقط تعيد الشكل الافتراضي، لا حذف بيانات. الصور المرفوعة تُضغط تلقائياً وتُحفظ في إعدادات المنصة، فأبقِ مجموعها معقولاً.</p>
+   ${imageRows}
+   <h4>معاينة حية</h4>
+   <div class="design-preview" id="design_preview">${designPreviewHtml(a)}</div>
+   <div class="row" style="margin-top:14px">
+     <button class="btn primary" onclick="saveDesign()">💾 حفظ المظهر</button>
+     <button class="btn" onclick="cancelDesign()">إلغاء التعديلات</button>
+     <button class="btn warn" onclick="resetDesign()">استعادة المظهر الافتراضي</button>
+   </div></div>`;
+}
+function applyDesignPreset(presetId){
+  collectDesignDraft();
+  draftAppearance=applyAppearancePreset(draftAppearance,presetId);
+  applyAppearance(draftAppearance,true);render();
+}
+function removeDesignImage(key){
+  collectDesignDraft();
+  draftAppearance.images[key]="";
+  draftAppearance=normalizeAppearance(draftAppearance);
+  applyAppearance(draftAppearance,true);render();
+}
+function uploadDesignImage(input,key){
+  const sec=APPEARANCE_IMAGE_SECTIONS.find(s=>s.key===key);
+  const file=input.files&&input.files[0];
+  if(!sec||!file)return;
+  if(!/^image\//.test(file.type||"")){alert("اختر ملف صورة.");return;}
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const scale=Math.min(1,sec.w/img.width,sec.h/img.height);
+    const c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(img.width*scale));
+    c.height=Math.max(1,Math.round(img.height*scale));
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    let q=0.85,data=c.toDataURL("image/jpeg",q);
+    while(data.length>sec.maxKB*1024*1.37&&q>0.3){q-=0.1;data=c.toDataURL("image/jpeg",q);}
+    URL.revokeObjectURL(url);
+    if(data.length>sec.maxKB*1024*1.37){
+      alert("الصورة أكبر من "+sec.maxKB+"KB حتى بعد الضغط؛ اختر صورة أبسط أو رابط https.");return;}
+    collectDesignDraft();
+    draftAppearance.images[key]=data;
+    draftAppearance=normalizeAppearance(draftAppearance);
+    applyAppearance(draftAppearance,true);render();
+    alert("رُفعت صورة «"+sec.label+"» مضغوطة ("+c.width+"×"+c.height+"، ~"
+      +Math.round(data.length*0.75/1024)+"KB) في المعاينة. اضغط «حفظ المظهر» لتثبيتها.");
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);alert("تعذر قراءة الصورة؛ جرّب صورة أخرى.");};
+  img.src=url;
+}
+async function saveDesign(){
+  const a=collectDesignDraft();
+  const size=JSON.stringify(a).length;
+  if(size>850000){
+    alert("حجم صور المظهر كبير على مستند الإعدادات (~"+Math.round(size/1024)
+      +"KB). أزل بعض الصور المرفوعة أو استخدم روابط https بدل الرفع.");return;}
+  S.settings.appearance=a;
+  await saveDoc("platform/settings",S.settings);
+  cacheAppearance(a);
+  draftAppearance=normalizeAppearance(a);
+  applyAppearance(a,true);render();
+  alert("حُفظ المظهر وطُبّق على جميع أجزاء النظام: الزوار والمالك والمشترك والبنر والخطط والخدمات.");
+}
+function cancelDesign(){
+  draftAppearance=null;
+  applyAppearance(currentAppearance());render();
+}
+async function resetDesign(){
+  if(!confirm("استعادة المظهر الافتراضي وحفظه؟ تُزال تخصيصات الألوان والخطوط والأشكال والصور والنصوص، ولا تُمس أي بيانات أخرى."))return;
+  const a=normalizeAppearance(null);
+  S.settings.appearance=a;
+  await saveDoc("platform/settings",S.settings);
+  cacheAppearance(a);
+  draftAppearance=null;
+  applyAppearance(a,true);render();
+  alert("استُعيد المظهر الافتراضي وحُفظ.");
+}
+
+function cancelDesignSilent(){draftAppearance=null;applyAppearance(currentAppearance());}
+
 /* إعلانات البنر المدفوعة: صورة/نص، رابط https فقط، مدة، سعر، حالة سداد، تفعيل مالك */
 let pendingAdImage="";
 function ownerAdsHtml(){
@@ -2636,7 +3064,7 @@ async function applyRestore(){
   if(!confirm("نُزّلت نسخة الحالة الحالية. متابعة الاستعادة الآن؟"))return;
   const d=restoreData;
   if(S.role==="owner"){
-    if(d.settings)await saveDoc("platform/settings",d.settings);
+    if(d.settings){S.settings=Object.assign({},DEFAULT_SETTINGS,d.settings);await saveDoc("platform/settings",d.settings);applyAppearance(currentAppearance());cacheAppearance(currentAppearance());}
     for(const p of d.plans||[]){const {id,...x}=p;await saveDoc("plans/"+id,x);}
     for(const a of d.ads||[]){const {id,...x}=a;await saveDoc("ads/"+id,x);}
     for(const t of d.tenants||[]){const {id,...x}=t;await saveDoc("tenants/"+id,x);}
@@ -2663,7 +3091,7 @@ function backupHtml(){
 
 /* ---------- العرض الرئيسي ---------- */
 function tabsHtml(tabs){return `<div class="tabs">${tabs.map(t=>
-  `<button class="${S.tab===t[0]?"on":""}" onclick="S.tab='${t[0]}';render()">${esc(t[1])}</button>`).join("")}</div>`;}
+  `<button class="${S.tab===t[0]?"on":""}" onclick="if('${t[0]}'!=='design'&&typeof draftAppearance!=='undefined'&&draftAppearance)cancelDesignSilent();S.tab='${t[0]}';render()">${esc(t[1])}</button>`).join("")}</div>`;}
 function render(){
   const name=S.profile&&S.profile.name||(S.user&&S.user.email)||"";
   $("hello").textContent=S.user?("مرحباً "+name):"";
@@ -2676,8 +3104,8 @@ function render(){
   if(S.err)h+=`<div class="notice err">${esc(S.err)}</div>`;
   if(!S.user){h+=marketingHtml();}
   else if(S.role==="owner"){
-    h+=`<h2>لوحة مالك المنصة</h2>`+tabsHtml([["overview","نظرة عامة"],["myhome","⭐ اشتراكي المجاني"],["subs","المشتركون والاشتراكات"],["contact","📣 مركز التواصل"],["plans","الخطط والإعدادات"],["ads","البنر والإعلانات"],["routers","راوترات مطلوبة"],["backup","النسخ الاحتياطية"]]);
-    h+=S.tab==="myhome"?ownerMyHomeHtml():S.tab==="subs"?ownerSubsHtml():S.tab==="contact"?ownerContactHtml():S.tab==="plans"?ownerPlansHtml():S.tab==="ads"?ownerAdsHtml():S.tab==="routers"?ownerRoutersHtml():S.tab==="backup"?backupHtml():ownerOverview();
+    h+=`<h2>لوحة مالك المنصة</h2>`+tabsHtml([["overview","نظرة عامة"],["myhome","⭐ اشتراكي المجاني"],["subs","المشتركون والاشتراكات"],["contact","📣 مركز التواصل"],["plans","الخطط والإعدادات"],["design","🎨 المظهر والتصميم"],["ads","البنر والإعلانات"],["routers","راوترات مطلوبة"],["backup","النسخ الاحتياطية"]]);
+    h+=S.tab==="myhome"?ownerMyHomeHtml():S.tab==="subs"?ownerSubsHtml():S.tab==="contact"?ownerContactHtml():S.tab==="plans"?ownerPlansHtml():S.tab==="design"?ownerDesignHtml():S.tab==="ads"?ownerAdsHtml():S.tab==="routers"?ownerRoutersHtml():S.tab==="backup"?backupHtml():ownerOverview();
   }else if(S.role==="tenantAdmin"){
     h+=bannerHtml();
     if(!subscriptionActive(S.sub))h+=`<div class="notice">اشتراكك ${S.sub?"منتهٍ/موقوف":"غير موجود"}: التعديل متوقف، وبياناتك باقية للقراءة وتنزيل النسخة. تواصل مع إدارة المنصة للتجديد بعد السداد الخارجي.</div>`;
