@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.8.0");
-    assert(html.includes("الإصدار 1.8.0")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.9.0");
+    assert(html.includes("الإصدار 1.9.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -626,6 +626,67 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert.strictEqual(home.routerModel, ""); // لا تعديل للأصل
     assert(html.includes("adoptDiscovered"));
     assert(html.includes("اعتماد الشركة والطراز المكتشفين تلقائياً"));
+  });
+
+
+  t("لوحة المظهر: تطبيع ألوان وخطوط وأشكال ونصوص دون XSS", () => {
+    const a = api.normalizeAppearance({
+      colors:{primary:"#AABBCC",bg:"red;}</style><script>alert(1)</script>"},
+      fonts:{heading:"cairo",body:"غير-موجود",baseSize:99,headingWeight:700,lineHeight:9},
+      shape:{cardRadius:99,buttonRadius:14,shadow:"strong",density:"compact",headerStyle:"gradient",bannerStyle:"outline",contentWidth:10},
+      texts:{mainTitle:"<b>عنواني</b>",slogan:"شعاري"}});
+    assert.strictEqual(a.colors.primary, "#aabbcc");
+    assert.strictEqual(a.colors.bg, api.DEFAULT_APPEARANCE.colors.bg);
+    assert.strictEqual(a.fonts.heading, "cairo");
+    assert.strictEqual(a.fonts.body, api.DEFAULT_APPEARANCE.fonts.body);
+    assert.strictEqual(a.fonts.baseSize, 20);
+    assert.strictEqual(a.fonts.lineHeight, 2.1);
+    assert.strictEqual(a.shape.cardRadius, 32);
+    assert.strictEqual(a.shape.buttonRadius, 14);
+    assert.strictEqual(a.shape.contentWidth, 880);
+    assert.strictEqual(a.texts.mainTitle, "عنواني");
+    assert.strictEqual(a.texts.slogan, "شعاري");
+    assert.deepStrictEqual(api.normalizeAppearance(null), api.DEFAULT_APPEARANCE);
+  });
+
+  t("لوحة المظهر: صور الأقسام https أو مرفوعة مضغوطة فقط و12 قسماً", () => {
+    assert.strictEqual(api.APPEARANCE_IMAGE_SECTIONS.length, 12);
+    assert.deepStrictEqual(api.APPEARANCE_IMAGE_SECTIONS.map(s=>s.key),
+      ["logo","hero","members","guests","devices","usage","remote","hotspot","privacy","plans","freeTools","footer"]);
+    assert(api.validAppearanceImage("https://example.com/a.jpg"));
+    assert(api.validAppearanceImage("data:image/jpeg;base64,/9j/abc="));
+    assert(!api.validAppearanceImage("http://example.com/a.jpg"));
+    assert(!api.validAppearanceImage("javascript:alert(1)"));
+    assert(!api.validAppearanceImage("data:text/html;base64,PHNjcmlwdD4="));
+    const a = api.normalizeAppearance({images:{hero:"https://example.com/h.jpg",
+      members:"javascript:alert(1)",logo:"data:image/png;base64,iVBORw0KGgo="}});
+    assert.strictEqual(a.images.hero, "https://example.com/h.jpg");
+    assert.strictEqual(a.images.members, "");
+    assert(a.images.logo.startsWith("data:image/png"));
+  });
+
+  t("لوحة المظهر: متغيرات CSS وخطوط مجانية وثيمات جاهزة وتبويب مالك بمعاينة حية", () => {
+    const vars = api.appearanceCssVars(api.DEFAULT_APPEARANCE);
+    assert.strictEqual(vars["--accent"], api.DEFAULT_APPEARANCE.colors.primary);
+    assert(vars["--font-heading"].includes("Cairo"));
+    assert(vars["--font-body"].includes("IBM Plex Sans Arabic"));
+    assert.strictEqual(vars["--btn-radius"], "999px");
+    const url = api.appearanceFontUrl(api.DEFAULT_APPEARANCE);
+    assert(url.startsWith("https://fonts.googleapis.com/css2?"));
+    assert(url.includes("Cairo") && url.includes("IBM+Plex+Sans+Arabic"));
+    assert.strictEqual(api.appearanceFontUrl({fonts:{heading:"system",body:"system"}}), "");
+    assert(api.APPEARANCE_FONTS.length >= 7);
+    assert(api.APPEARANCE_PRESETS.length >= 5);
+    const sand = api.applyAppearancePreset(null, "sand");
+    assert.strictEqual(sand.colors.primary, "#b7791f");
+    assert.strictEqual(sand.fonts.heading, "amiri");
+    ["🎨 المظهر والتصميم","ownerDesignHtml","designPreviewChanged","saveDesign",
+     "cancelDesign","resetDesign","uploadDesignImage","removeDesignImage",
+     "معاينة حية فورية","استعادة المظهر الافتراضي","إزالة تخصيص الصورة",
+     "home-net-appearance","platform/settings"].forEach(x=>assert(html.includes(x),x));
+    // المظهر في إعدادات المنصة: قراءة عامة وكتابة مالك فقط بالقواعد القائمة
+    assert(rules.includes("match /platform/settings"));
+    assert(rules.includes("allow read: if true;"));
   });
 
 
