@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.7.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -21,6 +21,10 @@ a{color:var(--accent)}button,input,select,textarea{font:inherit}
 header.top{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border)}
 .top-in{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .logo{font-weight:800;font-size:1.25rem}.logo span{color:var(--accent)}
+.ver-badge{display:inline-flex;gap:6px;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+.ver-badge button{border:0;background:none;cursor:pointer;font-size:1rem;padding:0;line-height:1}
+#updateNotice{display:none;background:#fef3c7;border-bottom:2px solid #f59e0b;color:#78350f;padding:8px 16px;font-weight:700;text-align:center}
+#updateNotice.show{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 .spacer{flex:1}.muted{color:var(--muted)}.small{font-size:.88rem}
 .btn{display:inline-block;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:8px 16px;border-radius:999px;cursor:pointer;text-decoration:none;font-weight:600}
 .btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -79,6 +83,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo">📶 شبكتي <span>المنزلية</span></div>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.7.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -87,6 +92,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   </select>
   <span id="authBtns"></span>
 </div></header>
+<div id="updateNotice" role="alert"><span id="updateNoticeText"></span><button id="btnApplyUpdate" type="button" class="btn sm primary">حدّث الآن 🔄</button><button id="btnDismissUpdate" type="button" class="btn sm" aria-label="إخفاء تنبيه النسخة الجديدة">✕ إخفاء</button></div>
 <main class="wrap" id="app"><p class="muted" style="text-align:center;padding:40px">جارٍ التحميل…</p></main>
 <div id="modal"></div>
 <footer>«شبكتي المنزلية» — منصة اشتراكات مجانية التشغيل (GitHub Pages + Firebase Spark).<br>
@@ -112,6 +118,9 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
+var APP_VERSION="1.7.0";
+// مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
+function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function isHttpsUrl(u){try{var x=new URL(String(u||""));return x.protocol==="https:";}catch(e){return false;}}
 function uid(p){return (p||"id")+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,9);}
@@ -297,6 +306,98 @@ function guestActivationStatus(guest,commands,home,nowMs){
       ?"أمر التشغيل مكتوب وبانتظار أن تنفّذه البوابة المتصلة على الراوتر؛ حتى يظهر «نُفّذ» في أوامر البوابة فالشبكة ليست مفعّلة فعلياً."
       :"أمر التشغيل «بانتظار التنفيذ»: البوابة الوسيطة غير متصلة، فلم تُفعَّل الشبكة على راوترك بعد. صِل البوابة بالراوتر واي فاي أو كيبل لتنفّذ الأمر، أو فعّلها يدوياً من إعدادات راوترك الآن.")};
 }
+
+/* ---------- وضع نقطة اتصال الجوال (بلا مودم) ---------- */
+// مصدر اتصال المنزل/الشبكة: مودم/راوتر (افتراضي، عبر بوابة) أو نقطة اتصال جوال.
+// في وضع الجوال الإدارة إعداد ومشاركة وتنبيهات فقط؛ التحكم الفعلي بالإيقاف
+// والحظر وحد السرعة يحتاج تطبيقاً على الجوال أو صلاحيات نظام لا تتيحها صفحة ويب.
+function isPhoneHotspotHome(home){return !!home&&home.sourceType==="phone_hotspot";}
+function connectionSourceLabel(home){
+  if(!isPhoneHotspotHome(home))return "مودم / راوتر";
+  var dev=[home.phoneBrand,home.phoneModel].filter(Boolean).join(" ");
+  return "نقطة اتصال جوال"+(dev?" ("+dev+")":"");
+}
+function hotspotCompatibility(input){
+  input=input||{};
+  var dev=[input.brand,input.model].filter(Boolean).join(" ").trim();
+  return {level:"hotspot",
+    label:"مدعوم للإدارة والمشاركة — لا تحكم فعلي من الويب",
+    matched:dev?("نقطة اتصال جوال "+dev):"نقطة اتصال جوال (هواوي / أندرويد / آيفون)",
+    note:"إدارة إعداد ومشاركة وتنبيهات مدعومة: اسم الشبكة وكلمة مرور مؤقتة وباركود QR وقائمة مشاركين وحدود مقصودة ومدة مشاركة وتنبيهات انتهاء واستهلاك باقة الجوال بقراءات عداد يدوية.",
+    features:["إعداد اسم شبكة نقطة الاتصال وكلمة مرور مؤقتة توليداً وتغييراً مع باركود QR للتنزيل والمشاركة ونسخ النص",
+      "قائمة أصحاب/مشاركين بأسمائهم وملاحظة كل منهم، وحد أجهزة وحد سرعة مقصود ومدة مشاركة وانتهاء",
+      "تنبيهات انتهاء المشاركة وتغيير كلمة المرور وإيقاف نقطة الاتصال يدوياً من الجوال بخطوات هواوي وأندرويد وآيفون",
+      "استهلاك باقة الجوال بقراءة عداد البيانات يدوياً وحساب الاستهلاك وتنبيه قبل نفاد الباقة ومؤشر رسومي"],
+    honestNote:"التحكم الفعلي بالإيقاف والحظر وحد السرعة على نقطة اتصال الجوال يحتاج تطبيقاً على الجوال نفسه أو صلاحيات نظام لا تتيحها صفحة ويب؛ لذلك تظهر هذه الإجراءات تذكيراً يدوياً بخطوات الجوال، لا أمر بوابة بانتظار التنفيذ، ولا ندّعي تنفيذاً غير حاصل."};
+}
+// خطوات يدوية على الجوال نفسه لكل إجراء — لا تنفيذ من الويب
+function hotspotManualSteps(action,brand){
+  var b=String(brand||"").toLowerCase();
+  var isIphone=/iphone|آيفون|ايفون|apple|ابل/.test(b);
+  var isHuawei=/huawei|هواوي/.test(b);
+  var open=isIphone?"الإعدادات ← نقطة اتصال شخصية (Personal Hotspot)"
+    :isHuawei?"الإعدادات ← الشبكة اللاسلكية ← الربط ونقطة الاتصال المحمولة ← نقطة اتصال Wi-Fi محمولة"
+    :"الإعدادات ← الشبكة والإنترنت ← نقطة الاتصال والربط ← نقطة اتصال Wi-Fi";
+  var steps={
+    turn_on:["افتح في جوالك: "+open+".",
+      "فعّل نقطة الاتصال، واجعل اسم الشبكة وكلمة المرور مطابقين تماماً لما في النظام هنا حتى يعمل باركود QR.",
+      "اضبط حد الأجهزة وحد البيانات/السرعة إن أتاح جوالك ذلك، ثم شارك الباركود مع أصحابك."],
+    turn_off:["افتح في جوالك: "+open+".",
+      "أوقف مفتاح نقطة الاتصال؛ تنقطع مشاركة الإنترنت عن كل المتصلين فوراً من الجوال نفسه.",
+      "ثم اضغط «إيقاف المشاركة» هنا لتسجيل الإيقاف وتنبيه انتهاء المشاركة — النظام لا يوقفها عنك."],
+    block:["افتح في جوالك: "+open+" ← الأجهزة المتصلة/إدارة الأجهزة.",
+      "اختر جهاز الصاحب المراد منعه واضغط حظر/إزالة إن أتاح جوالك ذلك؛ إن لم يتاح، غيّر كلمة مرور نقطة الاتصال من الجوال وشارك الجديدة مع من تريد فقط.",
+      "أرشف الصاحب من قائمة المشاركين هنا حتى لا يبقى في قائمتك."],
+    speed:["افتح في جوالك: "+open+" ← حدود/إدارة البيانات إن وُجدت.",
+      "اضبط حد بيانات أو سرعة لكل جهاز إن أتاح جوالك؛ كثير من الجوالات لا تتيح حد سرعة لكل متصل، وحينها الحل العملي تقصير مدة المشاركة وتغيير كلمة المرور بعدها.",
+      "الحد المسجل هنا مقصود/تذكيري فقط، لا يفرضه النظام على الجوال."],
+    password:["ولّد كلمة مرور جديدة هنا وانسخها.",
+      "افتح في جوالك: "+open+" ← كلمة مرور نقطة الاتصال، والصق الكلمة الجديدة واحفظ.",
+      "شارك باركود QR الجديد مع أصحابك؛ القديم لن يعمل بعد تغييرها على الجوال."]};
+  return steps[action]||steps.turn_on;
+}
+// تنبيهات مشاركة نقطة الاتصال: انتهاء قريب/منتهية، كلمة قديمة، مفتوحة طويلاً
+function hotspotAlerts(guest,nowMs){
+  var out=[],now=nowMs||Date.now();
+  if(!guest)return out;
+  var pwAt=guest.passwordChangedAt||guest.createdAt;
+  if(pwAt&&(now-new Date(pwAt).getTime())>30*86400000)
+    out.push({level:"warn",title:"كلمة مرور نقطة الاتصال قديمة (أكثر من 30 يوماً)",
+      text:"ولّد كلمة جديدة هنا ثم غيّرها على جوالك نفسه وشارك الباركود الجديد."});
+  if(guest.enabled&&guest.expiresAt){
+    var left=new Date(guest.expiresAt).getTime()-now;
+    if(left<=0)out.push({level:"bad",title:"انتهت مدة المشاركة",
+      text:"أوقف نقطة الاتصال يدوياً من جوالك الآن، أو مدّد مدة المشاركة هنا إن أردت الاستمرار."});
+    else if(left<=3600000)out.push({level:"warn",title:"المشاركة تنتهي خلال ساعة",
+      text:"استعد لإيقاف نقطة الاتصال يدوياً من جوالك عند الانتهاء، أو مدّد المدة هنا."});
+    var since=guest.enabledAt||guest.createdAt;
+    if(since&&(now-new Date(since).getTime())>48*3600000)
+      out.push({level:"warn",title:"نقطة الاتصال مفتوحة للمشاركة منذ أكثر من يومين",
+        text:"أوقفها يدوياً من جوالك إن انتهت الحاجة، فهي تستهلك باقة جوالك وبطاريته."});
+  }
+  if(guest.enabled&&!guest.expiresAt)
+    out.push({level:"info",title:"المشاركة بلا مدة انتهاء",
+      text:"اضبط مدة مشاركة بالساعات حتى ينبّهك النظام لإيقافها يدوياً من الجوال."});
+  return out;
+}
+// استهلاك باقة الجوال من قراءات عداد تراكمية يدوية: أول قراءة خط أساس،
+// وكل قراءة بعدها استهلاكها الفرق عن سابقتها؛ نقصان العداد = دورة باقة جديدة.
+function meterReadingsUsage(readings){
+  var rows=(readings||[]).filter(function(r){return r&&!r.archived&&r.kind==="hotspot_meter";})
+    .slice().sort(function(a,b){
+      return String(a.date||"").localeCompare(String(b.date||""))
+        ||String(a.createdAt||"").localeCompare(String(b.createdAt||""));});
+  var total=0,prev=null;
+  var out=rows.map(function(r){
+    var meter=Math.max(0,Number(r.meterGB)||0),delta=0,note="";
+    if(prev===null){note="قراءة أساس — الاستهلاك يُحسب من القراءة التالية";}
+    else if(meter>=prev){delta=Math.round((meter-prev)*100)/100;}
+    else{delta=meter;note="نقص العداد: دورة باقة جديدة، حُسبت القراءة استهلاكاً للدورة";}
+    total=Math.round((total+delta)*100)/100;prev=meter;
+    return {id:r.id||"",date:r.date||"",meterGB:meter,deltaGB:delta,note:note,archived:!!r.archived};
+  });
+  return {rows:out,totalGB:total,latestMeterGB:prev===null?null:prev,count:out.length};
+}
 // حد الوقت اليومي وموعد النوم (يدعم عبور منتصف الليل: 22:00 → 06:00)
 function inBedtime(bedStart,bedEnd,hhmm){
   if(!bedStart||!bedEnd||bedStart===bedEnd)return false;
@@ -393,6 +494,9 @@ var COMPAT_FEATURES={
 };
 function checkRouterCompatibility(input,supportedList){
   input=input||{};
+  if(input.sourceType==="phone_hotspot"
+    ||/نقطة اتصال|hotspot/i.test(String(input.brand||"")+" "+String(input.model||"")))
+    return hotspotCompatibility(input);
   var list=(supportedList&&supportedList.length)?supportedList:DEFAULT_SUPPORTED_ROUTERS;
   var brandKey=routerBrandKey(input.brand),modelN=normRouterText(input.model);
   var exact=null,brandPartial=null;
@@ -487,8 +591,15 @@ function buildTenantTips(data){
       tips.push({level:"info",tab:"members",title:m.name+" بلغ حدّه اليومي ("+m.dailyLimitMin+" دقيقة)",
         text:"راجع حد الوقت أو موعد النوم إن أردت تعديله."});
   });
-  var offline=homes.filter(function(h){return h.gatewayStatus!=="online";});
-  if(homes.length&&offline.length===homes.length)
+  guests.forEach(function(g){
+    var home=homes.find(function(h){return h.id===g.homeId;});
+    if(home&&isPhoneHotspotHome(home))
+      hotspotAlerts(g,now).forEach(function(a){
+        tips.push({level:a.level,tab:"guests",title:a.title,text:a.text});});
+  });
+  var routerHomes=homes.filter(function(h){return !isPhoneHotspotHome(h);});
+  var offline=routerHomes.filter(function(h){return h.gatewayStatus!=="online";});
+  if(routerHomes.length&&offline.length===routerHomes.length)
     tips.push({level:"info",tab:"homes",title:"بوابة المنزل غير متصلة",
       text:"الأوامر تبقى «بانتظار التنفيذ» حتى تتصل بوابة وسيطة أو راوتر مدعوم برمز الربط."});
   var pending=(data.commands||[]).filter(function(c){return c.status==="pending"&&!c.archived;});
@@ -672,6 +783,7 @@ function promotionSummary(p){
 /* ---------- جدول الأجهزة المدعومة ---------- */
 function supportedDeviceWorks(level){
   if(level==="full")return "إدارة كاملة عبر البوابة: أعضاء وأبناء وضيوف وأجهزة واستهلاك وتنفيذ أوامر";
+  if(level==="hotspot")return "إدارة إعداد ومشاركة وتنبيهات: كلمة مؤقتة وباركود QR ومشاركون واستهلاك باقة؛ الإيقاف والحظر وحد السرعة يدوياً من الجوال";
   if(level==="partial")return "مزايا المنصة الإدارية، وتنفيذ الأوامر بحسب واجهة الجهاز";
   return "مزايا إدارية فقط حتى يكتمل الدعم";
 }
@@ -684,12 +796,18 @@ function supportedDevicesRows(list,query){
         levelLabel:level==="full"?"مدعوم كلياً":"مدعوم جزئياً",
         works:supportedDeviceWorks(level),note:r.note||""};
     });
+  rows.push({brand:"Phone Hotspot",brandAr:"نقطة اتصال الجوال",
+    modemName:"نقطة اتصال الجوال (Phone Hotspot)",model:"هواوي / أندرويد / آيفون",
+    level:"hotspot",levelLabel:"إدارة ومشاركة — لا تحكم فعلي من الويب",
+    works:supportedDeviceWorks("hotspot"),
+    note:"لمن لا مودم لديه ويشارك إنترنت جواله مع أصحابه: التحكم الفعلي بالإيقاف والحظر وحد السرعة يحتاج تطبيقاً على الجوال أو صلاحيات نظام لا تتيحها صفحة ويب."});
   var q=normRouterText(query||"");
   if(q)rows=rows.filter(function(r){
     return normRouterText(r.modemName+" "+r.brand+" "+r.brandAr+" "+r.model+" "+r.levelLabel+" "+r.works+" "+r.note).indexOf(q)>=0;
   });
+  var rank={full:0,partial:1,hotspot:2};
   return rows.sort(function(a,b){
-    return (a.level===b.level?0:a.level==="full"?-1:1)
+    return ((rank[a.level]||1)-(rank[b.level]||1))
       || a.modemName.localeCompare(b.modemName,"ar") || a.model.localeCompare(b.model);
   });
 }
@@ -1053,7 +1171,7 @@ function supportedDevicesTableHtml(query){
       <td><strong>${esc(r.model)}</strong></td>
       <td><span class="badge ${r.level==="full"?"ok":"warnb"}">${esc(r.levelLabel)}</span></td>
       <td class="small">${esc(r.works)}</td><td class="small muted">${esc(r.note)}</td></tr>`).join("")}</tbody></table></div>
-    <p class="small muted">${rows.length} جهاز/طراز في القائمة. التنفيذ الفعلي على الشبكة عبر البوابة الوسيطة المتصلة بالراوتر واي فاي أو كيبل.</p>`;
+    <p class="small muted">${rows.length} جهاز/طراز في القائمة. التنفيذ الفعلي على شبكة الراوتر عبر البوابة الوسيطة المتصلة به واي فاي أو كيبل؛ ونقطة اتصال الجوال إدارة إعداد ومشاركة وتنبيهات، وإيقافها وحظرها وحد سرعتها يدوياً من الجوال.</p>`;
 }
 function openSupportedDevices(){
   $("modal").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal wide">
@@ -1074,6 +1192,7 @@ function marketingHtml(){
   ["📱","الأجهزة","قائمة أجهزة المنزل، تسمية وحظر ونقل بين الأعضاء، وتنبيه عند ظهور جهاز غريب غير مصنّف."],
   ["📊","الاستهلاك","استهلاك كل عضو وجهاز اليوم والشهر، وتنبيه قبل نفاد باقة الشريحة، وتقرير أسبوعي بسيط."],
   ["🌍","إدارة عن بُعد","أدر شبكة منزلك من خارج المنزل من جوالك، أينما كنت."],
+  ["📱","نقطة اتصال الجوال","لا مودم لديك؟ أدر مشاركة إنترنت جوالك مع أصحابك: كلمة مؤقتة وباركود QR ومشاركون وتنبيهات واستهلاك باقة — والإيقاف والحظر يدوياً من جوالك بخطوات واضحة."],
   ["🔒","خصوصية صارمة","لا نجمع محتوى تصفح إطلاقاً؛ إعدادات وحجوم إجمالية فقط."]];
   return `${bannerHtml()}
   <section class="hero"><h1>شبكة منزلك… تحت إدارتك من أي مكان</h1>
@@ -1084,7 +1203,7 @@ function marketingHtml(){
   <div class="grid">${feats.map(f=>`<div class="card"><h3>${f[0]} ${esc(f[1])}</h3><p class="muted">${esc(f[2])}</p></div>`).join("")}</div>
   ${freeToolsHtml()}
   ${plansHtml()}
-  <div class="notice info"><strong>حدّ صريح للتحكم الفعلي:</strong> المنصة تدير الإعدادات وتصدر الأوامر، لكن تنفيذها على الشبكة فعلياً (إيقاف عضو، حظر جهاز، تشغيل ضيوف) يتطلب <strong>بوابة وسيطة</strong> في المنزل أو راوتراً مدعوماً يتصل بالمنصة وينفّذ الأوامر المعلّقة. دون بوابة تبقى الأوامر بحالة «بانتظار التنفيذ» ولا ندّعي أنها نُفّذت.</div>`;
+  <div class="notice info"><strong>حدّ صريح للتحكم الفعلي:</strong> المنصة تدير الإعدادات وتصدر الأوامر، لكن تنفيذها على الشبكة فعلياً (إيقاف عضو، حظر جهاز، تشغيل ضيوف) يتطلب <strong>بوابة وسيطة</strong> في المنزل أو راوتراً مدعوماً يتصل بالمنصة وينفّذ الأوامر المعلّقة. دون بوابة تبقى الأوامر بحالة «بانتظار التنفيذ» ولا ندّعي أنها نُفّذت. وإن كان مصدر اتصالك <strong>نقطة اتصال جوال</strong> بلا مودم، فالإدارة إعداد ومشاركة وتنبيهات واستهلاك باقة، والإيقاف والحظر وحد السرعة يدوياً من جوالك نفسه بخطوات هواوي وأندرويد وآيفون داخل النظام.</div>`;
 }
 
 
@@ -1117,8 +1236,11 @@ function freeToolsHtml(){
     <details style="margin-top:14px"><summary><strong>لا بوابة لديك؟ إدخال يدوي احتياطي فقط</strong></summary>
     <p class="small muted">خيار احتياطي لمن لا بوابة لديه: أدخل شركة راوترك وطرازه كما هو مكتوب عليه، ونخبرك صراحة: مدعوم كلياً أو جزئياً أو غير مدعوم بعد، وما الذي سيعمل عندك.</p>
     <form autocomplete="off" onsubmit="return false"><div class="row">
-    <input id="cp_brand" name="hn-router-brand-check" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="الشركة (مثال: هواوي / Huawei)">
-    <input id="cp_model" name="hn-router-model-check" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="الطراز (مثال: H155-381)">
+    <select id="cp_source" name="hn-connection-source-check" autocomplete="off" aria-label="نوع مصدر الاتصال">
+      <option value="router">مصدر الاتصال: مودم / راوتر</option>
+      <option value="phone_hotspot">مصدر الاتصال: نقطة اتصال جوال (بلا مودم)</option></select>
+    <input id="cp_brand" name="hn-router-brand-check" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="الشركة (مثال: هواوي / Huawei — وللجوال: شركة جوالك)">
+    <input id="cp_model" name="hn-router-model-check" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="الطراز (مثال: H155-381 — وللجوال: طراز جوالك اختيارياً)">
     <input id="cp_fw" name="hn-router-firmware-check" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="إصدار البرمجية إن عرفته (اختياري)"></div></form>
     <p class="small muted">النتيجة تظهر مباشرة هنا، والفحص محلي في متصفحك: لا يُرسل شيء ولا يُحفظ عند الضغط على «افحص».</p>
     <button class="btn" style="margin-top:10px" onclick="runCompatCheck()">افحص التوافق يدوياً (احتياطي)</button>
@@ -1187,9 +1309,10 @@ function startAutoCompatCheck(){
 }
 function runCompatCheck(){
   const brand=$("cp_brand").value.trim(),model=$("cp_model").value.trim(),fw=$("cp_fw").value.trim();
-  if(!brand&&!model)return alert("أدخل شركة الراوتر أو طرازه على الأقل.");
-  const r=checkRouterCompatibility({brand,model,firmware:fw},S.settings.supportedRouters);
-  const badge=r.level==="full"?"ok":r.level==="partial"?"warnb":"bad";
+  const sourceType=$("cp_source")?$("cp_source").value:"router";
+  if(sourceType!=="phone_hotspot"&&!brand&&!model)return alert("أدخل شركة الراوتر أو طرازه على الأقل.");
+  const r=checkRouterCompatibility({brand,model,firmware:fw,sourceType},S.settings.supportedRouters);
+  const badge=r.level==="full"?"ok":r.level==="unsupported"?"bad":"warnb";
   let h=`<div class="notice ${r.level==="full"?"info":""}"><strong>النتيجة مباشرة: <span class="badge ${badge}">${esc(r.label)}</span></strong>
     ${r.matched?` — طابق: ${esc(r.matched)}`:""}<br>${esc(r.note)}
     <br><strong>ما الذي سيعمل عندك:</strong><ul>${r.features.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
@@ -1197,7 +1320,7 @@ function runCompatCheck(){
     <div class="notice info"><strong>إقرار الخصوصية قبل أي إرسال:</strong> ظهرت نتيجتك مباشرة والفحص تم محلياً في متصفحك،
     ولم يُرسل أي شيء ولم يُحفظ. لا نرسل بيانات جهازك إلى سجل الراوترات إلا إن أقررت ووافقت صراحة أدناه ثم ضغطت «إرسال بإقراري»،
     وحينها تُرسل <strong>بيانات الجهاز التقنية فقط</strong> (الشركة والطراز والإصدار والواجهات والمدينة الاختيارية) لغرض تطوير الدعم — لا بريد ولا كلمة مرور ولا محتوى.</div>`;
-  if(r.level!=="full"){
+  if(r.level==="partial"||r.level==="unsupported"){
     h+=`<div class="card"><h4>ساعدنا ندعم راوترك مستقبلاً (اختياري)</h4>
     <p class="small muted">بموافقتك نحفظ بيانات تقنية فقط: الشركة والطراز والإصدار والواجهات المتاحة ومدينة اختيارية.
     لا محتوى ولا كلمات مرور ولا اسم ولا بريد. نطوّر دعم الأكثر طلباً أولاً.</p>
@@ -1357,14 +1480,34 @@ function gatewayDiscoveryHtml(h){
     <span class="small muted">${esc(plan.honestNote)}</span></div>`;
 }
 function homesHtml(){
-  return `<div class="card"><h3>إضافة منزل وربط بوابته</h3><div class="row">
-    <input id="h_name" placeholder="اسم المنزل"><input id="h_addr" placeholder="العنوان (اختياري)"><input id="h_router" placeholder="موديل الراوتر">
+  return `<div class="card"><h3>إضافة منزل / شبكة ومصدر اتصالها</h3><div class="row">
+    <input id="h_name" placeholder="اسم المنزل / الشبكة"><input id="h_addr" placeholder="العنوان (اختياري)">
+    <select id="h_source" aria-label="نوع مصدر الاتصال">
+      <option value="router">مصدر الاتصال: مودم / راوتر</option>
+      <option value="phone_hotspot">مصدر الاتصال: نقطة اتصال جوال (بلا مودم)</option></select></div>
+    <div class="row"><input id="h_router" placeholder="موديل الراوتر (للمودم)">
+    <input id="h_phone_brand" name="hn-phone-brand" autocomplete="off" placeholder="شركة الجوال (لنقطة الاتصال، مثال: هواوي)">
+    <input id="h_phone_model" name="hn-phone-model" autocomplete="off" placeholder="طراز الجوال (اختياري)">
     <select id="h_conn"><option value="cable">ربط البوابة بالراوتر: كيبل LAN (الموصى به)</option><option value="wifi">ربط البوابة بالراوتر: واي فاي</option></select>
     <button class="btn primary" onclick="addHome()">إضافة</button></div>
+    <div class="notice info"><strong>نقطة اتصال الجوال:</strong> إن لم يكن لديك مودم وتشارك إنترنت جوالك مع أصحابك، اخترها مصدراً؛
+    تدير الإعداد والمشاركة والباركود والمشاركين والتنبيهات واستهلاك الباقة هنا، والإيقاف والحظر وحد السرعة يدوياً من جوالك بخطوات واضحة — لا أمر بوابة ولا ادعاء تحكم من الويب.</div>
     ${gatewayDiscoveryHtml({gatewayConnectionType:"cable"})}</div>`+
-  activeOnly(S.homes).map(h=>`<div class="card"><h3>🏠 ${esc(h.name)}</h3>
-    <p class="small muted">${esc(h.address||"")} ${h.routerModel?"· الراوتر: "+esc(h.routerModel):""}</p>
-    <p>حالة البوابة: <span class="badge ${h.gatewayStatus==="online"?"ok":"warnb"}">${h.gatewayStatus==="online"?"متصلة":"غير متصلة / لم تُربط بعد"}</span>
+  activeOnly(S.homes).map(h=>`<div class="card"><h3>${isPhoneHotspotHome(h)?"📱":"🏠"} ${esc(h.name)}
+    <span class="badge ${isPhoneHotspotHome(h)?"warnb":"ok"}">${esc(connectionSourceLabel(h))}</span></h3>
+    <p class="small muted">${esc(h.address||"")} ${h.routerModel&&!isPhoneHotspotHome(h)?"· الراوتر: "+esc(h.routerModel):""}</p>
+    <div class="row"><span>نوع مصدر الاتصال<select id="h_source_${esc(h.id)}">
+      <option value="router" ${!isPhoneHotspotHome(h)?"selected":""}>مودم / راوتر</option>
+      <option value="phone_hotspot" ${isPhoneHotspotHome(h)?"selected":""}>نقطة اتصال جوال (بلا مودم)</option></select></span>
+    <span>شركة الجوال<input id="h_phone_brand_${esc(h.id)}" name="hn-phone-brand-${esc(h.id)}" autocomplete="off" value="${esc(h.phoneBrand||"")}" placeholder="مثال: هواوي"></span>
+    <span>طراز الجوال (اختياري)<input id="h_phone_model_${esc(h.id)}" name="hn-phone-model-${esc(h.id)}" autocomplete="off" value="${esc(h.phoneModel||"")}"></span>
+    <button class="btn sm" onclick="saveHomeSource('${esc(h.id)}')">حفظ مصدر الاتصال</button></div>
+    ${isPhoneHotspotHome(h)?`<div class="notice info"><strong>وضع نقطة اتصال الجوال:</strong>
+      أدر الإعداد والمشاركة من تبويب «شبكة الضيوف» (كلمة مؤقتة وباركود QR ومشاركون ومدة وتنبيهات)
+      واستهلاك باقة جوالك من تبويب «الاستهلاك» بقراءات عداد يدوية.
+      <br><strong>تشغيلها من جوالك:</strong><ol class="steps">${hotspotManualSteps("turn_on",h.phoneBrand).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+      <span class="small muted">لا بوابة ولا رمز ربط في هذا الوضع، والإيقاف والحظر وحد السرعة يدوياً من الجوال.</span></div>`
+    :`<p>حالة البوابة: <span class="badge ${h.gatewayStatus==="online"?"ok":"warnb"}">${h.gatewayStatus==="online"?"متصلة":"غير متصلة / لم تُربط بعد"}</span>
     آخر ظهور: ${h.gatewayLastSeen?esc(String(h.gatewayLastSeen).slice(0,16).replace("T"," ")):"—"}</p>
     <p class="small">رمز ربط البوابة (سرّي، لمرة إعداد البوابة الوسيطة): <code>${esc(h.gatewayToken||"—")}</code>
     <button class="btn sm" onclick="regenToken('${esc(h.id)}')">توليد رمز جديد</button></p>
@@ -1380,7 +1523,7 @@ function homesHtml(){
         ${esc(a.device.brand)} ${esc(a.device.model)}${a.device.firmware?" · إصدار "+esc(a.device.firmware):""}
         — <span class="badge ${a.result.level==="full"?"ok":a.result.level==="partial"?"warnb":"bad"}">${esc(a.result.label)}</span>
         <br><span class="small muted">أخذت البوابة هذه البيانات مباشرة من راوترك؛ لم تُدخلها يدوياً.</span></div>`
-      :`<p class="small muted">فحص التوافق التلقائي: ${esc(a.status)}؛ عند وصول بيانات الراوتر من البوابة تظهر النتيجة هنا مباشرة دون إدخال يدوي.</p>`;})()}
+      :`<p class="small muted">فحص التوافق التلقائي: ${esc(a.status)}؛ عند وصول بيانات الراوتر من البوابة تظهر النتيجة هنا مباشرة دون إدخال يدوي.</p>`;})()}`}
     <button class="btn sm warn" onclick="archiveItem('homes','${esc(h.id)}')">أرشفة المنزل</button></div>`).join("")+
   archivedHtml("homes","المنازل المؤرشفة");
 }
@@ -1388,10 +1531,29 @@ function addHome(){
   if(!guardEdit())return;const plan=myPlan(),c=canAdd(plan,"homes",activeOnly(S.homes).length);
   if(!c.ok)return alert(c.reason);
   const name=$("h_name").value.trim();if(!name)return alert("أدخل اسم المنزل.");
+  const sourceType=$("h_source")?$("h_source").value:"router";
   S.homes.push({id:uid("home"),name,address:$("h_addr").value.trim(),routerModel:$("h_router").value.trim(),
+    sourceType,phoneBrand:$("h_phone_brand")?$("h_phone_brand").value.trim():"",
+    phoneModel:$("h_phone_model")?$("h_phone_model").value.trim():"",
     gatewayConnectionType:$("h_conn")?$("h_conn").value:"cable",discoveryStatus:"not_started",
     gatewayToken:uid("gw"),gatewayStatus:"unknown",gatewayLastSeen:null,archived:false});
   persist("homes");render();
+}
+function saveHomeSource(id){
+  if(!guardEdit())return;
+  const h=S.homes.find(x=>x.id===id);if(!h)return;
+  h.sourceType=$("h_source_"+id).value;
+  h.phoneBrand=$("h_phone_brand_"+id).value.trim();
+  h.phoneModel=$("h_phone_model_"+id).value.trim();
+  persist("homes");render();
+  alert(isPhoneHotspotHome(h)
+    ?"حُفظ وضع نقطة اتصال الجوال. أدر المشاركة من تبويب شبكة الضيوف واستهلاك الباقة من تبويب الاستهلاك؛ الإيقاف والحظر يدوياً من جوالك."
+    :"حُفظ وضع المودم/الراوتر؛ الأوامر عبر البوابة الوسيطة.");
+}
+function homeById(id){return S.homes.find(x=>x.id===id)||null;}
+function manualHotspotReminder(home,action){
+  const steps=hotspotManualSteps(action,home&&home.phoneBrand);
+  alert("تذكير يدوي — النظام لا ينفّذ هذا على جوالك:\n\n"+steps.map((x,i)=>(i+1)+". "+x).join("\n"));
 }
 function startGatewayDiscovery(id){
   if(!guardEdit())return;
@@ -1440,16 +1602,23 @@ function addMember(){
   persist("members");render();
 }
 function togglePause(id){if(!guardEdit())return;const m=S.members.find(x=>x.id===id);m.paused=!m.paused;
-  persist("members");queueCommand(m.paused?"pause_member":"resume_member",m.homeId,{memberId:id},(m.paused?"إيقاف ":"استئناف ")+m.name);render();}
+  persist("members");
+  const home=homeById(m.homeId);
+  if(isPhoneHotspotHome(home)){render();if(m.paused)manualHotspotReminder(home,"block");return;}
+  queueCommand(m.paused?"pause_member":"resume_member",m.homeId,{memberId:id},(m.paused?"إيقاف ":"استئناف ")+m.name);render();}
 function editMemberLimits(id){if(!guardEdit())return;const m=S.members.find(x=>x.id===id);
   const lim=prompt("حد الوقت اليومي بالدقائق (0 = بلا حد):",m.dailyLimitMin||0);if(lim===null)return;
   const bs=prompt("بداية موعد النوم HH:MM (فارغ = بلا):",m.bedStart||"");if(bs===null)return;
   const be=prompt("نهاية موعد النوم HH:MM:",m.bedEnd||"");if(be===null)return;
   m.dailyLimitMin=Math.max(0,Number(lim)||0);m.bedStart=bs.trim();m.bedEnd=be.trim();
-  persist("members");queueCommand("apply_member_limits",m.homeId,{memberId:id,dailyLimitMin:m.dailyLimitMin,bedStart:m.bedStart,bedEnd:m.bedEnd},"حدود "+m.name);render();}
+  persist("members");
+  const home=homeById(m.homeId);
+  if(isPhoneHotspotHome(home)){render();manualHotspotReminder(home,"speed");return;}
+  queueCommand("apply_member_limits",m.homeId,{memberId:id,dailyLimitMin:m.dailyLimitMin,bedStart:m.bedStart,bedEnd:m.bedEnd},"حدود "+m.name);render();}
 function guestsHtml(){
   return activeOnly(S.homes).map(h=>{
     let g=S.guestNetworks.find(x=>x.homeId===h.id&&!x.archived);
+    if(isPhoneHotspotHome(h))return hotspotGuestHtml(h,g);
     if(!g)return `<div class="card"><h3>🛜 شبكة ضيوف — ${esc(h.name)}</h3><p class="muted">لم تُنشأ بعد.</p>
       <button class="btn primary" onclick="createGuest('${esc(h.id)}')">إنشاء شبكة ضيوف</button></div>`;
     const exp=guestExpired(g);
@@ -1484,6 +1653,89 @@ function guestsHtml(){
       <button class="btn sm" onclick="copyGuestWifiText('${esc(g.id)}')">نسخ نص الاتصال</button></div>
       <p class="small muted">نص الاتصال: <code id="qrtext_${esc(g.id)}">${esc(wifiQrPayload(g.ssid,g.password))}</code></p></div></div>`;
   }).join("")||'<div class="card">أضف منزلاً أولاً من تبويب المنازل.</div>';
+}
+
+/* ---------- مشاركة نقطة اتصال الجوال ---------- */
+function hotspotGuestHtml(h,g){
+  if(!g)return `<div class="card"><h3>📱 نقطة اتصال الجوال — ${esc(h.name)}</h3>
+    <p class="muted">لم تُعدّ مشاركتها بعد. أنشئ إعداد المشاركة: اسم شبكة وكلمة مرور مؤقتة وباركود QR ومشاركون ومدة.</p>
+    <button class="btn primary" onclick="createGuest('${esc(h.id)}')">إعداد مشاركة نقطة اتصال الجوال</button></div>`;
+  const exp=guestExpired(g);
+  const alerts=hotspotAlerts(g);
+  const parts=(g.participants||[]);
+  const activeParts=parts.filter(x=>!x.archived),archParts=parts.filter(x=>x.archived);
+  const stepsHtml=(action,title)=>`<details><summary><strong>${title}</strong></summary>
+    <ol class="steps">${hotspotManualSteps(action,h.phoneBrand).map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`;
+  return `<div class="card"><h3>📱 نقطة اتصال الجوال — ${esc(h.name)}
+    <span class="badge ${exp?"bad":"warnb"}">${exp?"المشاركة موقوفة/منتهية في النظام":"مشاركة مُعدّة — شغّلها على جوالك"}</span></h3>
+    <p class="small muted">${esc(connectionSourceLabel(h))} · إدارة إعداد ومشاركة وتنبيهات هنا؛
+    تشغيل نقطة الاتصال وإيقافها وحظر متصل وحد السرعة يدوياً من جوالك نفسه — لا أمر بوابة بانتظار التنفيذ ولا تحكم فعلي من الويب.</p>
+    ${alerts.map(a=>`<div class="notice ${a.level==="bad"?"err":""}"><strong>🔔 ${esc(a.title)}</strong><br>${esc(a.text)}</div>`).join("")}
+    <div class="notice info"><strong>كيف تشارك إنترنت جوالك مع أصحابك؟</strong>
+    <ol class="steps">
+    <li>اضبط هنا اسم الشبكة وكلمة المرور المؤقتة وحد الأجهزة وحد السرعة المقصود ومدة المشاركة، واحفظ.</li>
+    <li>شغّل نقطة الاتصال على جوالك بنفس الاسم وكلمة المرور تماماً (خطوات ${esc(h.phoneBrand||"جوالك")} بالأسفل).</li>
+    <li>شارك صورة باركود QR مع أصحابك ليمسحوها ويتصلوا، وسجّل أسماءهم في قائمة المشاركين.</li>
+    <li>عند انتهاء المدة ينبّهك النظام؛ أوقف نقطة الاتصال يدوياً من جوالك وغيّر كلمة المرور.</li></ol>
+    ${stepsHtml("turn_on","خطوات تشغيل نقطة الاتصال على جوالك")}
+    ${stepsHtml("turn_off","خطوات إيقاف نقطة الاتصال يدوياً من الجوال")}
+    ${stepsHtml("block","حظر صاحب/جهاز يدوياً من الجوال")}
+    ${stepsHtml("speed","حد السرعة/البيانات يدوياً من الجوال")}
+    ${stepsHtml("password","تغيير كلمة المرور على الجوال بعد توليدها هنا")}</div>
+    <div class="row"><span>اسم الشبكة SSID<input id="g_ssid_${esc(g.id)}" value="${esc(g.ssid)}" oninput="drawGuestQr('${esc(g.id)}')"></span>
+    <span>كلمة مرور مؤقتة<input id="g_pw_${esc(g.id)}" name="hn-hotspot-secret-${esc(g.id)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" value="${esc(g.password)}" oninput="drawGuestQr('${esc(g.id)}')"></span>
+    <button class="btn sm" onclick="regenGuestPw('${esc(g.id)}')">توليد كلمة جديدة</button></div>
+    <div class="row"><span>مدة المشاركة (ساعات)<input id="g_hours_${esc(g.id)}" type="number" min="1" value="${esc(g.durationHours||24)}"></span>
+    <span>حد السرعة المقصود Mbps<input id="g_speed_${esc(g.id)}" type="number" min="0" value="${esc(g.speedMbps||10)}"></span>
+    <span>حد الأجهزة<input id="g_max_${esc(g.id)}" type="number" min="1" value="${esc(g.maxDevices||10)}"></span></div>
+    <p class="small muted">تنتهي المشاركة: ${g.expiresAt?esc(String(g.expiresAt).slice(0,16).replace("T"," ")):"—"}
+    · حد السرعة هنا مقصود/تذكيري؛ فرضه على الجوال إن أتاحه نظام جوالك.</p>
+    <div class="row"><button class="btn ${exp?"green":"danger"}" onclick="toggleGuest('${esc(g.id)}',${exp})">${exp?"▶ بدء المشاركة (ثم شغّلها على جوالك)":"إيقاف المشاركة (ثم أوقفها على جوالك)"}</button>
+    <button class="btn" onclick="saveGuest('${esc(g.id)}')">حفظ الإعدادات</button>
+    <button class="btn warn" onclick="archiveItem('guestNetworks','${esc(g.id)}')">أرشفة</button></div>
+    <h4>👥 الأصحاب / المشاركون (${activeParts.length}${g.maxDevices?" من حد "+esc(g.maxDevices)+" أجهزة":""})</h4>
+    <div class="row"><input id="hp_name_${esc(g.id)}" name="hn-participant-name" autocomplete="off" placeholder="اسم الصاحب">
+    <input id="hp_note_${esc(g.id)}" name="hn-participant-note" autocomplete="off" placeholder="ملاحظة (جهازه، مدة مشاركته…)">
+    <button class="btn primary" onclick="addHotspotParticipant('${esc(g.id)}')">إضافة مشارك</button></div>
+    ${activeParts.length?`<table><tr><th>المشارك</th><th>ملاحظة</th><th>إجراء</th></tr>
+      ${activeParts.map(x=>`<tr><td><strong>${esc(x.name)}</strong></td><td>${esc(x.note||"—")}</td>
+      <td><button class="btn sm warn" onclick="archiveHotspotParticipant('${esc(g.id)}','${esc(x.id)}')">أرشفة</button></td></tr>`).join("")}</table>`
+      :'<p class="small muted">لا مشاركون مسجلون بعد؛ أضف أصحابك الذين تشاركهم الإنترنت.</p>'}
+    ${archParts.length?`<p class="small muted">مشاركون مؤرشفون: ${archParts.map(x=>`${esc(x.name)}
+      <button class="btn sm" onclick="restoreHotspotParticipant('${esc(g.id)}','${esc(x.id)}')">استعادة</button>`).join(" · ")}</p>`:""}
+    <div style="margin-top:14px;text-align:center">
+    <div class="qrbox" id="qr_${esc(g.id)}" role="img" aria-label="رمز QR للاتصال بنقطة اتصال الجوال"></div>
+    <p class="small muted">صورة باركود QR حقيقية تُرسم محلياً في متصفحك بصيغة WIFI القياسية وتتحدث عند تغيير اسم الشبكة أو كلمة المرور؛
+    يمسحها صاحبك بكاميرا جواله فيتصل بنقطة اتصالك بعد تشغيلها على جوالك بنفس الاسم والكلمة. كلمة المرور لا تُرسل لأي خدمة خارجية.</p>
+    <div class="row" style="justify-content:center">
+    <button class="btn sm" onclick="downloadGuestQr('${esc(g.id)}')">⬇ تنزيل صورة QR</button>
+    <button class="btn sm" onclick="shareGuestQr('${esc(g.id)}')">مشاركة صورة QR</button>
+    <button class="btn sm" onclick="copyGuestWifiText('${esc(g.id)}')">نسخ نص الاتصال</button></div>
+    <p class="small muted">نص الاتصال: <code id="qrtext_${esc(g.id)}">${esc(wifiQrPayload(g.ssid,g.password))}</code></p></div></div>`;
+}
+function addHotspotParticipant(guestId){
+  if(!guardEdit())return;
+  const g=guestById(guestId);if(!g)return;
+  const name=$("hp_name_"+guestId).value.trim();
+  if(!name)return alert("أدخل اسم الصاحب المشارك.");
+  g.participants=Array.isArray(g.participants)?g.participants:[];
+  g.participants.push({id:uid("part"),name,note:$("hp_note_"+guestId).value.trim(),
+    addedAt:new Date().toISOString(),archived:false});
+  persist("guestNetworks");render();
+}
+function archiveHotspotParticipant(guestId,partId){
+  if(!guardEdit())return;
+  const g=guestById(guestId);if(!g)return;
+  const x=(g.participants||[]).find(y=>y.id===partId);if(!x)return;
+  if(!confirm("أرشفة هذا المشارك؟ لا حذف في النظام، ويمكن استعادته. ولمنعه فعلياً احظره أو غيّر كلمة المرور على جوالك."))return;
+  x.archived=true;x.archivedAt=new Date().toISOString();
+  persist("guestNetworks");render();manualHotspotReminder(homeById(g.homeId),"block");
+}
+function restoreHotspotParticipant(guestId,partId){
+  if(!guardEdit())return;
+  const g=guestById(guestId);if(!g)return;
+  const x=(g.participants||[]).find(y=>y.id===partId);if(!x)return;
+  x.archived=false;x.archivedAt=null;persist("guestNetworks");render();
 }
 // رسم صورة QR حقيقية على canvas محلياً من مصفوفة qrMatrix (دون مكتبة خارجية)
 function guestQrCanvas(id){
@@ -1521,7 +1773,7 @@ function downloadGuestQr(id){
 async function shareGuestQr(id){
   const c=guestQrCanvas(id);if(!c)return alert("تعذر رسم رمز QR؛ قصّر اسم الشبكة أو كلمة المرور.");
   const g=guestById(id);
-  const text="اتصل بشبكة الضيوف: "+((g&&g.ssid)||"");
+  const text="اتصل بشبكة المشاركة: "+((g&&g.ssid)||"");
   try{
     const blob=await new Promise(r=>c.toBlob(r,"image/png"));
     const file=new File([blob],"guest-wifi-qr.png",{type:"image/png"});
@@ -1543,20 +1795,29 @@ async function copyGuestWifiText(id){
   catch(e){prompt("انسخ نص الاتصال:",text);}
 }
 function createGuest(homeId){if(!guardEdit())return;
-  S.guestNetworks.push({id:uid("guest"),homeId,ssid:"ضيوف-منزلي",password:genGuestPassword(12),enabled:false,createdAt:new Date().toISOString(),passwordChangedAt:new Date().toISOString(),enabledAt:null,
-    durationHours:24,expiresAt:null,speedMbps:10,maxDevices:10,archived:false});
+  const home=homeById(homeId),hot=isPhoneHotspotHome(home);
+  S.guestNetworks.push({id:uid("guest"),homeId,ssid:hot?"مشاركة-جوالي":"ضيوف-منزلي",password:genGuestPassword(12),enabled:false,createdAt:new Date().toISOString(),passwordChangedAt:new Date().toISOString(),enabledAt:null,
+    durationHours:24,expiresAt:null,speedMbps:10,maxDevices:10,participants:[],archived:false});
   persist("guestNetworks");render();}
 function guestById(id){return S.guestNetworks.find(x=>x.id===id);}
 function regenGuestPw(id){if(!guardEdit())return;const g=guestById(id);g.password=genGuestPassword(12);g.passwordChangedAt=new Date().toISOString();
-  persist("guestNetworks");queueCommand("guest_password",g.homeId,{guestId:id,ssid:g.ssid,password:g.password},"كلمة ضيوف جديدة");render();}
+  persist("guestNetworks");
+  const home=homeById(g.homeId);
+  if(isPhoneHotspotHome(home)){render();manualHotspotReminder(home,"password");return;}
+  queueCommand("guest_password",g.homeId,{guestId:id,ssid:g.ssid,password:g.password},"كلمة ضيوف جديدة");render();}
 function saveGuest(id){if(!guardEdit())return;const g=guestById(id);
   g.ssid=$("g_ssid_"+id).value.trim()||g.ssid;if(g.password!==$("g_pw_"+id).value)g.passwordChangedAt=new Date().toISOString();g.password=$("g_pw_"+id).value;
   g.durationHours=Number($("g_hours_"+id).value)||24;g.speedMbps=Number($("g_speed_"+id).value)||0;g.maxDevices=Number($("g_max_"+id).value)||10;
   if(g.enabled)g.expiresAt=guestExpiryFromHours(g.durationHours);
-  persist("guestNetworks");queueCommand("guest_password",g.homeId,{guestId:id,ssid:g.ssid,password:g.password,speedMbps:g.speedMbps,maxDevices:g.maxDevices},"إعدادات ضيوف");render();}
+  persist("guestNetworks");
+  if(isPhoneHotspotHome(homeById(g.homeId))){render();alert("حُفظت إعدادات المشاركة. طبّق الاسم وكلمة المرور والحدود على جوالك نفسه حتى يعمل الباركود.");return;}
+  queueCommand("guest_password",g.homeId,{guestId:id,ssid:g.ssid,password:g.password,speedMbps:g.speedMbps,maxDevices:g.maxDevices},"إعدادات ضيوف");render();}
 function toggleGuest(id,turnOn){if(!guardEdit())return;const g=guestById(id);
   g.enabled=!!turnOn;g.enabledAt=turnOn?new Date().toISOString():g.enabledAt;g.expiresAt=turnOn?guestExpiryFromHours(g.durationHours||24):g.expiresAt;
-  persist("guestNetworks");queueCommand(turnOn?"guest_on":"guest_off",g.homeId,{guestId:id,ssid:g.ssid,password:g.password,expiresAt:g.expiresAt,speedMbps:g.speedMbps,maxDevices:g.maxDevices},turnOn?"تشغيل ضيوف":"إيقاف ضيوف");render();}
+  persist("guestNetworks");
+  const home=homeById(g.homeId);
+  if(isPhoneHotspotHome(home)){render();manualHotspotReminder(home,turnOn?"turn_on":"turn_off");return;}
+  queueCommand(turnOn?"guest_on":"guest_off",g.homeId,{guestId:id,ssid:g.ssid,password:g.password,expiresAt:g.expiresAt,speedMbps:g.speedMbps,maxDevices:g.maxDevices},turnOn?"تشغيل ضيوف":"إيقاف ضيوف");render();}
 function devicesHtml(){
   const unknown=activeOnly(S.devices).filter(d=>!d.memberId);
   return `${unknown.length?`<div class="notice">⚠️ ${unknown.length} جهاز غريب غير مصنّف — راجعه: صنّفه لعضو أو احظره.</div>`:""}
@@ -1583,14 +1844,62 @@ function renameDevice(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id=
   if(n&&n.trim()){d.name=n.trim();persist("devices");render();}}
 function transferDevice(id,memberId){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);d.memberId=memberId;persist("devices");render();}
 function toggleBlock(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);d.blocked=!d.blocked;
-  persist("devices");queueCommand(d.blocked?"block_device":"unblock_device",d.homeId,{deviceId:id,mac:d.mac},(d.blocked?"حظر ":"إلغاء حظر ")+d.name);render();}
+  persist("devices");
+  const home=homeById(d.homeId);
+  if(isPhoneHotspotHome(home)){render();if(d.blocked)manualHotspotReminder(home,"block");return;}
+  queueCommand(d.blocked?"block_device":"unblock_device",d.homeId,{deviceId:id,mac:d.mac},(d.blocked?"حظر ":"إلغاء حظر ")+d.name);render();}
+function hotspotUsageHtml(){
+  const hots=activeOnly(S.homes).filter(isPhoneHotspotHome);
+  if(!hots.length)return "";
+  const quota=Number(S.tenant&&S.tenant.simQuotaGB)||0;
+  return hots.map(h=>{
+    const readings=S.usage.filter(u=>u.homeId===h.id&&u.kind==="hotspot_meter");
+    const m=meterReadingsUsage(readings);
+    const q=quotaStatus(m.totalGB,quota,S.tenant&&S.tenant.quotaAlertPct);
+    const remaining=quota?Math.max(0,Math.round((quota-m.totalGB)*100)/100):0;
+    return `<div class="card"><h3>📱 استهلاك باقة الجوال — ${esc(h.name)}</h3>
+    <p class="small muted">سجّل قراءة عداد البيانات التراكمية من جوالك (الإعدادات ← الشبكة/البيانات ← استخدام البيانات)؛
+    أول قراءة خط أساس، والنظام يحسب استهلاك كل قراءة بعدها من الفرق. حجوم إجمالية فقط — لا محتوى تصفح إطلاقاً.</p>
+    <div class="row"><span>تاريخ القراءة<input id="hm_date_${esc(h.id)}" type="date" value="${todayStr()}"></span>
+    <span>قراءة العداد التراكمية GB<input id="hm_meter_${esc(h.id)}" name="hn-hotspot-meter" autocomplete="off" type="number" step="0.01" min="0" placeholder="مثال: 42.5"></span>
+    <button class="btn primary" onclick="addHotspotMeter('${esc(h.id)}')">تسجيل قراءة العداد</button></div>
+    ${m.count?`<p>إجمالي الاستهلاك المحسوب: <strong>${m.totalGB} GB</strong> · آخر قراءة عداد: <strong>${m.latestMeterGB} GB</strong>
+      ${quota?`· <span class="badge ${q.level==="exceeded"?"bad":q.level==="warning"?"warnb":"ok"}">${q.pct}% من باقة ${esc(quota)} GB${q.level==="warning"?" — تنبيه: اقتربت من نفاد الباقة":""}${q.level==="exceeded"?" — تجاوزت الباقة":""}</span>`:'· اضبط حجم باقتك في بطاقة الباقة بالأسفل ليظهر تنبيه النفاد'}</p>
+    <h4>📈 مؤشر باقة الجوال الرسومي</h4>
+    ${chartBars([{label:"مستهلك محسوب",value:m.totalGB,suffix:"GB",tone:q.level==="ok"?"":"warn"},
+      {label:"متبقٍ من الباقة",value:remaining,suffix:"GB",tone:"alt"}],
+      "اضبط حجم الباقة وسجّل قراءتين على الأقل ليظهر المؤشر.")}
+    <h4>استهلاك كل قراءة (GB)</h4>
+    ${chartBars(m.rows.slice(-10).map(r=>({label:r.date,value:r.deltaGB,suffix:"GB"})),
+      "سجّل قراءة ثانية بعد الأولى ليظهر استهلاك الفترة.")}
+    <table><tr><th>التاريخ</th><th>قراءة العداد GB</th><th>استهلاك الفترة GB</th><th>ملاحظة</th><th>إجراء</th></tr>
+    ${m.rows.slice().reverse().map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.meterGB)}</td><td><strong>${esc(r.deltaGB)}</strong></td>
+      <td class="small muted">${esc(r.note||"")}</td>
+      <td><button class="btn sm warn" onclick="archiveItem('usage','${esc(r.id)}')">أرشفة</button></td></tr>`).join("")}</table>`
+    :'<div class="chart-empty">لا قراءات عداد بعد؛ سجّل أول قراءة تراكمية من جوالك خط أساس، ثم قراءة لاحقة ليحسب النظام الاستهلاك.</div>'}
+    </div>`;
+  }).join("");
+}
+function addHotspotMeter(homeId){
+  if(!guardEdit())return;
+  const meter=Number($("hm_meter_"+homeId).value);
+  if(!($("hm_meter_"+homeId).value!=="")||isNaN(meter)||meter<0)
+    return alert("أدخل قراءة عداد البيانات التراكمية بالغيغابايت كما تظهر في جوالك.");
+  const date=$("hm_date_"+homeId).value||todayStr();
+  const prev=meterReadingsUsage(S.usage.filter(u=>u.homeId===homeId&&u.kind==="hotspot_meter"));
+  const delta=prev.count===0?0:(meter>=prev.latestMeterGB?Math.round((meter-prev.latestMeterGB)*100)/100:meter);
+  S.usage.push({id:uid("use"),kind:"hotspot_meter",homeId,memberId:"",deviceId:"",date,
+    meterGB:meter,gb:delta,minutes:0,createdAt:new Date().toISOString(),archived:false});
+  persist("usage");render();
+}
 function usageHtml(){
   const today=todayStr(),month=today.slice(0,7);
   const row=(label,fn)=>`<tr><td>${esc(label)}</td><td>${usageSum(u=>fn(u)&&u.date===today).toFixed(2)}</td><td>${usageSum(u=>fn(u)&&String(u.date||"").startsWith(month)).toFixed(2)}</td></tr>`;
   const usedMonth=usageSum(u=>String(u.date||"").startsWith(month));
   const q=quotaStatus(usedMonth,S.tenant&&S.tenant.simQuotaGB,S.tenant&&S.tenant.quotaAlertPct);
   return `<div class="card"><h3>📈 مؤشرات الاستهلاك الرسومية</h3>${tenantChartsHtml()}</div>
-  <div class="card"><h3>باقة الشريحة وتنبيه النفاد</h3><div class="row">
+  ${hotspotUsageHtml()}
+  <div class="card"><h3>باقة الشريحة / باقة الجوال وتنبيه النفاد</h3><div class="row">
     <span>حجم الباقة GB<input id="q_gb" type="number" min="0" value="${esc(S.tenant&&S.tenant.simQuotaGB||0)}"></span>
     <span>تنبيه عند %<input id="q_pct" type="number" min="1" max="100" value="${esc(S.tenant&&S.tenant.quotaAlertPct||80)}"></span>
     <button class="btn primary" onclick="saveQuota()">حفظ</button></div>
@@ -1615,7 +1924,7 @@ function addUsage(){if(!guardEdit())return;
   persist("usage");render();}
 function commandsHtml(){
   return `<div class="notice info"><strong>كيف يعمل التحكم؟</strong> كل إجراء (إيقاف عضو، حظر جهاز، ضيوف) يُكتب هنا أمراً بحالة «بانتظار التنفيذ».
-  البوابة الوسيطة في المنزل أو الراوتر المدعوم يسحب الأوامر وينفّذها ثم يعلّمها «نُفّذ». دون بوابة متصلة لا تنفيذ فعلي على الشبكة، ولا ندّعي غير ذلك.</div>
+  البوابة الوسيطة في المنزل أو الراوتر المدعوم يسحب الأوامر وينفّذها ثم يعلّمها «نُفّذ». دون بوابة متصلة لا تنفيذ فعلي على الشبكة، ولا ندّعي غير ذلك. إجراءات نقطة اتصال الجوال لا تظهر هنا أوامرَ بوابة؛ هي تذكير يدوي بخطوات الجوال في تبويب شبكة الضيوف.</div>
   <div class="card"><table><tr><th>الأمر</th><th>الحالة</th><th>أُنشئ</th></tr>
   ${S.commands.filter(c=>!c.archived).slice(0,100).map(c=>`<tr><td>${esc(c.label||CMD_LABEL[c.type]||c.type)}</td>
     <td><span class="badge ${c.status==="done"?"ok":c.status==="failed"?"bad":"warnb"}">${c.status==="done"?"نُفّذ":c.status==="failed"?"فشل":"بانتظار التنفيذ"}</span></td>
@@ -2256,6 +2565,40 @@ function render(){
   $("app").innerHTML=h;
   drawQrs();initAutoCompatCheck();
 }
+/* ---------- زر التحديث وإشعار النسخة الجديدة (نمط التقويم 3.8.4) ---------- */
+// إعادة تحميل متجاوزة للذاكرة المؤقتة مع تحديث تسجيل Service Worker إن وُجد
+async function forceReload(){
+  try{
+    if("serviceWorker" in navigator){
+      const reg=await navigator.serviceWorker.getRegistration();
+      if(reg)await reg.update();
+    }
+  }catch(e){/* تجاهل صامت، إعادة التحميل تكفي */}
+  const url=new URL(window.location.href);
+  url.searchParams.set("v",Date.now().toString());
+  window.location.replace(url.toString());
+}
+// فحص أحدث نسخة منشورة من نفس الموقع دون تخزين مؤقت؛ الفشل صامت تماماً
+async function checkForUpdate(){
+  try{
+    const res=await fetch("index.html?check="+Date.now(),{cache:"no-store"});
+    if(!res.ok)return;
+    const html=await res.text();
+    const m=html.match(/الإصدار\s*(\d+\.\d+\.\d+)/);
+    if(!m)return;
+    if(compareVersions(m[1],APP_VERSION)>0){
+      $("updateNoticeText").textContent=
+        "توجد نسخة جديدة "+m[1]+" (نسختك الحالية "+APP_VERSION+") — حدّث الآن";
+      $("updateNotice").classList.add("show");
+    }
+  }catch(e){/* تجاهل صامت: لا إزعاج عند فشل الفحص */}
+}
+$("appVersion").textContent=APP_VERSION;
+$("btnCheckUpdate").addEventListener("click",forceReload);
+$("btnApplyUpdate").addEventListener("click",forceReload);
+$("btnDismissUpdate").addEventListener("click",()=>{$("updateNotice").classList.remove("show");});
+checkForUpdate();
+setInterval(checkForUpdate,60*60*1000);
 (async function init(){
   render();
   await loadPublic();render();

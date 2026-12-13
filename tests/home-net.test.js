@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -484,6 +484,95 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     ["كيف تُفعَّل شبكة الضيوف؟","البوابة الوسيطة","لم تُفعَّل بعد على الراوتر",
      "فعّلها الآن يدوياً من إعدادات راوترك","Guest Wi-Fi","▶ تشغيل شبكة الضيوف",
      "guestActivationStatus(g,S.commands,h)"]
+      .forEach(x=>assert(html.includes(x),x));
+  });
+
+
+  t("نقطة اتصال الجوال: مصدر اتصال وتوافق صريح بلا تحكم فعلي من الويب", () => {
+    assert(api.isPhoneHotspotHome({sourceType:"phone_hotspot"}));
+    assert(!api.isPhoneHotspotHome({sourceType:"router"}));
+    assert(!api.isPhoneHotspotHome({}));
+    assert(api.connectionSourceLabel({sourceType:"phone_hotspot",phoneBrand:"هواوي",phoneModel:"P30 lite"}).includes("نقطة اتصال جوال"));
+    assert.strictEqual(api.connectionSourceLabel({}),"مودم / راوتر");
+    const r=api.checkRouterCompatibility({sourceType:"phone_hotspot",brand:"هواوي",model:"P30 lite"});
+    assert.strictEqual(r.level,"hotspot");
+    assert(r.label.includes("إدارة")&&r.label.includes("لا تحكم فعلي"));
+    assert(r.note.includes("باركود QR")&&r.note.includes("مشاركين"));
+    assert(r.honestNote.includes("تطبيقاً على الجوال")&&r.honestNote.includes("لا أمر بوابة"));
+    // حتى دون شركة/طراز: نتيجة صريحة لا غير مدعوم
+    assert.strictEqual(api.hotspotCompatibility({}).level,"hotspot");
+    assert.strictEqual(api.checkRouterCompatibility({brand:"نقطة اتصال",model:""}).level,"hotspot");
+    // في جدول الأجهزة المدعومة وقابل للبحث
+    const rows=api.supportedDevicesRows(api.DEFAULT_SUPPORTED_ROUTERS,"نقطة اتصال");
+    assert.strictEqual(rows.length,1);
+    assert.strictEqual(rows[0].level,"hotspot");
+    assert(rows[0].works.includes("يدوياً من الجوال"));
+    assert(api.supportedDevicesRows(api.DEFAULT_SUPPORTED_ROUTERS,"").some(x=>x.level==="hotspot"));
+    ["cp_source","نقطة اتصال جوال (بلا مودم)","h_source","saveHomeSource","phoneBrand","phoneModel"]
+      .forEach(x=>assert(html.includes(x),x));
+  });
+
+  t("نقطة اتصال الجوال: إعداد ومشاركون وباركود وتنبيهات وخطوات يدوية", () => {
+    const now=Date.now();
+    const soon={enabled:true,expiresAt:new Date(now+30*60000).toISOString(),
+      enabledAt:new Date(now-3600000).toISOString(),passwordChangedAt:new Date(now-40*86400000).toISOString()};
+    const alerts=api.hotspotAlerts(soon,now);
+    assert(alerts.some(a=>a.title.includes("تنتهي خلال ساعة")));
+    assert(alerts.some(a=>a.title.includes("قديمة")));
+    const expired=api.hotspotAlerts({enabled:true,expiresAt:new Date(now-1000).toISOString(),
+      enabledAt:new Date(now-3*86400000).toISOString()},now);
+    assert(expired.some(a=>a.level==="bad"&&a.title.includes("انتهت مدة المشاركة")));
+    assert(expired.some(a=>a.title.includes("أكثر من يومين")));
+    // خطوات هواوي وأندرويد وآيفون لكل إجراء
+    assert(api.hotspotManualSteps("turn_off","هواوي").join(" ").includes("نقطة اتصال Wi-Fi محمولة"));
+    assert(api.hotspotManualSteps("turn_on","iPhone").join(" ").includes("Personal Hotspot"));
+    assert(api.hotspotManualSteps("block","").join(" ").includes("غيّر كلمة مرور"));
+    assert(api.hotspotManualSteps("speed","هواوي").join(" ").includes("مقصود"));
+    assert(api.hotspotManualSteps("password","هواوي").join(" ").includes("باركود QR الجديد"));
+    ["hotspotGuestHtml","addHotspotParticipant","archiveHotspotParticipant","restoreHotspotParticipant",
+     "الأصحاب / المشاركون","مدة المشاركة","حد السرعة المقصود","manualHotspotReminder",
+     "لا أمر بوابة بانتظار التنفيذ","مشاركة-جوالي","participants:[]"]
+      .forEach(x=>assert(html.includes(x),x));
+    // إجراءات الجوال لا تكتب أمر بوابة: فروع hotspot قبل queueCommand في الدوال
+    ["toggleGuest","regenGuestPw","saveGuest","toggleBlock","togglePause"].forEach(fn=>{
+      const seg=html.slice(html.indexOf("function "+fn),html.indexOf("function "+fn)+900);
+      assert(seg.includes("isPhoneHotspotHome"),fn+" hotspot branch");
+    });
+  });
+
+  t("استهلاك باقة الجوال: قراءات عداد يدوية وحساب وتنبيه نفاد ومؤشر", () => {
+    const readings=[
+      {id:"1",kind:"hotspot_meter",date:"2026-12-01",meterGB:40,createdAt:"2026-12-01T08:00:00Z"},
+      {id:"2",kind:"hotspot_meter",date:"2026-12-05",meterGB:52.5,createdAt:"2026-12-05T08:00:00Z"},
+      {id:"3",kind:"hotspot_meter",date:"2026-12-10",meterGB:3,createdAt:"2026-12-10T08:00:00Z"},
+      {id:"4",kind:"hotspot_meter",date:"2026-12-11",meterGB:99,archived:true},
+      {id:"5",date:"2026-12-11",gb:7}];
+    const m=api.meterReadingsUsage(readings);
+    assert.strictEqual(m.count,3);
+    assert.strictEqual(m.rows[0].deltaGB,0); // خط أساس
+    assert.strictEqual(m.rows[1].deltaGB,12.5);
+    assert.strictEqual(m.rows[2].deltaGB,3); // دورة جديدة
+    assert.strictEqual(m.totalGB,15.5);
+    assert.strictEqual(m.latestMeterGB,3);
+    assert.strictEqual(api.meterReadingsUsage([]).totalGB,0);
+    assert.strictEqual(api.quotaStatus(m.totalGB,18,80).level,"warning");
+    ["hotspotUsageHtml","addHotspotMeter","قراءة العداد التراكمية","مؤشر باقة الجوال الرسومي",
+     "اقتربت من نفاد الباقة","لا محتوى تصفح"]
+      .forEach(x=>assert(html.includes(x),x));
+  });
+
+  t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
+    assert.strictEqual(api.APP_VERSION,"1.7.0");
+    assert(html.includes("الإصدار 1.7.0")); // في العنوان لاستخراج الفحص
+    assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
+    assert(html.includes("🔄"));
+    assert.strictEqual(api.compareVersions("1.7.1","1.7.0"),1);
+    assert.strictEqual(api.compareVersions("1.7.0","1.7.0"),0);
+    assert.strictEqual(api.compareVersions("1.6.9","1.7.0"),-1);
+    assert.strictEqual(api.compareVersions("2.0.0","1.9.9"),1);
+    ["forceReload","checkForUpdate","توجد نسخة جديدة","نسختك الحالية","btnApplyUpdate",
+     "btnDismissUpdate","updateNotice",'cache:"no-store"',"60*60*1000",
+     'url.searchParams.set("v",Date.now().toString())',"serviceWorker"]
       .forEach(x=>assert(html.includes(x),x));
   });
 
