@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -268,6 +268,71 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     // الإدخال اليدوي داخل details احتياطي بعد قسم التلقائي
     assert(html.indexOf("اتصل براوتري وافحص تلقائياً")<html.indexOf("إدخال يدوي احتياطي فقط"));
     assert(html.indexOf("إدخال يدوي احتياطي فقط")<html.indexOf('id="cp_brand"'));
+  });
+
+
+  t("خطط شهرية/سنوية بخصم سنوي خاص نسبة ومبلغ توفير", () => {
+    const fam=api.DEFAULT_PLANS.find(p=>p.id==="family");
+    const pr=api.planPricing(fam,{annualDiscountPct:31});
+    assert.strictEqual(pr.monthly,24);assert.strictEqual(pr.yearly,199);
+    assert.strictEqual(pr.twelveMonths,288);assert.strictEqual(pr.saving,89);
+    assert.strictEqual(pr.discountPct,31);
+    assert.strictEqual(api.subscriptionPriceForPeriod(fam,"monthly"),24);
+    assert.strictEqual(api.subscriptionPriceForPeriod(fam,"yearly"),199);
+    // خطة قديمة بسعر سنوي فقط تُشتق شهريتها دون كسر سعرها السنوي
+    const legacy=api.planPricing({priceYear:99},{annualDiscountPct:31});
+    assert.strictEqual(legacy.yearly,99);assert(legacy.monthly>=11&&legacy.saving>0&&legacy.discountPct>0);
+    // تواريخ انتهاء الفترة: شهر تقويمي وسنة تقويمية مع ضبط نهاية الشهر
+    assert.strictEqual(api.subscriptionPeriodEnd("monthly","2026-01-31"),"2026-02-28");
+    assert.strictEqual(api.subscriptionPeriodEnd("yearly","2026-12-13"),"2027-12-13");
+    assert.strictEqual(api.addMonths("2024-02-29",12),"2025-02-28");
+    assert.strictEqual(api.billingPeriodLabel("monthly"),"شهري");
+    ["مبدّل فترة الاشتراك","خصم سنوي خاص","وفّر","setBillingPeriod","billingPeriod",
+     "السعر الشهري ر.س","خصم سنوي خاص افتراضي","تفعيل بالفترة المختارة","setOwnerBillingPeriod"]
+      .forEach(x=>assert(html.includes(x),x));
+    // التجربة 14 يوماً باقية وفترة المشترك والمالك محفوظة
+    assert(html.includes("TRIAL_DAYS = 14"));
+    assert(html.includes("billingPeriod:period"));
+  });
+
+  t("قائمة منبثقة بالأجهزة المدعومة جدول مودم وموديل مع بحث", () => {
+    const rows=api.supportedDevicesRows(api.DEFAULT_SUPPORTED_ROUTERS,"");
+    assert(rows.length>=5);
+    const h=rows.find(r=>r.model==="H155-381"&&r.brandAr==="هواوي");
+    assert(h&&h.level==="full"&&h.levelLabel==="مدعوم كلياً"&&h.modemName.includes("هواوي"));
+    assert(h.works.includes("إدارة كاملة"));
+    assert.strictEqual(api.supportedDevicesRows(api.DEFAULT_SUPPORTED_ROUTERS,"H155-381").length,2);
+    assert(api.supportedDevicesRows(api.DEFAULT_SUPPORTED_ROUTERS,"هواوي").length>=3);
+    assert.strictEqual(api.supportedDevicesRows(api.DEFAULT_SUPPORTED_ROUTERS,"لا يوجد هذا").length,0);
+    // قائمة مالك مخصصة تظهر في الجدول
+    const custom=api.supportedDevicesRows([{brand:"ZTE",brandAr:"زد تي إي",model:"MC801A",level:"full",note:"مختبر"}], "MC801A");
+    assert.strictEqual(custom.length,1);assert(custom[0].modemName.includes("زد تي إي"));
+    ["openSupportedDevices","الأجهزة المدعومة","اسم المودم / الشركة","الموديل","مستوى الدعم",
+     "ما الذي يعمل","sd_search","supportedDevicesTableHtml(this.value)","modal wide"]
+      .forEach(x=>assert(html.includes(x),x));
+  });
+
+  t("مؤشرات رسومية محلية بأرقام دقيقة وحالة فارغة صريحة", () => {
+    const bars=api.chartBars([{label:"أجهزة",value:10},{label:"<script>",value:5,suffix:"GB"}],"فارغ");
+    assert(bars.includes("width:100%")&&bars.includes("width:50%"));
+    assert(bars.includes("10")&&bars.includes("5 GB"));
+    assert(!bars.includes("<script>")&&bars.includes("&lt;script&gt;")); // XSS منقّاة
+    assert(api.chartBars([],"لا بيانات بعد").includes("لا بيانات بعد"));
+    assert(api.chartBars([{label:"صفر",value:0}],"حالة فارغة").includes("حالة فارغة"));
+    const rev=api.revenueByMonth([
+      {paymentLog:[{amount:199,at:"2026-12-01T00:00:00Z"},{amount:24,at:"2026-11-02T00:00:00Z"}]},
+      {ownerFree:true,paymentLog:[{amount:0,at:"2026-12-01T00:00:00Z"}]},
+      {paymentLog:[{amount:99,at:"2026-12-05T00:00:00Z"}]}
+    ],6,"2026-12-13");
+    assert.strictEqual(rev.length,6);
+    assert.strictEqual(rev[5].value,298);assert.strictEqual(rev[4].value,24);
+    ["tenantChartsHtml","ownerChartsHtml","مؤشر الاستهلاك — آخر 7 أيام","مؤشر الأجهزة",
+     "مؤشر الأعضاء والأبناء","مؤشر شبكة الضيوف","مؤشر المشتركين السارين حسب الخطة",
+     "مؤشر الإيرادات المسجلة","مؤشر الراوترات المطلوبة الأكثر تكراراً",
+     "لا استهلاك مسجل في آخر 7 أيام بعد","لا سداد مسجل في آخر 6 أشهر بعد"]
+      .forEach(x=>assert(html.includes(x),x));
+    // لا مكتبات رسوم خارجية
+    assert(!/chart\.js|echarts|highcharts|d3\.js/i.test(html));
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
