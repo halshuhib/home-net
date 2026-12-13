@@ -561,8 +561,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.13.1");
-    assert(html.includes("الإصدار 1.13.1")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.14.0");
+    assert(html.includes("الإصدار 1.14.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -822,7 +822,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.13.1","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.14.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
@@ -914,6 +914,14 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert(!html.includes("trialCtaHtml"));
     assert(!html.includes("ابدأ تجربتك المجانية"));
     assert(html.includes("طلب اشتراك — تجربة مجانية"));
+  });
+
+
+  t("كل رسالة منبثقة ولا صمت عند الخطأ", () => {
+    assert(!html.includes("alert("));
+    assert(!/[^A-Za-z]confirm\(/.test(html));
+    ["function notify(","function confirmAsync(","unhandledrejection","حدث خطأ"]
+      .forEach(x=>assert(html.includes(x),x));
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
