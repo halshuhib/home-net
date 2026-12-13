@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS,dominantColorsFromPixels,themeColorsFromPalette,contrastRatio,normalizeOccasionThemes,occasionThemeActive,resolveOccasionAppearance,OCCASION_PRESETS,detectInstallPlatform,INSTALL_GUIDES};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.10.1");
-    assert(html.includes("الإصدار 1.10.1")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.11.0");
+    assert(html.includes("الإصدار 1.11.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -803,6 +803,87 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert(api.autoFixAd({title:""}).unfixable.length>0);
     ["إصلاح تلقائي وإعادة الحفظ","runAutoFix","autoFixButton","تم الإصلاح والحفظ بنجاح",
      "تعذر الإصلاح التلقائي الكامل"].forEach(x=>assert(html.includes(x),x));
+  });
+
+  t("PWA: manifest صالح وأيقونات 192/512 وmaskable وزر تثبيت وSW", () => {
+    const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.webmanifest"),"utf8"));
+    assert.strictEqual(manifest.name,"شبكتي المنزلية");
+    assert.strictEqual(manifest.display,"standalone");
+    assert.strictEqual(manifest.start_url,"./index.html");
+    assert.strictEqual(manifest.scope,"./");
+    assert(manifest.theme_color&&manifest.background_color&&manifest.lang==="ar"&&manifest.dir==="rtl");
+    const sizes=manifest.icons.map(i=>i.sizes+"/"+i.purpose);
+    ["192x192/any","512x512/any","512x512/maskable"].forEach(s=>assert(sizes.includes(s),s));
+    // أيقونات PNG مضمنة فعلاً بالأبعاد المعلنة (توقيع PNG + IHDR)
+    manifest.icons.filter(i=>i.type==="image/png").forEach(i=>{
+      const buf=Buffer.from(i.src.split(",")[1],"base64");
+      assert.strictEqual(buf.slice(1,4).toString(),"PNG");
+      const [w,h]=i.sizes.split("x").map(Number);
+      assert.strictEqual(buf.readUInt32BE(16),w);assert.strictEqual(buf.readUInt32BE(20),h);
+    });
+    assert(fs.existsSync(path.join(root,"icon.svg")));
+    const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
+    ["home-net-v1.11.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+     "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
+    ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
+     "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
+     "openInstallGuide","إضافة إلى Dock","إضافة إلى الشاشة الرئيسية"].forEach(x=>assert(html.includes(x),x));
+    assert.strictEqual(api.detectInstallPlatform("Mozilla/5.0 (Windows NT 10.0) Chrome/130"),"windows");
+    assert.strictEqual(api.detectInstallPlatform("Mozilla/5.0 (Macintosh; Intel Mac OS X) AppleWebKit Safari/605"),"mac-safari");
+    assert.strictEqual(api.detectInstallPlatform("Mozilla/5.0 (Macintosh) Chrome/130 Safari/537"),"mac-chromium");
+    assert.strictEqual(api.detectInstallPlatform("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604"),"ios");
+    assert.strictEqual(api.detectInstallPlatform("Mozilla/5.0 (Linux; Android 15) Chrome/130"),"android");
+    Object.values(api.INSTALL_GUIDES).forEach(g=>assert(g.title&&g.steps.length>=2));
+  });
+  t("ثيم من صورة: ألوان سائدة وثيم متناسق بتباين مقروء", () => {
+    const px=[];
+    for(let i=0;i<600;i++)px.push([11,93,78,255]);       // أخضر رمضاني سائد
+    for(let i=0;i<300;i++)px.push([201,162,39,255]);     // ذهبي
+    for(let i=0;i<100;i++)px.push([247,243,232,255]);    // كريمي
+    for(let i=0;i<50;i++)px.push([0,0,0,0]);             // شفاف يُتجاهل
+    const pal=api.dominantColorsFromPixels(px,5);
+    assert(pal.length>=3,pal.join(","));
+    const colors=api.themeColorsFromPalette(pal);
+    ["primary","secondary","bg","card","text","button","buttonText"].forEach(k=>
+      assert(/^#[0-9a-f]{6}$/.test(colors[k]),k+"="+colors[k]));
+    assert(api.contrastRatio(colors.text,colors.bg)>=7,"text/bg "+api.contrastRatio(colors.text,colors.bg));
+    assert(api.contrastRatio(colors.text,colors.card)>=7);
+    assert(api.contrastRatio(colors.buttonText,colors.button)>=4.5);
+    // صورة داكنة تنتج ثيماً داكناً مقروءاً أيضاً
+    const dark=api.themeColorsFromPalette(["#101820","#1d3557","#c9a227"]);
+    assert(api.contrastRatio(dark.text,dark.bg)>=7);
+    assert(api.contrastRatio(dark.buttonText,dark.button)>=4.5);
+    ["اصنع ثيماً من صورة","themeFromImageFile","themeFromImageUrl","dominantColorsFromPixels",
+     "احفظ الثيم باسم المناسبة","ثيمات مناسباتي المحفوظة","شفافية زخرفة الأقسام",
+     "تعتيم خلفية البطلة","crossOrigin"].forEach(x=>assert(html.includes(x),x));
+  });
+  t("ثيمات مناسبات: جاهزة وجدولة وعودة للسابق وأرشفة", () => {
+    assert.deepStrictEqual(api.OCCASION_PRESETS.map(o=>o.id),["ramadan","eid","national"]);
+    api.OCCASION_PRESETS.forEach(o=>{
+      assert(api.contrastRatio(o.colors.text,o.colors.bg)>=4.5,o.id);
+      assert(api.contrastRatio(o.colors.buttonText,o.colors.button)>=4.5,o.id);
+    });
+    const base=JSON.parse(JSON.stringify(api.DEFAULT_APPEARANCE));
+    base.occasionThemes=[{id:"occ1",name:"رمضان",colors:api.OCCASION_PRESETS[0].colors,
+      fonts:{heading:"amiri",body:"tajawal"},slogan:"🌙 رمضان مبارك",image:"",
+      overlay:{opacity:20,dim:60,placement:"both"},
+      startsAt:"2027-02-18",endsAt:"2027-03-20",archived:false,createdAt:""}];
+    assert(api.occasionThemeActive(base.occasionThemes[0],"2027-03-01"));
+    assert(!api.occasionThemeActive(base.occasionThemes[0],"2027-03-21"));
+    const during=api.resolveOccasionAppearance(base,"2027-03-01");
+    assert.strictEqual(during.colors.primary,api.OCCASION_PRESETS[0].colors.primary);
+    assert.strictEqual(during.texts.slogan,"🌙 رمضان مبارك");
+    assert.strictEqual(during.overlay.placement,"both");
+    const after=api.resolveOccasionAppearance(base,"2027-03-21");
+    assert.strictEqual(after.colors.primary,api.DEFAULT_APPEARANCE.colors.primary); // عودة للسابق
+    base.occasionThemes[0].archived=true;
+    assert.strictEqual(api.resolveOccasionAppearance(base,"2027-03-01").colors.primary,
+      api.DEFAULT_APPEARANCE.colors.primary);
+    // تطبيع يرفض صورة غير آمنة وفترة فاسدة دون كسر
+    const norm=api.normalizeOccasionThemes([{name:"<b>عيد</b>",image:"javascript:alert(1)",
+      startsAt:"x",endsAt:"2027-01-01",overlay:{opacity:999,dim:-5,placement:"x"}}]);
+    assert.strictEqual(norm[0].image,"");assert.strictEqual(norm[0].startsAt,"");
+    assert.strictEqual(norm[0].overlay.opacity,60);assert.strictEqual(norm[0].overlay.placement,"hero");
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
