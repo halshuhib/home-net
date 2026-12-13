@@ -503,6 +503,71 @@ function revenueByMonth(subs,monthsBack,today){
   }
   return out;
 }
+
+/* ---------- بيانات تواصل المشتركين ومركز التواصل ---------- */
+function normalizePhone(v){
+  var d=String(v||"").replace(/[٠-٩]/g,function(c){return "٠١٢٣٤٥٦٧٨٩".indexOf(c);})
+    .replace(/[^\d+]/g,"");
+  if(d.indexOf("00")===0)d="+"+d.slice(2);
+  if(/^05\d{8}$/.test(d))d="+966"+d.slice(1);
+  else if(/^5\d{8}$/.test(d))d="+966"+d;
+  else if(/^9665\d{8}$/.test(d))d="+"+d;
+  return d;
+}
+function validPhone(v){return /^\+\d{8,15}$/.test(normalizePhone(v));}
+function subscriptionStatusLabel(sub,today){
+  if(!sub)return "لا اشتراك";
+  if(sub.status==="suspended")return "موقوف";
+  if(!subscriptionActive(sub,today))return sub.status==="trial"?"تجريبي منتهٍ":"منتهٍ";
+  return sub.status==="trial"?"تجريبي سارٍ":"مفعّل سارٍ";
+}
+// إصلاح عرض/بيانات اشتراك مالك مجاني امتد خطأً سنوات: السنوي سنة واحدة من البدء
+function correctedSubscriptionEnd(sub){
+  if(!sub||!sub.startsAt)return sub?sub.endsAt:"";
+  var expected=subscriptionPeriodEnd(sub.billingPeriod,sub.startsAt);
+  if(sub.ownerFree&&String(sub.endsAt||"")>addMonths(expected,1))return expected;
+  return sub.endsAt;
+}
+var CONTACT_TEMPLATES={
+  renewal:{label:"تذكير تجديد",promo:false,subject:"تذكير بتجديد اشتراكك في شبكتي المنزلية",
+    body:"مرحباً {name}،\nنذكّرك بقرب انتهاء اشتراكك في شبكتي المنزلية بتاريخ {endsAt}. جدّد اشتراكك لتبقى إدارة منزلك وأبنائك وضيوفك مستمرة دون انقطاع.\nشكراً لثقتك."},
+  offer:{label:"عرض ترويجي",promo:true,subject:"عرض خاص من شبكتي المنزلية",
+    body:"مرحباً {name}،\nلدينا عرض خاص لمشتركي شبكتي المنزلية على الاشتراك السنوي بخصم مميز. تواصل معنا لمعرفة التفاصيل وتفعيل العرض.\nأهلاً بك دائماً."},
+  service:{label:"خدمة جديدة",promo:true,subject:"خدمة جديدة في شبكتي المنزلية",
+    body:"مرحباً {name}،\nأضفنا خدمة جديدة في شبكتي المنزلية تساعدك على إدارة شبكة منزلك وأبنائك وضيوفك بسهولة أكبر. ادخل لوحتك لاكتشافها.\nشكراً لكونك معنا."}
+};
+function fillContactTemplate(tpl,tenant,sub,planName){
+  return String(tpl||"").replace(/\{name\}/g,(tenant&&tenant.name)||"مشتركنا الكريم")
+    .replace(/\{endsAt\}/g,(sub&&correctedSubscriptionEnd(sub))||"—")
+    .replace(/\{plan\}/g,planName||"");
+}
+function contactRows(tenants,subs,plans,filter,query,promoOnly,today){
+  var q=String(query||"").trim().toLowerCase(),qDigits=(normalizePhone(q).replace(/\D/g,"")||q.replace(/\D/g,"")).replace(/^0(?=5)/,"");
+  return (tenants||[]).filter(function(t){return t&&!t.archived;}).map(function(t){
+    var sub=(subs||[]).find(function(x){return x.tenantId===t.id&&!x.archived;})||null;
+    var plan=(plans||[]).find(function(x){return sub&&x.id===sub.planId;})||null;
+    return {tenant:t,sub:sub,plan:plan,active:subscriptionActive(sub,today),
+      statusLabel:subscriptionStatusLabel(sub,today),
+      phone:normalizePhone(t.contactPhone||""),email:String(t.contactEmail||""),
+      marketingConsent:t.marketingConsent===true};
+  }).filter(function(r){
+    if(filter==="active"&&!r.active)return false;
+    if(filter==="inactive"&&r.active)return false;
+    if(promoOnly&&!r.marketingConsent)return false;
+    if(!q)return true;
+    return (r.tenant.name+" "+r.email+" "+(r.tenant.city||"")).toLowerCase().indexOf(q)>=0
+      ||(qDigits&&r.phone.replace(/\D/g,"").indexOf(qDigits)>=0);
+  });
+}
+function mailtoLink(emails,subject,body){
+  var list=(emails||[]).filter(Boolean);
+  return "mailto:?bcc="+encodeURIComponent(list.join(","))+"&subject="+encodeURIComponent(subject||"")
+    +"&body="+encodeURIComponent(body||"");
+}
+function whatsappLink(phone,body){
+  var d=normalizePhone(phone).replace(/\D/g,"");
+  return d?"https://wa.me/"+d+"?text="+encodeURIComponent(body||""):"";
+}
 /*PURE-END*/
 
 const firebaseReady = !String(FIREBASE_CONFIG.apiKey).includes("REPLACE_ME") && typeof firebase!=="undefined";
@@ -512,7 +577,8 @@ if(firebaseReady){ firebase.initializeApp(FIREBASE_CONFIG); db=firebase.firestor
 const S={user:null,profile:null,role:null,tenantId:null,tenant:null,sub:null,
   plans:JSON.parse(JSON.stringify(DEFAULT_PLANS)),ads:[],settings:Object.assign({},DEFAULT_SETTINGS),
   homes:[],members:[],devices:[],guestNetworks:[],commands:[],usage:[],adsOwn:[],
-  allTenants:[],allSubs:[],allTenantAds:[],routerRequests:[],tab:"overview",myTab:"overview",billingPeriod:"yearly",ownerBillingPeriod:"yearly",msg:"",err:""};
+  allTenants:[],allSubs:[],allTenantAds:[],routerRequests:[],tab:"overview",myTab:"overview",billingPeriod:"yearly",ownerBillingPeriod:"yearly",msg:"",err:"",
+  contactFilter:"all",contactQuery:"",contactSelected:{},contactTemplate:"renewal",contactSubject:"",contactBody:""};
 const COLLS=["homes","members","devices","guestNetworks","commands","usage","adsOwn"];
 const $=id=>document.getElementById(id);
 const planById=id=>S.plans.find(p=>p.id===id)||null;
@@ -541,6 +607,8 @@ async function loadTenantData(tid){
   const t=await db.doc("tenants/"+tid).get(); S.tenant=t.exists?Object.assign({id:t.id},t.data()):null;
   const subs=await db.collection("subscriptions").where("tenantId","==",tid).get();
   S.sub=subs.empty?null:Object.assign({id:subs.docs[0].id},subs.docs[0].data());
+  if(S.sub&&S.sub.ownerFree){const fixed=correctedSubscriptionEnd(S.sub);
+    if(fixed&&fixed!==S.sub.endsAt){S.sub.endsAt=fixed;try{await saveDoc("subscriptions/"+S.sub.id,{endsAt:fixed});}catch(e){}}}
   for(const c of COLLS){
     const snap=await db.collection("tenants/"+tid+"/"+c).get();
     S[c]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
@@ -550,6 +618,8 @@ async function loadOwnerData(){
   const [tn,sb,pl,ad]=await Promise.all([db.collection("tenants").get(),db.collection("subscriptions").get(),db.collection("plans").get(),db.collection("ads").get()]);
   S.allTenants=tn.docs.map(d=>Object.assign({id:d.id},d.data()));
   S.allSubs=sb.docs.map(d=>Object.assign({id:d.id},d.data()));
+  for(const sub of S.allSubs){if(sub.ownerFree){const fixed=correctedSubscriptionEnd(sub);
+    if(fixed&&fixed!==sub.endsAt){sub.endsAt=fixed;try{await saveDoc("subscriptions/"+sub.id,{endsAt:fixed});}catch(e){}}}}
   if(!pl.empty)S.plans=pl.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.sort||0)-(b.sort||0));
   S.ads=ad.docs.map(d=>Object.assign({id:d.id},d.data()));
   try{const cg=await db.collectionGroup("adsOwn").get();S.allTenantAds=cg.docs.map(d=>Object.assign({id:d.id,tenantId:d.ref.parent.parent.id},d.data()));}catch(e){S.allTenantAds=[];}
@@ -619,16 +689,18 @@ function doLogout(){if(confirm("تأكيد تسجيل الخروج؟"))auth.sign
 async function doSubscribe(planId,period){period=period==="monthly"?"monthly":"yearly";
   if(needFirebase())return;
   const name=$("su_name").value.trim(),email=$("su_email").value.trim(),pw=$("su_pw").value,homeName=$("su_home").value.trim()||"منزلي";
+  const phone=normalizePhone($("su_phone").value),city=$("su_city").value.trim(),marketingConsent=$("su_marketing").checked;
   if(isOwnerEmailAddress(email,OWNER_EMAIL)){closeModal();openLogin();
     alert("هذا بريد مالك النظام ومسجل أصلاً كمالك، فلا حاجة لاشتراك جديد. سجّل دخولك، ثم من لوحة المالك اضغط «اشتراكي المجاني» لإنشاء اشتراكك بأعلى خطة دون سداد وإدارة منزلك كمشترك.");
     const li=$("li_email");if(li)li.value=email;return;}
   if(!name||!email||pw.length<6){alert("أكمل الاسم والبريد وكلمة مرور من 6 أحرف فأكثر.");return;}
+  if(!validPhone(phone)){alert("أدخل رقم جوال صحيحاً بصيغة سعودية مثل 05xxxxxxxx أو دولية مثل +9665xxxxxxxx، لنتمكن من التواصل معك بشأن اشتراكك.");return;}
   try{
     const cred=await auth.createUserWithEmailAndPassword(email,pw);
     const uidv=cred.user.uid,tid=uidv; // معرف المشترك = معرف حسابه: عزل صارم وبساطة
     const ends=addDays(todayStr(),TRIAL_DAYS);
-    await db.doc("tenants/"+tid).set({name,contactEmail:email,planId,billingPeriod:period,archived:false,simQuotaGB:0,quotaAlertPct:80,createdAt:new Date().toISOString()});
-    await db.doc("users/"+uidv).set({email,name,role:"tenantAdmin",tenantId:tid});
+    await db.doc("tenants/"+tid).set({name,contactEmail:email,contactPhone:phone,city,marketingConsent,lastContactAt:null,planId,billingPeriod:period,archived:false,simQuotaGB:0,quotaAlertPct:80,createdAt:new Date().toISOString()});
+    await db.doc("users/"+uidv).set({email,name,phone,city,marketingConsent,role:"tenantAdmin",tenantId:tid});
     const _pr=planPricing(planById(planId)||{},S.settings);
     await db.doc("subscriptions/"+tid).set({tenantId:tid,planId,billingPeriod:period,
       price:subscriptionPriceForPeriod(planById(planId)||{},period,S.settings),
@@ -675,6 +747,10 @@ function openSubscribe(planId,period){
   <label>الاسم الكامل</label><input id="su_name">
   <label>البريد الإلكتروني</label><input id="su_email" type="email" autocomplete="email">
   ${pwField("su_pw","كلمة المرور (6 أحرف فأكثر)","",{autocomplete:"new-password",name:"hn-new-account-secret"})}
+  <label>رقم الجوال (إلزامي للتواصل بشأن اشتراكك)</label><input id="su_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx">
+  <label>المدينة (اختياري)</label><input id="su_city" autocomplete="address-level2" placeholder="الأحساء">
+  <label style="display:flex;gap:8px;align-items:flex-start"><input id="su_marketing" type="checkbox" style="width:auto;margin-top:4px">
+  أوافق على تلقي رسائل الإعلانات والترويج للخدمات بالبريد أو واتساب، ويمكنني إلغاء الموافقة من لوحتي في أي وقت.</label>
   <label>اسم المنزل الأول</label><input id="su_home" placeholder="منزلي">
   <label>الخطة (${billingPeriodLabel(period)})</label><select id="su_plan" onchange="openSubscribe(this.value,'${period}')">${opts}</select>
   <p class="small">${period==="monthly"
@@ -972,6 +1048,29 @@ function tenantChartsHtml(){
      "لا شبكة ضيوف منشأة بعد؛ أنشئها من تبويب شبكة الضيوف.")}</div>
   </div>`;
 }
+
+function myContactCardHtml(){
+  const t=S.tenant||{};
+  return `<div class="card"><h3>📇 بيانات تواصلي</h3>
+  <p class="small muted">تظهر لإدارة المنصة للتواصل بشأن اشتراكك وخدماتك. حدّث جوالك ومدينتك وموافقتك التسويقية في أي وقت.</p>
+  <div class="row"><span>الاسم<input id="mc_name" value="${esc(t.name||"")}"></span>
+  <span>رقم الجوال<input id="mc_phone" type="tel" inputmode="tel" value="${esc(t.contactPhone||"")}" placeholder="05xxxxxxxx"></span>
+  <span>المدينة<input id="mc_city" value="${esc(t.city||"")}"></span>
+  <span>البريد<input value="${esc(t.contactEmail||"")}" disabled></span></div>
+  <label style="display:flex;gap:8px;align-items:flex-start"><input id="mc_marketing" type="checkbox" style="width:auto;margin-top:4px" ${t.marketingConsent?"checked":""}>
+  أوافق على رسائل الإعلانات والترويج للخدمات بالبريد أو واتساب (إلغاء التأشير يوقفها)</label>
+  <button class="btn primary" onclick="saveMyContact()">حفظ بيانات التواصل</button></div>`;
+}
+async function saveMyContact(){
+  const name=$("mc_name").value.trim(),phone=normalizePhone($("mc_phone").value),
+    city=$("mc_city").value.trim(),marketingConsent=$("mc_marketing").checked;
+  if(!name)return alert("أدخل الاسم.");
+  if(!validPhone(phone))return alert("أدخل رقم جوال صحيحاً بصيغة سعودية أو دولية.");
+  const patch={name,contactPhone:phone,city,marketingConsent,updatedAt:new Date().toISOString()};
+  Object.assign(S.tenant,patch);await saveDoc("tenants/"+S.tenantId,patch);
+  if(S.user)await saveDoc("users/"+S.user.uid,{name,phone,city,marketingConsent});
+  alert("حُفظت بيانات تواصلك.");render();
+}
 function tenantOverview(){
   const plan=myPlan(),month=todayStr().slice(0,7);
   const usedMonth=usageSum(u=>String(u.date||"").startsWith(month));
@@ -983,10 +1082,10 @@ function tenantOverview(){
   const byMember={};S.usage.filter(u=>!u.archived&&u.date>=weekAgo).forEach(u=>{byMember[u.memberId]=(byMember[u.memberId]||0)+(Number(u.gb)||0);});
   const topId=Object.keys(byMember).sort((a,b)=>byMember[b]-byMember[a])[0];
   const topMember=S.members.find(m=>m.id===topId);
-  return tenantTipsHtml()+tenantChartsHtml()+`<div class="grid">
+  return myContactCardHtml()+tenantTipsHtml()+tenantChartsHtml()+`<div class="grid">
     <div class="card"><div class="muted">الخطة</div><div class="kpi">${esc(plan?plan.name:"—")}</div>
-      <div class="small">الحالة: <span class="badge ${subscriptionActive(S.sub)?"ok":"bad"}">${esc(S.sub?S.sub.status:"لا اشتراك")}</span>
-      حتى ${fmtDate(S.sub&&S.sub.endsAt)}${S.sub&&S.sub.billingPeriod?` · الفترة: ${billingPeriodLabel(S.sub.billingPeriod)}`:""}${plan?(()=>{const pr=planPricing(plan,S.settings);return `<br>شهري ${pr.monthly} ر.س · سنوي ${pr.yearly} ر.س <span class="save-badge">خصم سنوي ${pr.discountPct}% — وفّر ${pr.saving} ر.س</span>`;})():""}</div></div>
+      <div class="small">الحالة: <span class="badge ${subscriptionActive(S.sub)?"ok":"bad"}">${esc(subscriptionStatusLabel(S.sub))}</span>
+      حتى ${fmtDate(S.sub&&correctedSubscriptionEnd(S.sub))}${S.sub&&S.sub.billingPeriod?` · الفترة: ${billingPeriodLabel(S.sub.billingPeriod)}`:""}${plan?(()=>{const pr=planPricing(plan,S.settings);return `<br>شهري ${pr.monthly} ر.س · سنوي ${pr.yearly} ر.س <span class="save-badge">خصم سنوي ${pr.discountPct}% — وفّر ${pr.saving} ر.س</span>`;})():""}</div></div>
     <div class="card"><div class="muted">المنازل / الأعضاء / الأجهزة</div><div class="kpi">${activeOnly(S.homes).length} / ${activeOnly(S.members).length} / ${activeOnly(S.devices).length}</div>
       <div class="small muted">حدود الخطة: ${plan?esc(plan.maxHomes)+" / "+esc(plan.maxMembers)+" / "+esc(plan.maxDevices):"—"}</div></div>
     <div class="card"><div class="muted">استهلاك الشهر</div><div class="kpi">${usedMonth.toFixed(2)} GB</div>
@@ -1250,7 +1349,7 @@ function ownerFreeCardHtml(){
     <p class="small muted">اشتراكك مجاني دون سداد في الحالتين؛ الفترة تحدد تاريخ الانتهاء والتجديد فقط.</p>`;
   if(S.tenant&&S.sub&&subscriptionActive(S.sub)){
     return `<div class="card"><h3>⭐ اشتراكي المجاني كمالك نظام</h3>
-      <p>اشتراكك مفعّل بأعلى خطة <strong>${esc(plan?plan.name:"")}</strong> دون سداد حتى ${fmtDate(S.sub.endsAt)}،
+      <p>اشتراكك مفعّل بأعلى خطة <strong>${esc(plan?plan.name:"")}</strong> دون سداد حتى ${fmtDate(correctedSubscriptionEnd(S.sub))}،
       وتدير منزلك وأعضاءك وأبناءك وضيوفك وأجهزتك كمشترك من حسابك نفسه.
       ${S.sub.billingPeriod?`الفترة الحالية: <strong>${billingPeriodLabel(S.sub.billingPeriod)}</strong>.`:""}</p>${periodToggle}
       <div class="row"><button class="btn primary" onclick="S.tab='myhome';S.myTab='overview';render()">إدارة شبكتي</button>
@@ -1271,7 +1370,8 @@ async function createOwnerFreeSubscription(){
   try{
     const existing=S.allTenants.find(t=>t.id===tid)||S.tenant;
     const tenantDoc={name:(existing&&existing.name)||"منزل حسين — اشتراك المالك",
-      contactEmail:S.user.email,planId:plan.id,billingPeriod:period,ownerFree:true,archived:false,archivedAt:null,
+      contactEmail:S.user.email,contactPhone:(existing&&existing.contactPhone)||"",city:(existing&&existing.city)||"",
+      marketingConsent:!!(existing&&existing.marketingConsent),lastContactAt:(existing&&existing.lastContactAt)||null,planId:plan.id,billingPeriod:period,ownerFree:true,archived:false,archivedAt:null,
       simQuotaGB:(existing&&existing.simQuotaGB)||0,quotaAlertPct:(existing&&existing.quotaAlertPct)||80,
       createdAt:(existing&&existing.createdAt)||now,updatedAt:now};
     await saveDoc("tenants/"+tid,tenantDoc);
@@ -1347,8 +1447,12 @@ function ownerOverview(){
 function ownerSubsHtml(){
   return S.allTenants.map(t=>{const sub=S.allSubs.find(s=>s.tenantId===t.id);
     return `<div class="card"><h3>${esc(t.name)} ${t.ownerFree?'<span class="badge ok">⭐ اشتراك مالك مجاني</span>':""} ${t.archived?'<span class="badge bad">مؤرشف</span>':""}</h3>
-    <p class="small muted">${esc(t.contactEmail||"")} · الخطة: ${esc((planById(sub&&sub.planId)||{}).name||t.planId||"—")}
-    · الحالة: <span class="badge ${subscriptionActive(sub)?"ok":"bad"}">${esc(sub?sub.status:"لا اشتراك")}</span> حتى ${fmtDate(sub&&sub.endsAt)}
+    <p class="small">👤 ${esc(t.name||"—")} · 📱 ${t.contactPhone?`<a href="tel:${esc(normalizePhone(t.contactPhone))}">${esc(normalizePhone(t.contactPhone))}</a>`:'<span class="badge warnb">لا رقم جوال — حدّث بيانات التواصل</span>'}
+    · ✉️ ${t.contactEmail?`<a href="mailto:${esc(t.contactEmail)}">${esc(t.contactEmail)}</a>`:"—"}${t.city?" · 📍 "+esc(t.city):""}
+    · ${t.marketingConsent?'<span class="badge ok">موافق على الترويج</span>':'<span class="badge">غير موافق على الترويج</span>'}
+    ${t.lastContactAt?" · آخر تواصل: "+fmtDate(t.lastContactAt):""}</p>
+    <p class="small muted">الخطة: ${esc((planById(sub&&sub.planId)||{}).name||t.planId||"—")}
+    · الحالة: <span class="badge ${subscriptionActive(sub)?"ok":"bad"}">${esc(subscriptionStatusLabel(sub))}</span> حتى ${fmtDate(sub&&correctedSubscriptionEnd(sub))}
     ${sub&&sub.billingPeriod?`· الفترة: ${billingPeriodLabel(sub.billingPeriod)}`:""}</p>
     ${sub&&sub.paymentLog&&sub.paymentLog.length?`<p class="small">آخر سداد مسجل: ${esc(sub.paymentLog[sub.paymentLog.length-1].amount)} ر.س في ${fmtDate(sub.paymentLog[sub.paymentLog.length-1].at)} ${esc(sub.paymentLog[sub.paymentLog.length-1].note||"")}</p>`:""}
     <div class="row">
@@ -1361,6 +1465,9 @@ function ownerSubsHtml(){
       :`<button class="btn sm green" onclick="ownerActivate('${esc(t.id)}')">تفعيل بالفترة المختارة</button>
       <button class="btn sm danger" onclick="ownerSuspend('${esc(t.id)}')">إيقاف الاشتراك</button>
       <button class="btn sm" onclick="ownerPayment('${esc(t.id)}')">تسجيل سداد خارجي</button>`}
+      <button class="btn sm" onclick="ownerEditContact('${esc(t.id)}')">تحديث بيانات التواصل</button>
+      ${t.contactPhone?`<a class="btn sm" target="_blank" rel="noopener noreferrer" href="${esc(whatsappLink(t.contactPhone,"مرحباً "+(t.name||"")+"، معك إدارة شبكتي المنزلية."))}" onclick="recordContact('${esc(t.id)}')">واتساب</a>`:""}
+      ${t.contactEmail?`<a class="btn sm" href="${esc(mailtoLink([t.contactEmail],"شبكتي المنزلية","مرحباً "+(t.name||"")+"،"))}" onclick="recordContact('${esc(t.id)}')">بريد</a>`:""}
       ${t.archived?`<button class="btn sm" onclick="ownerArchiveTenant('${esc(t.id)}',false)">استعادة المشترك</button>`
                   :`<button class="btn sm warn" onclick="ownerArchiveTenant('${esc(t.id)}',true)">أرشفة المشترك</button>`}
     </div></div>`;}).join("")||'<div class="card">لا مشتركون بعد.</div>';
@@ -1387,6 +1494,110 @@ async function ownerArchiveTenant(tid,archive){
   if(!confirm(archive?"أرشفة المشترك؟ لا حذف، ويمكن استعادته.":"استعادة المشترك؟"))return;
   const t=S.allTenants.find(x=>x.id===tid);Object.assign(t,archive?archiveEntity(t):restoreEntity(t));
   await saveDoc("tenants/"+tid,{archived:t.archived,archivedAt:t.archivedAt||null});render();
+}
+
+async function recordContact(tid){
+  const at=new Date().toISOString();const t=S.allTenants.find(x=>x.id===tid);
+  if(t)t.lastContactAt=at;try{await saveDoc("tenants/"+tid,{lastContactAt:at});}catch(e){}
+}
+function ownerEditContact(tid){
+  const t=S.allTenants.find(x=>x.id===tid);if(!t)return;
+  $("modal").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">
+  <h2>بيانات تواصل المشترك</h2>
+  <label>الاسم</label><input id="oc_name" value="${esc(t.name||"")}">
+  <label>رقم الجوال</label><input id="oc_phone" type="tel" inputmode="tel" value="${esc(t.contactPhone||"")}" placeholder="05xxxxxxxx">
+  <label>البريد</label><input id="oc_email" type="email" value="${esc(t.contactEmail||"")}">
+  <label>المدينة (اختياري)</label><input id="oc_city" value="${esc(t.city||"")}">
+  <label style="display:flex;gap:8px"><input id="oc_marketing" type="checkbox" style="width:auto" ${t.marketingConsent?"checked":""}> موافق على رسائل الإعلانات والترويج</label>
+  <div class="row" style="margin-top:14px"><button class="btn primary" onclick="ownerSaveContact('${esc(tid)}')">حفظ</button>
+  <button class="btn" onclick="closeModal()">إلغاء</button></div></div></div>`;
+}
+async function ownerSaveContact(tid){
+  const t=S.allTenants.find(x=>x.id===tid);const phone=normalizePhone($("oc_phone").value);
+  if($("oc_phone").value.trim()&&!validPhone(phone))return alert("رقم الجوال غير صحيح.");
+  const patch={name:$("oc_name").value.trim(),contactPhone:phone,contactEmail:$("oc_email").value.trim(),
+    city:$("oc_city").value.trim(),marketingConsent:$("oc_marketing").checked,updatedAt:new Date().toISOString()};
+  Object.assign(t,patch);await saveDoc("tenants/"+tid,patch);closeModal();render();alert("حُفظت بيانات تواصل المشترك.");
+}
+function contactTemplate(){return CONTACT_TEMPLATES[S.contactTemplate]||CONTACT_TEMPLATES.renewal;}
+function applyContactTemplate(key){
+  S.contactTemplate=key;const tpl=contactTemplate();
+  S.contactSubject=tpl.subject;S.contactBody=tpl.body;render();
+}
+function selectedContactRows(promoOnly){
+  const rows=contactRows(S.allTenants,S.allSubs,S.plans,"all","",promoOnly);
+  return rows.filter(r=>S.contactSelected[r.tenant.id]);
+}
+function ownerContactHtml(){
+  const tpl=contactTemplate(),promo=!!tpl.promo;
+  if(!S.contactSubject&&!S.contactBody){S.contactSubject=tpl.subject;S.contactBody=tpl.body;}
+  const allRows=contactRows(S.allTenants,S.allSubs,S.plans,S.contactFilter,S.contactQuery,false);
+  const rows=contactRows(S.allTenants,S.allSubs,S.plans,S.contactFilter,S.contactQuery,promo);
+  const excluded=promo?allRows.length-rows.length:0;
+  const sel=selectedContactRows(promo);
+  const subject=S.contactSubject||tpl.subject,body=S.contactBody||tpl.body;
+  const first=sel[0];
+  const preview=first?fillContactTemplate(body,first.tenant,first.sub,first.plan&&first.plan.name):body;
+  return `<div class="card"><h3>📣 مركز التواصل مع المشتركين</h3>
+  <p class="small muted">تواصل مع الفاعلين وغير الفاعلين أو الجميع، جماعياً بالبريد أو على انفراد بواتساب، لنشر الإعلانات والترويج للخدمات.
+  <strong>تنبيه المجانية:</strong> الإرسال الجماعي المباشر من داخل النظام يحتاج خدمة بريد/واتساب مدفوعة، فلا يُفعَّل حفاظاً على المجانية الكاملة؛
+  المتاح هنا فتح بريدك أو واتساب جاهزاً بالمستلمين والنص، أو نسخ القوائم دفعة واحدة.</p>
+  <div class="row">
+    <select onchange="S.contactFilter=this.value;render()" aria-label="تصفية المشتركين">
+      <option value="all" ${S.contactFilter==="all"?"selected":""}>الجميع</option>
+      <option value="active" ${S.contactFilter==="active"?"selected":""}>الفاعلون (سارٍ/تجريبي)</option>
+      <option value="inactive" ${S.contactFilter==="inactive"?"selected":""}>غير الفاعلين (منتهٍ/موقوف)</option></select>
+    <input placeholder="بحث بالاسم أو الجوال أو البريد أو المدينة" value="${esc(S.contactQuery)}"
+      oninput="S.contactQuery=this.value;clearTimeout(window._cq);window._cq=setTimeout(render,350)">
+    <select onchange="applyContactTemplate(this.value)" aria-label="قالب الرسالة">
+      ${Object.keys(CONTACT_TEMPLATES).map(k=>`<option value="${k}" ${S.contactTemplate===k?"selected":""}>${esc(CONTACT_TEMPLATES[k].label)}${CONTACT_TEMPLATES[k].promo?" (ترويجي)":""}</option>`).join("")}</select>
+  </div>
+  ${promo?`<p class="small">هذه رسالة ترويجية: تُستبعد تلقائياً حسابات غير الموافقين على الترويج${excluded?" ("+excluded+" مستبعد في التصفية الحالية)":""}.</p>`:""}
+  <label>موضوع البريد</label><input value="${esc(subject)}" oninput="S.contactSubject=this.value">
+  <label>نص الرسالة (قابل للتحرير؛ {name} الاسم، {plan} الخطة، {endsAt} تاريخ الانتهاء)</label>
+  <textarea rows="6" oninput="S.contactBody=this.value">${esc(body)}</textarea>
+  <p class="small muted">معاينة لأول مختار: ${esc(preview).replace(/\n/g,"<br>")}</p>
+  <div class="row">
+    <button class="btn sm" onclick="selectAllContacts(true)">اختيار الكل الظاهر</button>
+    <button class="btn sm" onclick="selectAllContacts(false)">إلغاء الاختيار</button>
+    <span class="badge ok">المختارون: ${sel.length}</span>
+    <a class="btn sm primary" href="${esc(mailtoLink(sel.map(r=>r.email),subject,preview))}"
+      onclick="recordContactsSelected()">✉️ فتح البريد بالمختارين</a>
+    <button class="btn sm" onclick="copyContactList('phone')">نسخ أرقام الجوال</button>
+    <button class="btn sm" onclick="copyContactList('email')">نسخ البريدات</button>
+  </div></div>`+
+  (rows.map(r=>`<div class="card"><label style="display:flex;gap:8px;align-items:flex-start">
+    <input type="checkbox" style="width:auto;margin-top:4px" ${S.contactSelected[r.tenant.id]?"checked":""}
+      onchange="S.contactSelected['${esc(r.tenant.id)}']=this.checked;render()">
+    <span><strong>${esc(r.tenant.name||"—")}</strong> ${r.tenant.ownerFree?'<span class="badge ok">⭐ مالك</span>':""}
+    <span class="badge ${r.active?"ok":"bad"}">${esc(r.statusLabel)}</span>
+    ${r.marketingConsent?'<span class="badge ok">موافق ترويج</span>':'<span class="badge">غير موافق ترويج</span>'}<br>
+    <span class="small">📱 ${esc(r.phone||"لا رقم جوال")} · ✉️ ${esc(r.email||"لا بريد")}${r.tenant.city?" · 📍 "+esc(r.tenant.city):""}
+    · الخطة: ${esc(r.plan?r.plan.name:"—")} · الفترة: ${r.sub?billingPeriodLabel(r.sub.billingPeriod):"—"}
+    · الانتهاء: ${fmtDate(r.sub&&correctedSubscriptionEnd(r.sub))}
+    ${r.tenant.lastContactAt?" · آخر تواصل: "+fmtDate(r.tenant.lastContactAt):""}</span></span></label>
+    <div class="row">
+      ${r.phone?`<a class="btn sm green" target="_blank" rel="noopener noreferrer"
+        href="${esc(whatsappLink(r.phone,fillContactTemplate(body,r.tenant,r.sub,r.plan&&r.plan.name)))}"
+        onclick="recordContact('${esc(r.tenant.id)}')">واتساب على انفراد</a>`:'<span class="small muted">لا جوال لواتساب</span>'}
+      ${r.email?`<a class="btn sm" href="${esc(mailtoLink([r.email],subject,fillContactTemplate(body,r.tenant,r.sub,r.plan&&r.plan.name)))}"
+        onclick="recordContact('${esc(r.tenant.id)}')">بريد على انفراد</a>`:""}
+      <button class="btn sm" onclick="ownerEditContact('${esc(r.tenant.id)}')">تحديث بيانات التواصل</button>
+    </div></div>`).join("")||'<div class="card">لا مشتركون مطابقون للتصفية والبحث الحاليين.</div>');
+}
+function selectAllContacts(on){
+  const rows=contactRows(S.allTenants,S.allSubs,S.plans,S.contactFilter,S.contactQuery,!!contactTemplate().promo);
+  rows.forEach(r=>S.contactSelected[r.tenant.id]=!!on);render();
+}
+function recordContactsSelected(){selectedContactRows(!!contactTemplate().promo).forEach(r=>recordContact(r.tenant.id));}
+async function copyContactList(kind){
+  const sel=selectedContactRows(!!contactTemplate().promo);
+  const list=sel.map(r=>kind==="phone"?r.phone:r.email).filter(Boolean);
+  if(!list.length)return alert("اختر مشتركين لديهم "+(kind==="phone"?"أرقام جوال":"بريدات")+" أولاً.");
+  const text=list.join(kind==="phone"?"\n":", ");
+  try{await navigator.clipboard.writeText(text);alert("نُسخت "+list.length+" "+(kind==="phone"?"رقم جوال":"بريد")+" دفعة واحدة.");}
+  catch(e){prompt("انسخ القائمة:",text);}
+  sel.forEach(r=>recordContact(r.tenant.id));
 }
 function ownerPlansHtml(){
   return S.plans.map(p=>`<div class="card"><h3>${esc(p.name)} ${p.archived?'<span class="badge bad">مؤرشفة</span>':""}</h3>
@@ -1614,8 +1825,8 @@ function render(){
   if(S.err)h+=`<div class="notice err">${esc(S.err)}</div>`;
   if(!S.user){h+=marketingHtml();}
   else if(S.role==="owner"){
-    h+=`<h2>لوحة مالك المنصة</h2>`+tabsHtml([["overview","نظرة عامة"],["myhome","⭐ اشتراكي المجاني"],["subs","المشتركون والاشتراكات"],["plans","الخطط والإعدادات"],["ads","البنر والإعلانات"],["routers","راوترات مطلوبة"],["backup","النسخ الاحتياطية"]]);
-    h+=S.tab==="myhome"?ownerMyHomeHtml():S.tab==="subs"?ownerSubsHtml():S.tab==="plans"?ownerPlansHtml():S.tab==="ads"?ownerAdsHtml():S.tab==="routers"?ownerRoutersHtml():S.tab==="backup"?backupHtml():ownerOverview();
+    h+=`<h2>لوحة مالك المنصة</h2>`+tabsHtml([["overview","نظرة عامة"],["myhome","⭐ اشتراكي المجاني"],["subs","المشتركون والاشتراكات"],["contact","📣 مركز التواصل"],["plans","الخطط والإعدادات"],["ads","البنر والإعلانات"],["routers","راوترات مطلوبة"],["backup","النسخ الاحتياطية"]]);
+    h+=S.tab==="myhome"?ownerMyHomeHtml():S.tab==="subs"?ownerSubsHtml():S.tab==="contact"?ownerContactHtml():S.tab==="plans"?ownerPlansHtml():S.tab==="ads"?ownerAdsHtml():S.tab==="routers"?ownerRoutersHtml():S.tab==="backup"?backupHtml():ownerOverview();
   }else if(S.role==="tenantAdmin"){
     h+=bannerHtml();
     if(!subscriptionActive(S.sub))h+=`<div class="notice">اشتراكك ${S.sub?"منتهٍ/موقوف":"غير موجود"}: التعديل متوقف، وبياناتك باقية للقراءة وتنزيل النسخة. تواصل مع إدارة المنصة للتجديد بعد السداد الخارجي.</div>`;

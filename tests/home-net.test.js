@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -333,6 +333,56 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
       .forEach(x=>assert(html.includes(x),x));
     // لا مكتبات رسوم خارجية
     assert(!/chart\.js|echarts|highcharts|d3\.js/i.test(html));
+  });
+
+  t("بيانات تواصل المشترك: جوال سعودي ودولي وموافقة تسويقية", () => {
+    assert.strictEqual(api.normalizePhone("0501234567"),"+966501234567");
+    assert.strictEqual(api.normalizePhone("00966501234567"),"+966501234567");
+    assert.strictEqual(api.normalizePhone("+44 7700 900123"),"+447700900123");
+    assert(api.validPhone("0501234567"));assert(!api.validPhone("123"));assert(!api.validPhone(""));
+    ["su_phone","su_city","su_marketing","رقم الجوال (إلزامي","أوافق على تلقي رسائل الإعلانات",
+     "myContactCardHtml","saveMyContact","إلغاء التأشير يوقفها","ownerEditContact","ownerSaveContact"]
+      .forEach(x=>assert(html.includes(x),x));
+  });
+  t("مركز التواصل: تصفية وبحث واستبعاد غير الموافقين من الترويج", () => {
+    const tenants=[
+      {id:"a",name:"أحمد",contactEmail:"a@x.sa",contactPhone:"0501111111",city:"الأحساء",marketingConsent:true},
+      {id:"b",name:"سارة",contactEmail:"b@x.sa",contactPhone:"0502222222",city:"الدمام",marketingConsent:false},
+      {id:"c",name:"خالد",contactEmail:"c@x.sa",contactPhone:"0503333333",marketingConsent:true}];
+    const subs=[{tenantId:"a",planId:"family",status:"active",endsAt:"2027-01-01",billingPeriod:"yearly"},
+      {tenantId:"b",planId:"basic",status:"active",endsAt:"2026-01-01",billingPeriod:"monthly"},
+      {tenantId:"c",planId:"basic",status:"suspended",endsAt:"2027-01-01"}];
+    assert.strictEqual(api.contactRows(tenants,subs,api.DEFAULT_PLANS,"active","",false,"2026-12-13").length,1);
+    assert.strictEqual(api.contactRows(tenants,subs,api.DEFAULT_PLANS,"inactive","",false,"2026-12-13").length,2);
+    assert.strictEqual(api.contactRows(tenants,subs,api.DEFAULT_PLANS,"all","",true,"2026-12-13").length,2);
+    assert.strictEqual(api.contactRows(tenants,subs,api.DEFAULT_PLANS,"all","050222",false,"2026-12-13")[0].tenant.id,"b");
+    assert.strictEqual(api.contactRows(tenants,subs,api.DEFAULT_PLANS,"all","الأحساء",false,"2026-12-13").length,1);
+    ["ownerContactHtml","مركز التواصل","الفاعلون","غير الفاعلين","قالب الرسالة","واتساب على انفراد",
+     "فتح البريد بالمختارين","نسخ أرقام الجوال","نسخ البريدات","آخر تواصل",
+     "الإرسال الجماعي المباشر من داخل النظام يحتاج خدمة بريد/واتساب مدفوعة"]
+      .forEach(x=>assert(html.includes(x),x));
+  });
+  t("قوالب تواصل وروابط بريد وواتساب مجانية", () => {
+    assert(api.CONTACT_TEMPLATES.renewal && !api.CONTACT_TEMPLATES.renewal.promo);
+    assert(api.CONTACT_TEMPLATES.offer.promo && api.CONTACT_TEMPLATES.service.promo);
+    const body=api.fillContactTemplate("مرحباً {name} خطتك {plan} حتى {endsAt}",
+      {name:"أحمد"},{endsAt:"2027-12-13",startsAt:"2026-12-13",billingPeriod:"yearly"},"العائلية");
+    assert(body.includes("أحمد")&&body.includes("العائلية")&&body.includes("2027-12-13"));
+    assert(api.mailtoLink(["a@x.sa","b@x.sa"],"عرض","نص").startsWith("mailto:?bcc=a%40x.sa%2Cb%40x.sa"));
+    assert.strictEqual(api.whatsappLink("0501234567","مرحباً"),
+      "https://wa.me/966501234567?text="+encodeURIComponent("مرحباً"));
+  });
+  t("حالة عربية وإصلاح انتهاء اشتراك المالك المجاني لسنة واحدة", () => {
+    assert.strictEqual(api.subscriptionStatusLabel({status:"active",endsAt:"2027-01-01"},"2026-12-13"),"مفعّل سارٍ");
+    assert.strictEqual(api.subscriptionStatusLabel({status:"trial",endsAt:"2026-12-20"},"2026-12-13"),"تجريبي سارٍ");
+    assert.strictEqual(api.subscriptionStatusLabel({status:"active",endsAt:"2026-01-01"},"2026-12-13"),"منتهٍ");
+    assert.strictEqual(api.subscriptionStatusLabel({status:"suspended",endsAt:"2027-01-01"},"2026-12-13"),"موقوف");
+    assert.strictEqual(api.correctedSubscriptionEnd({ownerFree:true,billingPeriod:"yearly",
+      startsAt:"2026-12-13",endsAt:"2036-12-10"}),"2027-12-13");
+    assert.strictEqual(api.correctedSubscriptionEnd({ownerFree:true,billingPeriod:"monthly",
+      startsAt:"2026-12-13",endsAt:"2027-01-13"}),"2027-01-13");
+    assert(!html.includes('${esc(sub?sub.status'));
+    assert(!html.includes('${esc(S.sub?S.sub.status'));
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
