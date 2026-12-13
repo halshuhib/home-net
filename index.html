@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.15.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.16.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -119,13 +119,36 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:var(-
 .hero-occasion{background-size:cover;background-position:center}
 .install-steps{text-align:right}.install-steps h4{margin:14px 0 4px}.swatch{display:inline-block;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);vertical-align:middle;margin-inline-end:6px}
 footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
+/* هوية SmartNet: كحلي/أزرق/تركوازي، شريط علوي وشريط جانبي أيمن للوحات */
+header.top{background:linear-gradient(120deg,#0b1f3a,#0b2a52 55%,#0e4d7a);color:#fff;border-bottom:3px solid #12b5a5}
+header.top .logo{color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header.top .logo span{color:#2fd4c4}
+.logo-mark{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#1477d4,#12b5a5);font-size:1.2rem}
+.logo-slogan{font-size:.78rem;color:#bcd6f2;font-weight:600}
+header.top .muted{color:#bcd6f2}
+header.top .ver-badge{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+header.top select{background:#102c52;color:#fff;border-color:rgba(255,255,255,.3)}
+@media(min-width:980px){
+  body:has(.tabs) .wrap{max-width:none;margin-inline-start:236px;padding-inline:28px}
+  body:has(.tabs) .tabs{position:fixed;top:64px;inset-inline-start:0;bottom:0;width:220px;z-index:25;
+    flex-direction:column;flex-wrap:nowrap;overflow-y:auto;margin:0;padding:18px 14px;
+    background:linear-gradient(180deg,#0b1f3a,#0b2a52);border-inline-end:3px solid #12b5a5}
+  body:has(.tabs) .tabs button{text-align:right;background:transparent;color:#d7e6f7;border-color:transparent;border-radius:12px;padding:11px 14px}
+  body:has(.tabs) .tabs button:hover{background:rgba(255,255,255,.10)}
+  body:has(.tabs) .tabs button.on{background:linear-gradient(120deg,#1477d4,#12b5a5);color:#fff}
+  body:has(.tabs) header.top .top-in{max-width:none}
+}
+.kpi{color:#0b2a52}html[data-theme="dark"] .kpi{color:#7cc4ff}
+.card{border-top:3px solid transparent}
+.grid .card:hover{border-top-color:#12b5a5}
 @media(max-width:640px){.row>*{flex:1 1 100%}.row .btn{flex:1 1 auto}th,td{font-size:.92rem;padding:6px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.15.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <div class="logo" id="siteLogo"><span class="logo-mark">📶</span> SmartNet <span>شبكتي المنزلية</span>
+  <small class="logo-slogan">شبكتك تحت سيطرتك</small></div>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.16.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -138,7 +161,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <div id="updateNotice" role="alert"><span id="updateNoticeText"></span><button id="btnApplyUpdate" type="button" class="btn sm primary">حدّث الآن 🔄</button><button id="btnDismissUpdate" type="button" class="btn sm" aria-label="إخفاء تنبيه النسخة الجديدة">✕ إخفاء</button></div>
 <main class="wrap" id="app"><p class="muted" style="text-align:center;padding:40px">جارٍ التحميل…</p></main>
 <div id="modal"></div>
-<footer id="siteFooter">«شبكتي المنزلية» — منصة اشتراكات مجانية التشغيل (GitHub Pages + Firebase Spark).<br>
+<footer id="siteFooter">SmartNet «شبكتي المنزلية» — شبكتك تحت سيطرتك.<br>
 لا نجمع محتوى تصفحك إطلاقاً: لا مواقع ولا صفحات ولا رسائل؛ فقط إعدادات الشبكة وأسماء الأجهزة وحجوم استهلاك إجمالية إن أبلغتها البوابة.</footer>
 
 <script>
@@ -161,7 +184,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.15.0";
+var APP_VERSION="1.16.0";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -618,12 +641,12 @@ var APPEARANCE_IMAGE_SECTIONS=[
   {key:"footer",label:"التذييل",w:1200,h:300,maxKB:80,hint:"1200×300"}
 ];
 var DEFAULT_APPEARANCE={
-  colors:{primary:"#0a6ebd",secondary:"#0aa06e",bg:"#eef4fb",card:"#ffffff",text:"#14263f",button:"#0a6ebd",buttonText:"#ffffff"},
+  colors:{primary:"#0b2a52",secondary:"#12b5a5",bg:"#f2f5f9",card:"#ffffff",text:"#10233c",button:"#1477d4",buttonText:"#ffffff"},
   fonts:{heading:"cairo",body:"ibmplex",baseSize:16,headingWeight:800,lineHeight:1.7},
   shape:{cardRadius:18,buttonRadius:999,shadow:"soft",borderWidth:1,density:"normal",contentWidth:1120,headerStyle:"glass",bannerStyle:"gradient"},
   images:{logo:"",hero:"",members:"",guests:"",devices:"",usage:"",remote:"",hotspot:"",privacy:"",plans:"",freeTools:"",footer:""},
-  texts:{mainTitle:"شبكة منزلك… تحت إدارتك من أي مكان",
-    slogan:"أبناء وضيوف وأجهزة واستهلاك — من جوالك أينما كنت",
+  texts:{mainTitle:"SmartNet — شبكتك تحت سيطرتك",
+    slogan:"شبكتك تحت سيطرتك",
     heroText:"منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، بحدود وقت ونوم للأبناء وإيقاف فوري — وتجربة مجانية 14 يوماً دون بطاقة.",
     primaryButton:"ابدأ التجربة المجانية",
     footerText:"«شبكتي المنزلية» — منصة اشتراكات مجانية التشغيل (GitHub Pages + Firebase Spark)."},
@@ -631,6 +654,7 @@ var DEFAULT_APPEARANCE={
   occasionThemes:[]
 };
 var APPEARANCE_PRESETS=[
+  {id:"smartnet",label:"📶 SmartNet (الهوية الرسمية)",colors:{primary:"#0b2a52",secondary:"#12b5a5",bg:"#f2f5f9",card:"#ffffff",text:"#10233c",button:"#1477d4",buttonText:"#ffffff"},fonts:{heading:"cairo",body:"ibmplex"}},
   {id:"ocean",label:"🌊 محيطي (الافتراضي)",colors:{primary:"#0a6ebd",secondary:"#0aa06e",bg:"#eef4fb",card:"#ffffff",text:"#14263f",button:"#0a6ebd",buttonText:"#ffffff"}},
   {id:"teal",label:"🩵 فيروزي هادئ",colors:{primary:"#0a8a7a",secondary:"#0b6bcb",bg:"#eaf7f3",card:"#ffffff",text:"#0d2f2b",button:"#0a8a7a",buttonText:"#ffffff"}},
   {id:"sand",label:"🏜️ رملي دافئ",colors:{primary:"#b7791f",secondary:"#0a8a7a",bg:"#faf5ec",card:"#fffdf8",text:"#3a2d18",button:"#b7791f",buttonText:"#ffffff"},fonts:{heading:"amiri",body:"tajawal"}},
