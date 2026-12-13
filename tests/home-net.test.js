@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.15.0");
-    assert(html.includes("الإصدار 1.15.0")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.16.0");
+    assert(html.includes("الإصدار 1.16.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -823,7 +823,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.15.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.16.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
@@ -945,6 +945,15 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
       .forEach(x=>assert(html.includes(x),x));
     const bat=fs.readFileSync(path.join(root,"assistant","home-net-assistant.bat"),"utf8");
     assert(!bat.includes('memberId = ""'),"المساعد لا يمسح تصنيف الأجهزة عند إعادة الفحص");
+  });
+
+
+  t("هوية SmartNet: كحلي وتركوازي وشريط جانبي أيمن وشعار", () => {
+    ["SmartNet","شبكتك تحت سيطرتك","logo-mark","#0b1f3a","#12b5a5",
+     "body:has(.tabs) .tabs","smartnet"].forEach(x=>assert(html.includes(x),x));
+    assert.strictEqual(api.DEFAULT_APPEARANCE.colors.primary,"#0b2a52");
+    assert.strictEqual(api.DEFAULT_APPEARANCE.texts.slogan,"شبكتك تحت سيطرتك");
+    assert.strictEqual(api.APPEARANCE_PRESETS[0].id,"smartnet");
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
