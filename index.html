@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.11.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.12.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -120,7 +120,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.11.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.12.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -156,7 +156,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.11.0";
+var APP_VERSION="1.12.0";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -460,6 +460,21 @@ function memberTimeStatus(member,usedMinutesToday,hhmm){
   if(member.dailyLimitMin>0&&usedMinutesToday>=member.dailyLimitMin)return{blocked:true,reason:"بلغ الحد اليومي"};
   return{blocked:false,reason:""};
 }
+// فاتورة ضريبية سعودية: ضريبة قيمة مضافة 15%
+function vatInvoice(amountBeforeVat){
+  var before=Math.max(0,Number(amountBeforeVat)||0);
+  var vat=Math.round(before*0.15*100)/100;
+  return {beforeVat:before,vat:vat,total:Math.round((before+vat)*100)/100,ratePct:15};
+}
+function speedVerdict(mbps){
+  var n=Number(mbps);
+  if(!isFinite(n)||n<=0)return{label:"تعذر القياس",note:"تحقق من اتصالك وأعد القياس."};
+  if(n>=100)return{label:"ممتازة",note:"تكفي بثاً عالي الجودة لأجهزة كثيرة معاً."};
+  if(n>=40)return{label:"جيدة جداً",note:"تكفي أسرة كاملة بثاً وتصفحاً."};
+  if(n>=15)return{label:"جيدة",note:"تكفي بث HD وتصفحاً لعدة أجهزة."};
+  if(n>=5)return{label:"متوسطة",note:"قد يبطأ البث عند اجتماع أجهزة كثيرة."};
+  return{label:"ضعيفة",note:"قرّب من الراوتر أو نقطة الاتصال، وقلّل المتصلين والتنزيلات."};
+}
 // لا حذف إطلاقاً: الأرشفة فقط، مع إمكان الاستعادة
 function archiveEntity(e){var c=Object.assign({},e);c.archived=true;c.archivedAt=new Date().toISOString();return c;}
 function restoreEntity(e){var c=Object.assign({},e);c.archived=false;c.archivedAt=null;return c;}
@@ -757,6 +772,8 @@ function applyAppearancePreset(appearance,presetId){
 }
 
 var DEFAULT_PLANS=[
+  {id:"free",name:"المجانية",priceMonth:0,annualDiscountPct:0,maxHomes:1,maxMembers:3,maxDevices:5,archived:false,sort:0,
+   features:"منزل واحد، حتى 5 أجهزة، قياس سرعة، خدمات الزوار المجانية"},
   {id:"basic",name:"الأساسية",priceMonth:12,annualDiscountPct:31,maxHomes:1,maxMembers:6,maxDevices:20,archived:false,sort:1,
    features:"منزل واحد، أعضاء وأبناء، شبكة ضيوف، إدارة عن بُعد"},
   {id:"family",name:"العائلية",priceMonth:24,annualDiscountPct:31,maxHomes:2,maxMembers:12,maxDevices:50,archived:false,sort:2,
@@ -1781,7 +1798,8 @@ function adLive(a){return adIsLive(a,todayStr());}
 function bannerSlideHtml(a){
   const inner=(a.imageUrl||a.imageData)?`<img src="${esc(a.imageData||normalizeHttpsUrl(a.imageUrl))}" alt="${esc(a.title||"إعلان")}">`:`<div class="pad"><div style="font-size:1.25rem;font-weight:800">${esc(a.title||"")}</div><div>${esc(a.text||"")}</div></div>`;
   const link=normalizeHttpsUrl(a.linkUrl);
-  return `<div class="banner-slide">${isHttpsUrl(link)?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:inner}</div>`;
+  countAdStat(a.id,"impressions");
+  return `<div class="banner-slide">${isHttpsUrl(link)?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" onclick="countAdStat('${esc(a.id)}','clicks')">${inner}</a>`:inner}</div>`;
 }
 function bannerHtml(){
   const live=carouselAds(S.ads,todayStr());
@@ -1905,6 +1923,77 @@ function marketingHtml(){
 function trialCtaHtml(){return `<div class="row" style="margin-top:10px">
   <button class="btn primary" onclick="openSubscribe('family')">جرّب المنصة مجاناً ${TRIAL_DAYS} يوماً</button>
   <span class="small muted">دون بطاقة، ودون التزام.</span></div>`;}
+
+/* ---------- مدمج من NetGuard Pro: قياس سرعة وفاتورة ضريبية وإحصاء إعلانات وDNS ---------- */
+function speedTestHtml(){
+  let hist=[];try{hist=JSON.parse(localStorage.getItem("hn_speed_history")||"[]");}catch(e){}
+  return `<div class="card"><h3>🚀 قياس سرعة اتصالك الآن</h3>
+  <p class="small muted">قياس تقريبي من متصفحك عبر اتصالك الحالي (نقطة اتصال أو مودم):
+  زمن استجابة وسرعة تنزيل، ويُحفظ السجل في جهازك فقط.</p>
+  <button class="btn primary" onclick="runSpeedTest()">ابدأ قياس السرعة</button>
+  <div id="speed_result"></div>
+  ${hist.length?`<p class="small"><strong>سجل قياساتك:</strong><br>${hist.slice(0,5).map(h=>`${esc(h.at)} — ${esc(h.mbps)} Mbps · استجابة ${esc(h.ping)}ms`).join("<br>")}</p>`:""}</div>`;
+}
+async function runSpeedTest(){
+  const el=$("speed_result");if(!el)return;
+  el.innerHTML='<p class="small muted">جارٍ القياس عبر اتصالك الحالي…</p>';
+  let ping=null;const t0=performance.now();
+  try{await fetch(location.pathname+"?ping="+Date.now(),{method:"HEAD",cache:"no-store"});ping=Math.round(performance.now()-t0);}catch(e){}
+  let mbps=null;
+  try{
+    const bytes=3000000,start=performance.now();
+    const r=await fetch("https://speed.cloudflare.com/__down?bytes="+bytes,{cache:"no-store"});
+    const buf=await r.arrayBuffer();
+    const sec=(performance.now()-start)/1000;
+    if(sec>0&&buf.byteLength>0)mbps=Math.round(buf.byteLength*8/sec/100000)/10;
+  }catch(e){}
+  if(mbps==null){el.innerHTML=`<div class="notice err"><strong>تعذر قياس السرعة.</strong> زمن الاستجابة ${ping!=null?ping+" مللي ثانية":"غير متاح"}؛ تحقق من اتصالك وأعد المحاولة.</div>`;return;}
+  const v=speedVerdict(mbps);
+  let hist=[];try{hist=JSON.parse(localStorage.getItem("hn_speed_history")||"[]");}catch(e){}
+  hist.unshift({at:new Date().toISOString().slice(0,16).replace("T"," "),mbps,ping:ping||"—"});
+  try{localStorage.setItem("hn_speed_history",JSON.stringify(hist.slice(0,20)));}catch(e){}
+  el.innerHTML=`<div class="notice info">سرعة التنزيل الآن: <strong>${mbps} Mbps</strong> — <strong>${esc(v.label)}</strong>
+  ${ping!=null?`· زمن الاستجابة <strong>${ping} مللي ثانية</strong>`:""}<br>${esc(v.note)}
+  <br><span class="small muted">قياس تقريبي لحظي؛ يتأثر ببعدك عن نقطة الاتصال وعدد المتصلين.</span></div>`;
+}
+function dnsGuideHtml(){
+  return `<div class="card"><h3>🛡️ رقابة أبوية فورية عبر DNS — دون بوابة</h3>
+  <p>أسرع طريق لحجب المواقع والتطبيقات غير المناسبة عن أبنائك: غيّر DNS في راوترك مرة واحدة
+  إلى خدمة رقابة مثل <strong>NextDNS</strong> أو <strong>AdGuard DNS</strong>، فتعمل الحماية على كل أجهزة البيت فوراً
+  دون جهاز إضافي ودون انتظار بوابة.</p>
+  <ol class="steps">
+  <li>أنشئ حساباً مجانياً في NextDNS واضبط فئات الحجب والبحث الآمن وجدول النوم من لوحته.</li>
+  <li>في إعدادات راوترك ابحث عن DNS واجعل الأساسي والثانوي كما يعطيك NextDNS لحسابك.</li>
+  <li>أعد تشغيل الراوتر؛ صارت الرقابة تعمل على شبكتك كلها، وحدود الوقت والنوم هنا في المنصة تكملها.</li></ol>
+  <p class="small muted">بصدق: DNS يحجب المواقع والتطبيقات، لكنه لا يوقف جهازاً بعينه ولا يحدّ سرعته؛ ذلك عبر البوابة أو إعدادات الراوتر.</p></div>`;
+}
+function showVatInvoice(tenantId){
+  const t=S.allTenants.find(x=>x.id===tenantId);const sub=S.allSubs.find(x=>x.tenantId===tenantId);
+  const plan=planById(sub&&sub.planId)||{};const pr=planPricing(plan,S.settings);
+  const period=sub&&sub.billingPeriod==="monthly"?"monthly":"yearly";
+  const amount=period==="monthly"?pr.monthly:pr.yearly;
+  const inv=vatInvoice(amount);
+  const no="INV-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+String(tenantId).slice(-4).toUpperCase();
+  $("modal").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">
+  <h2 style="text-align:center">🧾 فاتورة ضريبية</h2>
+  <p class="small">رقم الفاتورة: <strong>${esc(no)}</strong> · التاريخ: ${todayStr()}<br>
+  من: شبكتي المنزلية — حسين يوسف الشهيب<br>إلى: ${esc(t?t.name:"—")} ${t&&t.contactEmail?"· "+esc(t.contactEmail):""}</p>
+  <table><tr><th>البند</th><th>المبلغ</th></tr>
+  <tr><td>اشتراك خطة ${esc(plan.name||"—")} (${billingPeriodLabel(period)})</td><td>${inv.beforeVat} ر.س</td></tr>
+  <tr><td>ضريبة القيمة المضافة (${inv.ratePct}%)</td><td>${inv.vat} ر.س</td></tr>
+  <tr><td><strong>الإجمالي المستحق</strong></td><td><strong>${inv.total} ر.س</strong></td></tr></table>
+  <p class="small muted">السداد خارج النظام؛ سجّله من لوحة المشتركين بعد استلامه لتفعيل الاشتراك.</p>
+  <div class="row"><button class="btn primary" onclick="window.print()">طباعة / حفظ PDF</button>
+  <button class="btn" onclick="closeModal()">إغلاق</button></div></div></div>`;
+}
+const adCountedThisSession={};
+async function countAdStat(adId,field){
+  if(!db||!adId)return;
+  const key=adId+":"+field;
+  if(field==="impressions"&&adCountedThisSession[key])return;
+  adCountedThisSession[key]=true;
+  try{await db.collection("ads").doc(adId).update({[field]:firebase.firestore.FieldValue.increment(1)});}catch(e){}
+}
 function freeToolsHtml(){
   return `${sectionImageHtml("freeTools")}<h2 style="text-align:center">خدمات مجانية للزوار — دون تسجيل</h2>
   <p class="muted" style="text-align:center">جرّب بنفسك قبل الاشتراك: كل الأدوات تعمل <strong>محلياً في متصفحك</strong> ولا تُرسل بياناتك ولا تحفظها في أي مكان،
@@ -1950,6 +2039,7 @@ function freeToolsHtml(){
     <button class="btn" style="margin-top:10px" onclick="runCompatCheck()">افحص التوافق يدوياً (احتياطي)</button>
     <div id="cp_result"></div></details></div>
   <div class="grid">
+  ${speedTestHtml()}
   <div class="card"><h3>🔑 فحص قوة كلمة مرور شبكتك</h3>
     <p class="small muted">الفحص محلي في متصفحك فقط؛ كلمة شبكتك لا تُرسل ولا تُحفظ، وهذا الحقل ليس حقل دخول فلا يملؤه المتصفح بكلمة مرور حسابك.</p>
     <form autocomplete="off" onsubmit="return false">${pwField("ft_pw","كلمة مرور شبكتك الحالية (للفحص المحلي فقط)","",{autocomplete:"new-password",name:"hn-wifi-strength-check",noFill:true})}</form>
@@ -2357,7 +2447,7 @@ function membersHtml(){
     <button class="btn sm" onclick="editMemberLimits('${esc(m.id)}')">تعديل الحدود والنوم</button>
     <button class="btn sm warn" onclick="archiveItem('members','${esc(m.id)}')">أرشفة</button></div>
     <p class="small muted">الإيقاف والحدود تُكتب أمراً معلّقاً للبوابة؛ التنفيذ الفعلي عند اتصالها.</p></div>`;}).join("")+
-  archivedHtml("members","الأعضاء المؤرشفون");
+  dnsGuideHtml()+archivedHtml("members","الأعضاء المؤرشفون");
 }
 function addMember(){
   if(!guardEdit())return;const c=canAdd(myPlan(),"members",activeOnly(S.members).length);
@@ -2664,7 +2754,7 @@ function usageHtml(){
   const row=(label,fn)=>`<tr><td>${esc(label)}</td><td>${usageSum(u=>fn(u)&&u.date===today).toFixed(2)}</td><td>${usageSum(u=>fn(u)&&String(u.date||"").startsWith(month)).toFixed(2)}</td></tr>`;
   const usedMonth=usageSum(u=>String(u.date||"").startsWith(month));
   const q=quotaStatus(usedMonth,S.tenant&&S.tenant.simQuotaGB,S.tenant&&S.tenant.quotaAlertPct);
-  return `<div class="card"><h3>📈 مؤشرات الاستهلاك الرسومية</h3>${tenantChartsHtml()}</div>
+  return speedTestHtml()+`<div class="card"><h3>📈 مؤشرات الاستهلاك الرسومية</h3>${tenantChartsHtml()}</div>
   ${hotspotUsageHtml()}
   <div class="card"><h3>باقة الشريحة / باقة الجوال وتنبيه النفاد</h3><div class="row">
     <span>حجم الباقة GB<input id="q_gb" type="number" min="0" value="${esc(S.tenant&&S.tenant.simQuotaGB||0)}"></span>
@@ -2920,6 +3010,7 @@ function ownerSubsHtml(){
       <button class="btn sm green" onclick="createOwnerFreeSubscription()">تجديد/ترقية مجاناً</button>`
       :`<button class="btn sm green" onclick="ownerActivate('${esc(t.id)}')">تفعيل بالفترة المختارة</button>
       <button class="btn sm danger" onclick="ownerSuspend('${esc(t.id)}')">إيقاف الاشتراك</button>
+      <button class="btn sm" onclick="showVatInvoice('${esc(t.id)}')">🧾 فاتورة ضريبية</button>
       <button class="btn sm" onclick="ownerPayment('${esc(t.id)}')">تسجيل سداد خارجي</button>`}
       <button class="btn sm" onclick="ownerEditContact('${esc(t.id)}')">تحديث بيانات التواصل</button>
       ${t.contactPhone?`<a class="btn sm" target="_blank" rel="noopener noreferrer" href="${esc(whatsappLink(t.contactPhone,"مرحباً "+(t.name||"")+"، معك إدارة شبكتي المنزلية."))}" onclick="recordContact('${esc(t.id)}')">واتساب</a>`:""}
@@ -3647,6 +3738,7 @@ function ownerAdCardHtml(a){
     <span class="badge ${adLive(a)?"ok":a.draft?"warnb":"bad"}">${esc(adStateLabel(a))}</span>
     <span class="badge ${a.paymentStatus==="paid"?"ok":"bad"}">${a.paymentStatus==="paid"?"مسدد":"غير مسدد"}</span>
     ${a.archived?'<span class="badge bad">مؤرشف</span>':""}
+    <p class="small">👁️ المشاهدات: <strong>${esc(a.impressions||0)}</strong> · 🖱️ النقرات: <strong>${esc(a.clicks||0)}</strong></p>
     <p class="small muted">${esc(a.text||"")} · ${fmtDate(a.startDate)} ← ${fmtDate(a.endDate)} · السعر: ${esc(a.price||0)} ر.س
     ${isHttpsUrl(a.linkUrl)?'· <a href="'+esc(normalizeHttpsUrl(a.linkUrl))+'" target="_blank" rel="noopener noreferrer">'+esc(normalizeHttpsUrl(a.linkUrl))+"</a>":""}</p>
     ${(a.imageData||a.imageUrl)?`<img src="${esc(a.imageData||normalizeHttpsUrl(a.imageUrl))}" alt="" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px">`:""}

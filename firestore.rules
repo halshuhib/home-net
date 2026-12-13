@@ -70,6 +70,14 @@ service cloud.firestore {
         && httpsOrEmpty(request.resource.data.get('linkUrl', ''))
         && httpsOrEmpty(request.resource.data.get('imageUrl', ''))
         && adImageDataOk(request.resource.data.get('imageData', ''));
+      // عدّ مشاهدات/نقرات الإعلان الساري: زيادة واحد فقط في حقل واحد
+      allow update: if resource.data.active == true
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['impressions', 'clicks'])
+        && request.resource.data.get('impressions', 0) <= resource.data.get('impressions', 0) + 1
+        && request.resource.data.get('clicks', 0) <= resource.data.get('clicks', 0) + 1
+        && request.resource.data.get('impressions', 0) >= resource.data.get('impressions', 0)
+        && request.resource.data.get('clicks', 0) >= resource.data.get('clicks', 0);
       allow delete: if false;
     }
 
