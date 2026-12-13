@@ -207,8 +207,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
   t("الواجهة: خدمات مجانية للزوار ونصائح وراوترات مطلوبة", () => {
     ["اختبار توافق راوترك","فحص قوة كلمة مرور","حاسبة باقة الشريحة","دليل شبكة ضيوف آمنة",
-     "نصائح أمان منزلية","نصائح شبكتك","راوترات مطلوبة","أقرّ وأوافق على إرسال بيانات جهازي التقنية فقط",
-     "جرّب المنصة مجاناً"].forEach(s=>assert(html.includes(s),s));
+     "نصائح أمان منزلية","نصائح شبكتك","راوترات مطلوبة","أقرّ وأوافق على إرسال بيانات جهازي التقنية فقط"].forEach(s=>assert(html.includes(s),s));
   });
 
   t("أدوات الزوار لا تُملأ تلقائياً ببريد أو كلمة مرور الدخول", () => {
@@ -562,8 +561,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.13.0");
-    assert(html.includes("الإصدار 1.13.0")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.13.1");
+    assert(html.includes("الإصدار 1.13.1")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -823,7 +822,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.13.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.13.1","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
@@ -908,6 +907,13 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     ["خدمات مميزة صُممت لتريحك","رفيق نقطة اتصالك","درجة صحة شبكتك","رادار الأجهزة الغريبة",
      "خريطة تغطية بيتك","توقع نفاد باقتك","وضع التركيز","تقرير الأسرة بواتساب"]
       .forEach(x=>assert(html.includes(x),x));
+  });
+
+
+  t("دعوة التجربة أعلى الصفحة وعند الاشتراك فقط", () => {
+    assert(!html.includes("trialCtaHtml"));
+    assert(!html.includes("ابدأ تجربتك المجانية"));
+    assert(html.includes("طلب اشتراك — تجربة مجانية"));
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");

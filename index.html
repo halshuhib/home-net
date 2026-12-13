@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.13.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.13.1</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -120,7 +120,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.13.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.13.1</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -156,7 +156,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.13.0";
+var APP_VERSION="1.13.1";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -1951,9 +1951,6 @@ function marketingHtml(){
 
 
 /* ---------- خدمات مجانية للزوار: دون تسجيل ودون جمع بيانات إلا بموافقة ---------- */
-function trialCtaHtml(){return `<div class="row" style="margin-top:10px">
-  <button class="btn primary" onclick="openSubscribe('family')">جرّب المنصة مجاناً ${TRIAL_DAYS} يوماً</button>
-  <span class="small muted">دون بطاقة، ودون التزام.</span></div>`;}
 
 /* ---------- مدمج من NetGuard Pro: قياس سرعة وفاتورة ضريبية وإحصاء إعلانات وDNS ---------- */
 function speedTestHtml(){
@@ -2042,7 +2039,7 @@ function premiumServicesHtml(){
   <div class="grid">${items.map(i=>`<div class="card"><span class="feat-icon">${i[0]}</span><h3>${i[1]}</h3><p class="muted">${i[2]}</p></div>`).join("")}</div>
   <div class="row" style="justify-content:center;margin-top:10px">
   <button class="btn primary" onclick="document.getElementById('hotspotNow').scrollIntoView({behavior:'smooth'})">جرّب رفيق نقطة الاتصال الآن</button>
-  <button class="btn" onclick="openSubscribe('family')">ابدأ تجربتك المجانية</button></div></section>`;
+</div></section>`;
 }
 function hotspotCompanionHtml(){
   return `<div class="card" id="hotspotNow" style="border:2px solid var(--accent)">
@@ -2220,7 +2217,7 @@ function freeToolsHtml(){
     <div id="cp_modem_result"></div></div>
     <div class="row" style="margin-top:10px"><button class="btn primary" onclick="startAutoCompatCheck()">اتصل براوتري وافحص تلقائياً عبر البوابة</button>
     <button class="btn" onclick="openSupportedDevices()">📡 قائمة الأجهزة المدعومة (جدول)</button>
-    <button class="btn" onclick="openSubscribe('family')">ابدأ التجربة واربط بوابتك</button></div>
+    </div>
     <div id="cp_auto_result"></div>
     <details style="margin-top:14px"><summary><strong>لا بوابة لديك؟ إدخال يدوي احتياطي فقط</strong></summary>
     <p class="small muted">خيار احتياطي لمن لا بوابة لديه: أدخل شركة راوترك وطرازه كما هو مكتوب عليه، ونخبرك صراحة: مدعوم كلياً أو جزئياً أو غير مدعوم بعد، وما الذي سيعمل عندك.</p>
@@ -2241,7 +2238,7 @@ function freeToolsHtml(){
     <form autocomplete="off" onsubmit="return false">${pwField("ft_pw","كلمة مرور شبكتك الحالية (للفحص المحلي فقط)","",{autocomplete:"new-password",name:"hn-wifi-strength-check",noFill:true})}</form>
     <div class="row" style="margin-top:10px"><button class="btn primary" onclick="runPwCheck()">افحص القوة</button>
     <button class="btn" onclick="genStrongPw()">ولّد كلمة قوية</button></div>
-    <div id="ft_pw_result"></div>${trialCtaHtml()}</div>
+    <div id="ft_pw_result"></div></div>
   <div class="card"><h3>🧮 حاسبة باقة الشريحة</h3>
     <div class="row"><span>حجم الباقة GB<input id="qc_quota" name="hn-qc_quota-calc" autocomplete="off" type="number" min="0" value="100"></span>
     <span>عدد الأشخاص<input id="qc_persons" name="hn-qc_persons-calc" autocomplete="off" type="number" min="1" value="4"></span></div>
@@ -2249,7 +2246,7 @@ function freeToolsHtml(){
     <span>تواصل وتصفح ساعات<input id="qc_social" name="hn-qc_social-calc" autocomplete="off" type="number" min="0" step="0.5" value="3"></span>
     <span>ألعاب ساعات<input id="qc_gaming" name="hn-qc_gaming-calc" autocomplete="off" type="number" min="0" step="0.5" value="1"></span></div>
     <button class="btn primary" style="margin-top:10px" onclick="runQuotaCalc()">احسب كفاية الباقة</button>
-    <div id="qc_result"></div>${trialCtaHtml()}</div></div>
+    <div id="qc_result"></div></div></div>
   <div class="grid">
   <div class="card"><h3>🛜 دليل شبكة ضيوف آمنة خطوة بخطوة</h3><ol>
     <li>فعّل شبكة الضيوف من إعدادات راوترك وسمِّها اسماً مختلفاً عن شبكتك الرئيسية.</li>
@@ -2257,13 +2254,13 @@ function freeToolsHtml(){
     <li>ضع كلمة مرور مؤقتة قوية مختلفة عن كلمة شبكتك الرئيسية، وغيّرها بعد كل زيارة.</li>
     <li>حدّد مدة انتهاء وحد سرعة وعدد أجهزة إن أتاح راوترك ذلك.</li>
     <li>شاركها برمز QR بدل نطقها، وأوقف الشبكة بعد مغادرة الضيوف.</li></ol>
-    <p class="small muted">في المنصة تُدار هذه الخطوات من جوالك: كلمة مؤقتة وانتهاء تلقائي وQR وإيقاف فوري.</p>${trialCtaHtml()}</div>
+    <p class="small muted">في المنصة تُدار هذه الخطوات من جوالك: كلمة مؤقتة وانتهاء تلقائي وQR وإيقاف فوري.</p></div>
   <div class="card"><h3>🛡️ نصائح أمان منزلية سريعة</h3><ul>
     <li>غيّر كلمة مرور إدارة الراوتر الافتراضية وكلمة الشبكة دورياً.</li>
     <li>حدّث برمجية الراوتر عند توفر تحديث من الشركة.</li>
     <li>استخدم تشفير WPA2 أو WPA3 وأوقف WPS إن أمكن.</li>
     <li>راجع الأجهزة المتصلة شهرياً واحظر أي جهاز لا تعرفه.</li>
-    <li>للأبناء: حدود وقت وموعد نوم وفلترة بحسب العمر.</li></ul>${trialCtaHtml()}</div></div>`;
+    <li>للأبناء: حدود وقت وموعد نوم وفلترة بحسب العمر.</li></ul></div></div>`;
 }
 function autoCompatStatusHtml(){
   const homes=activeOnly(S.homes||[]);
@@ -2280,7 +2277,7 @@ function autoCompatStatusHtml(){
   return `<div class="notice"><strong>${online?"بوابتك متصلة وتنتظر إرسال بيانات الراوتر المكتشف":"لم تُكتشف بوابة متصلة بعد"}</strong>
     <br>صِل البوابة الوسيطة براوترك واي فاي أو بكيبل LAN وشغّلها؛ عند اتصالها تأخذ بيانات الراوتر تلقائياً ويبدأ الفحص دون إدخال يدوي.
     <br><span class="small muted">حدّ صريح: صفحة الويب وحدها لا تستطيع اكتشاف راوتر شبكتك المحلية أو قراءة بياناته بسبب قيود المتصفح والأمان،
-    فالاتصال المباشر الفعلي عبر البوابة الوسيطة أو تطبيق محلي. إن لم تكن مشتركاً بعد ابدأ التجربة واربط بوابتك برمز ربط المنزل.</span></div>`;
+    فالاتصال المباشر الفعلي عبر البوابة الوسيطة أو تطبيق محلي. اربط بوابتك برمز ربط المنزل من لوحتك.</span></div>`;
 }
 function initAutoCompatCheck(){
   const el=$("cp_auto_status");if(!el)return;
@@ -2294,7 +2291,7 @@ function initAutoCompatCheck(){
 function startAutoCompatCheck(){
   if(!$("cp_auto_consent")||!$("cp_auto_consent").checked)
     return alert("يلزم إقرارك الصريح أولاً بتأشير مربع الإقرار؛ دون إقرارك لا تُرسل بيانات جهازك ولا يبدأ الفحص التلقائي.");
-  $("cp_auto_result").innerHTML=autoCompatStatusHtml()+trialCtaHtml();
+  $("cp_auto_result").innerHTML=autoCompatStatusHtml();
   const st=$("cp_auto_status");if(st)st.innerHTML="<strong>بدأ الفحص التلقائي بإقرارك.</strong> <span class=\"small muted\">تأخذ البوابة بيانات الجهاز التقنية فقط؛ لا بريد ولا كلمة مرور ولا محتوى.</span>";
 }
 function runCompatCheck(){
@@ -2322,7 +2319,7 @@ function runCompatCheck(){
     <button class="btn" onclick="submitRouterRequest()">إرسال بإقراري</button>
     <div id="rr_result"></div></div>`;
   }
-  h+=trialCtaHtml();
+  
   $("cp_result").innerHTML=h;
 }
 async function submitRouterRequest(){
