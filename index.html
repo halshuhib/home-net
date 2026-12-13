@@ -8,8 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<!-- مكتبة QR صغيرة تعمل محلياً في المتصفح: لا تُرسل كلمة مرور الضيوف لأي خدمة خارجية -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- رمز QR يُرسم بمرمّز محلي مضمّن في الصفحة: لا مكتبة خارجية ولا تُرسل كلمة مرور الضيوف لأي خدمة -->
 <style>
 :root{--bg:#f4f7fb;--surface:#fff;--surface2:#eef3fa;--text:#16233a;--muted:#5b6b84;--border:#d7e1ef;--accent:#0b6bcb;--accent2:#0aa06e;--warn:#b45309;--danger:#c0392b;--radius:16px;--shadow:0 6px 24px rgba(20,50,100,.10)}
 html[data-theme="dark"]{--bg:#0d1522;--surface:#16233a;--surface2:#1d2f4d;--text:#eaf1fb;--muted:#a7b8d2;--border:#2b4066;--accent:#4da3ff;--accent2:#2ecc9a;--shadow:0 6px 24px rgba(0,0,0,.4)}
@@ -53,7 +52,11 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
 .price{font-size:1.6rem;font-weight:800}.plan-pop{outline:2px solid var(--accent)}
 .modal-bg{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px}
 .modal{background:var(--surface);color:var(--text);border-radius:var(--radius);max-width:520px;width:100%;padding:22px;box-shadow:var(--shadow)}
-.qrbox{background:#fff;padding:12px;border-radius:12px;display:inline-block}
+.qrbox{background:#fff;padding:12px;border-radius:12px;display:inline-block;line-height:0}
+.qrbox canvas{width:192px;height:192px;image-rendering:pixelated}
+.promo-banner{border:2px dashed var(--accent2);background:var(--surface2);border-radius:var(--radius);padding:14px 18px;margin:14px 0;text-align:center}
+del.price-before{color:var(--muted);font-size:1rem}
+.steps{margin:8px 0;padding-inline-start:22px}.steps li{margin:5px 0}
 code{word-break:break-all;background:var(--surface2);padding:2px 6px;border-radius:6px}
 .grid .card:hover{transform:translateY(-3px)}
 .billing-toggle{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
@@ -146,6 +149,154 @@ function wifiQrPayload(ssid,password){
   var e=function(s){return String(s||"").replace(/([\\;,:"])/g,"\\$1");};
   return "WIFI:T:WPA;S:"+e(ssid)+";P:"+e(password)+";;";
 }
+/* ---------- رسم QR محلياً بالكامل (دون أي مكتبة أو خدمة خارجية) ---------- */
+// مرمّز QR بسيط: وضع بايتات UTF-8، تصحيح خطأ L، إصدارات 1–7 (تكفي حمولة WIFI
+// لاسم شبكة وكلمة مرور معتادين). كلمة مرور الضيوف لا تغادر المتصفح إطلاقاً.
+// يعيد {size, modules:[[bool]]} أو null إن تجاوز النص السعة.
+var QR_L_TABLE=[ // [كلمات البيانات, كلمات تصحيح/كتلة, عدد الكتل, مراكز المحاذاة, بتات باقية]
+  [19,7,1,[],0],[34,10,1,[6,18],7],[55,15,1,[6,22],7],[80,20,1,[6,26],7],
+  [108,26,1,[6,30],7],[136,18,2,[6,34],7],[156,20,2,[6,22,38],0]];
+var _qrExp=[],_qrLog=[];
+(function(){var x=1;for(var i=0;i<255;i++){_qrExp[i]=x;_qrLog[x]=i;x<<=1;if(x&256)x^=0x11d;}
+  for(var j=255;j<512;j++)_qrExp[j]=_qrExp[j-255];})();
+function _qrMul(a,b){return a&&b?_qrExp[_qrLog[a]+_qrLog[b]]:0;}
+function _qrRsGen(n){var p=[1];for(var i=0;i<n;i++){var q=new Array(p.length+1).fill(0);
+  for(var j=0;j<p.length;j++){q[j]^=p[j];q[j+1]^=_qrMul(p[j],_qrExp[i]);}p=q;}return p;}
+function _qrRsEc(data,n){var gen=_qrRsGen(n),res=new Array(n).fill(0);
+  data.forEach(function(b){var f=b^res.shift();res.push(0);
+    for(var i=0;i<n;i++)res[i]^=_qrMul(gen[i+1],f);});return res;}
+function qrMatrix(text){
+  var bytes=Array.from(new TextEncoder().encode(String(text||"")));
+  var ver=0,spec=null;
+  for(var v=1;v<=7;v++){if(bytes.length+2<=QR_L_TABLE[v-1][0]){ver=v;spec=QR_L_TABLE[v-1];break;}}
+  if(!ver)return null;
+  var dataCap=spec[0],ecLen=spec[1],blocks=spec[2];
+  // تيار البتات: وضع البايتات 0100 + الطول 8 بتات + البيانات + إنهاء وحشو
+  var bits=[];
+  var push=function(val,len){for(var i=len-1;i>=0;i--)bits.push((val>>>i)&1);};
+  push(4,4);push(bytes.length,8);bytes.forEach(function(b){push(b,8);});
+  var capBits=dataCap*8;
+  push(0,Math.min(4,capBits-bits.length));
+  while(bits.length%8)bits.push(0);
+  var data=[];for(var i=0;i<bits.length;i+=8){var b=0;for(var j=0;j<8;j++)b=(b<<1)|bits[i+j];data.push(b);}
+  for(var pad=0;data.length<dataCap;pad++)data.push(pad%2?0x11:0xec);
+  // تقسيم كتل متساوية (إصداراتنا كتلها متساوية) وتشابك البيانات ثم التصحيح
+  var per=dataCap/blocks,blockData=[],blockEc=[];
+  for(var k=0;k<blocks;k++){var bd=data.slice(k*per,(k+1)*per);blockData.push(bd);blockEc.push(_qrRsEc(bd,ecLen));}
+  var codewords=[];
+  for(var c=0;c<per;c++)for(var k2=0;k2<blocks;k2++)codewords.push(blockData[k2][c]);
+  for(var e=0;e<ecLen;e++)for(var k3=0;k3<blocks;k3++)codewords.push(blockEc[k3][e]);
+  var stream=[];codewords.forEach(function(b){push2(stream,b);});
+  function push2(arr,val){for(var i2=7;i2>=0;i2--)arr.push((val>>>i2)&1);}
+  for(var r=0;r<spec[4];r++)stream.push(0);
+  var size=ver*4+17;
+  // بناء المصفوفة: -1 فارغ، وإلا 0/1؛ وfunction علامة وحدات وظيفية
+  function build(mask){
+    var m=[],fn=[];
+    for(var y=0;y<size;y++){m.push(new Array(size).fill(-1));fn.push(new Array(size).fill(false));}
+    var set=function(x,y,val){if(x>=0&&x<size&&y>=0&&y<size){m[y][x]=val;fn[y][x]=true;}};
+    var finder=function(cx,cy){for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){
+      var d=Math.max(Math.abs(dx),Math.abs(dy));
+      set(cx+dx,cy+dy,(d!==2&&d!==4)?1:0);}};
+    finder(3,3);finder(size-4,3);finder(3,size-4);
+    for(var i3=0;i3<size;i3++){if(m[6][i3]<0)set(i3,6,i3%2?0:1);if(m[i3][6]<0)set(6,i3,i3%2?0:1);}
+    var alignFirst=spec[3][0],alignLast=spec[3][spec[3].length-1];
+    spec[3].forEach(function(cy){spec[3].forEach(function(cx){
+      // تُحذف أنماط المحاذاة في الزوايا الثلاث ذات عيون التحديد فقط
+      if((cx===alignFirst||cx===alignLast)&&(cy===alignFirst||cy===alignLast)
+        &&!(cx===alignLast&&cy===alignLast))return;
+      for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)
+        set(cx+dx,cy+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1?1:0);});});
+    // حجز مناطق معلومات الصيغة والوحدة الداكنة ومعلومات الإصدار
+    for(var f=0;f<9;f++){if(m[8][f]<0)set(f,8,0);if(m[f][8]<0)set(8,f,0);}
+    for(var f2=0;f2<8;f2++){if(m[8][size-1-f2]<0)set(size-1-f2,8,0);if(m[size-1-f2][8]<0)set(8,size-1-f2,0);}
+    set(8,size-8,1);
+    if(ver>=7){for(var vi=0;vi<6;vi++)for(var vj=0;vj<3;vj++){set(size-11+vj,vi,0);set(vi,size-11+vj,0);}}
+    // وضع البيانات متعرجاً من الأسفل يميناً مع القناع
+    var idx=0,up=true;
+    for(var x=size-1;x>0;x-=2){
+      if(x===6)x=5;
+      for(var s=0;s<size;s++){
+        var y=up?size-1-s:s;
+        for(var dx2=0;dx2<2;dx2++){
+          var xx=x-dx2;
+          if(fn[y][xx])continue;
+          var bit=idx<stream.length?stream[idx++]:0;
+          var inv=false;
+          switch(mask){
+            case 0:inv=(y+xx)%2===0;break;
+            case 1:inv=y%2===0;break;
+            case 2:inv=xx%3===0;break;
+            case 3:inv=(y+xx)%3===0;break;
+            case 4:inv=(Math.floor(y/2)+Math.floor(xx/3))%2===0;break;
+            case 5:inv=((y*xx)%2+(y*xx)%3)===0;break;
+            case 6:inv=(((y*xx)%2+(y*xx)%3)%2)===0;break;
+            case 7:inv=(((y+xx)%2+(y*xx)%3)%2)===0;break;
+          }
+          m[y][xx]=inv?bit^1:bit;
+        }
+      }
+      up=!up;
+    }
+    // معلومات الصيغة: مستوى L=01 + قناع، BCH ثم قناع ثابت
+    var fmtData=(1<<3)|mask,rem=fmtData;
+    for(var b2=0;b2<10;b2++)rem=(rem<<1)^(((rem>>>9)&1)?0x537:0);
+    var fmt=((fmtData<<10)|(rem&0x3ff))^0x5412;
+    var fbit=function(i4){return (fmt>>>i4)&1;};
+    var coords1=[[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    coords1.forEach(function(p,i5){m[p[1]][p[0]]=fbit(14-i5);});
+    for(var i6=0;i6<8;i6++)m[8][size-1-i6]=fbit(14-i6);
+    for(var i7=0;i7<7;i7++)m[size-7+i7][8]=fbit(6-i7);
+    m[size-8][8]=1;
+    if(ver>=7){var vrem=ver;for(var b3=0;b3<12;b3++)vrem=(vrem<<1)^(((vrem>>>11)&1)?0x1f25:0);
+      var vinfo=(ver<<12)|(vrem&0xfff);
+      for(var i8=0;i8<18;i8++){var vb=(vinfo>>>i8)&1;
+        m[Math.floor(i8/3)][size-11+(i8%3)]=vb;m[size-11+(i8%3)][Math.floor(i8/3)]=vb;}}
+    return m;
+  }
+  function penalty(m){
+    var score=0,x,y,run,last;
+    var lines=[];
+    for(y=0;y<size;y++){lines.push(m[y]);lines.push(m.map(function(row){return row[y];}));}
+    lines.forEach(function(line){
+      run=1;last=line[0];
+      for(var i=1;i<size;i++){if(line[i]===last)run++;else{if(run>=5)score+=run-2;run=1;last=line[i];}}
+      if(run>=5)score+=run-2;
+      for(var j=0;j+11<=size;j++){var s=line.slice(j,j+11).join("");
+        if(s==="10111010000"||s==="00001011101")score+=40;}
+    });
+    for(y=0;y<size-1;y++)for(x=0;x<size-1;x++)
+      if(m[y][x]===m[y][x+1]&&m[y][x]===m[y+1][x]&&m[y][x]===m[y+1][x+1])score+=3;
+    var dark=0;m.forEach(function(row){row.forEach(function(c){dark+=c;});});
+    score+=Math.floor(Math.abs(dark*20-size*size*10)/(size*size))*10;
+    return score;
+  }
+  var best=null,bestScore=Infinity;
+  for(var mask=0;mask<8;mask++){var cand=build(mask),sc=penalty(cand);
+    if(sc<bestScore){bestScore=sc;best=cand;}}
+  return {size:size,version:ver,
+    modules:best.map(function(row){return row.map(function(c){return c===1;});})};
+}
+// حالة تفعيل شبكة الضيوف بصدق: مفعّلة فعلاً فقط إن نفّذت البوابة الأمر،
+// وإلا بانتظار البوابة (أمر معلّق) أو موقوفة/منتهية. لا ادعاء تنفيذ غير حاصل.
+function guestActivationStatus(guest,commands,home,nowMs){
+  if(!guest||guestExpired(guest,nowMs))
+    return {state:"off",label:guest&&guest.enabled?"منتهية":"موقوفة",
+      detail:"شبكة الضيوف غير مفعّلة الآن على راوترك. اضغط «تشغيل شبكة الضيوف» لبدء التفعيل."};
+  var cmds=(commands||[]).filter(function(c){return !c.archived&&c.payload&&c.payload.guestId===guest.id;});
+  var lastOn=cmds.filter(function(c){return c.type==="guest_on";})
+    .sort(function(a,b){return String(b.createdAt||"").localeCompare(String(a.createdAt||""));})[0];
+  if(lastOn&&lastOn.status==="done")
+    return {state:"on",label:"مفعّلة على الراوتر",
+      detail:"نفّذت البوابة الوسيطة أمر التشغيل؛ الضيوف يستطيعون الاتصال باسم الشبكة وكلمة المرور أو مسح رمز QR."};
+  if(lastOn&&lastOn.status==="failed")
+    return {state:"failed",label:"فشل التفعيل عبر البوابة",
+      detail:"أبلغت البوابة بفشل تنفيذ أمر التشغيل. تحقق من اتصالها بالراوتر ثم أعد التشغيل، أو فعّل الشبكة يدوياً من إعدادات راوترك."};
+  return {state:"pending",label:"بانتظار البوابة — لم تُفعَّل بعد على الراوتر",
+    detail:(home&&home.gatewayStatus==="online"
+      ?"أمر التشغيل مكتوب وبانتظار أن تنفّذه البوابة المتصلة على الراوتر؛ حتى يظهر «نُفّذ» في أوامر البوابة فالشبكة ليست مفعّلة فعلياً."
+      :"أمر التشغيل «بانتظار التنفيذ»: البوابة الوسيطة غير متصلة، فلم تُفعَّل الشبكة على راوترك بعد. صِل البوابة بالراوتر واي فاي أو كيبل لتنفّذ الأمر، أو فعّلها يدوياً من إعدادات راوترك الآن.")};
+}
 // حد الوقت اليومي وموعد النوم (يدعم عبور منتصف الليل: 22:00 → 06:00)
 function inBedtime(bedStart,bedEnd,hhmm){
   if(!bedStart||!bedEnd||bedStart===bedEnd)return false;
@@ -190,14 +341,14 @@ async function decryptPayload(box,password){
   return JSON.parse(new TextDecoder().decode(plain));
 }
 var DEFAULT_PLANS=[
-  {id:"basic",name:"الأساسية",priceMonth:12,priceYear:99,maxHomes:1,maxMembers:6,maxDevices:20,archived:false,sort:1,
+  {id:"basic",name:"الأساسية",priceMonth:12,annualDiscountPct:31,maxHomes:1,maxMembers:6,maxDevices:20,archived:false,sort:1,
    features:"منزل واحد، أعضاء وأبناء، شبكة ضيوف، إدارة عن بُعد"},
-  {id:"family",name:"العائلية",priceMonth:24,priceYear:199,maxHomes:2,maxMembers:12,maxDevices:50,archived:false,sort:2,
+  {id:"family",name:"العائلية",priceMonth:24,annualDiscountPct:31,maxHomes:2,maxMembers:12,maxDevices:50,archived:false,sort:2,
    features:"منزلان، حدود وقت ونوم لكل ابن، تقارير استهلاك أسبوعية"},
-  {id:"smallbiz",name:"أعمال صغيرة",priceMonth:60,priceYear:499,maxHomes:5,maxMembers:40,maxDevices:150,archived:false,sort:3,
+  {id:"smallbiz",name:"أعمال صغيرة",priceMonth:60,annualDiscountPct:30.7,maxHomes:5,maxMembers:40,maxDevices:150,archived:false,sort:3,
    features:"حتى 5 مواقع، أعضاء أكثر، شبكات ضيوف بحدود سرعة وأجهزة"}
 ];
-var DEFAULT_SETTINGS={extraAdFee:49,bannerText:"أدر شبكة منزلك من أي مكان: أبناء، ضيوف، أجهزة، استهلاك.",trialDays:14,annualDiscountPct:31,supportedRouters:DEFAULT_SUPPORTED_ROUTERS};
+var DEFAULT_SETTINGS={extraAdFee:49,bannerText:"أدر شبكة منزلك من أي مكان: أبناء، ضيوف، أجهزة، استهلاك.",trialDays:14,annualDiscountPct:31,promotions:[],supportedRouters:DEFAULT_SUPPORTED_ROUTERS};
 
 /* ---------- اختبار توافق الراوتر والخدمات المجانية للزوار ---------- */
 // قائمة الراوترات المدعومة: تبدأ بهواوي/بروفي 5G، ويحرّرها المالك من إعدادات المنصة
@@ -377,7 +528,7 @@ function highestPlan(plans){
   var list=(plans||[]).filter(function(p){return p&&!p.archived;});
   if(!list.length)return null;
   return list.slice().sort(function(a,b){
-    return (Number(b.priceYear)||0)-(Number(a.priceYear)||0)
+    return planPricing(b,{}).yearly-planPricing(a,{}).yearly
       || (Number(b.maxDevices)||0)-(Number(a.maxDevices)||0)
       || (Number(b.maxMembers)||0)-(Number(a.maxMembers)||0)
       || (Number(b.maxHomes)||0)-(Number(a.maxHomes)||0);
@@ -416,8 +567,10 @@ function autoCompatFromGateway(home,supportedList){
 }
 
 /* ---------- خطط شهرية/سنوية بخصم سنوي ---------- */
-// السعر الشهري والسنوي يحرّرهما المالك؛ الخصم السنوي يُحسب فعلياً من الفرق
-// بين 12 شهراً بالسعر الشهري والسعر السنوي، فيظهر للمشترك نسبةً ومبلغ توفير.
+// المالك يدخل السعر الشهري فقط ونسبة الخصم السنوي، والنظام يحسب السنوي
+// تلقائياً = الشهري×12 بعد خصم النسبة. لا إدخال يدوي للسعر السنوي.
+// خطط قديمة فيها priceYear فقط تُحوَّل باشتقاق الشهري منها دون كسر اشتراكات قائمة
+// (الاشتراكات تحفظ سعرها وقت إنشائها/تفعيلها).
 function addMonths(dateStr,months){
   var d=new Date(String(dateStr)+"T12:00:00");var day=d.getDate();
   d.setDate(1);d.setMonth(d.getMonth()+Number(months||0));
@@ -426,17 +579,16 @@ function addMonths(dateStr,months){
 }
 function planPricing(plan,settings){
   plan=plan||{};settings=settings||{};
-  var targetPct=Math.min(90,Math.max(0,Number(
+  var discountPct=Math.min(90,Math.max(0,Number(
     plan.annualDiscountPct!=null?plan.annualDiscountPct:settings.annualDiscountPct)||0));
-  var yearly=Math.max(0,Number(plan.priceYear)||0);
   var monthly=Math.max(0,Number(plan.priceMonth)||0);
-  if(!monthly&&yearly)monthly=Math.ceil(yearly/12/Math.max(.1,1-targetPct/100));
-  if(!yearly&&monthly)yearly=Math.round(monthly*12*(1-targetPct/100));
+  if(!monthly&&Number(plan.priceYear)>0) // تحويل خطة قديمة بسعر سنوي فقط
+    monthly=Math.round(Number(plan.priceYear)/12/Math.max(.1,1-discountPct/100));
   var twelveMonths=monthly*12;
+  var yearly=Math.round(twelveMonths*(1-discountPct/100));
   var saving=Math.max(0,twelveMonths-yearly);
-  var discountPct=twelveMonths>0?Math.round(saving/twelveMonths*100):0;
-  return {monthly:monthly,yearly:yearly,twelveMonths:twelveMonths,saving:saving,
-    discountPct:discountPct,targetDiscountPct:targetPct,
+  return {monthly:monthly,yearly:yearly,twelveMonths:twelveMonths,beforeYearly:twelveMonths,
+    saving:saving,discountPct:discountPct,targetDiscountPct:discountPct,
     monthlyEquivalent:yearly?Math.round(yearly/12*100)/100:0};
 }
 function billingPeriodLabel(period){return period==="monthly"?"شهري":"سنوي";}
@@ -446,6 +598,76 @@ function subscriptionPeriodEnd(period,fromDate){
 function subscriptionPriceForPeriod(plan,period,settings){
   var pr=planPricing(plan,settings);
   return period==="monthly"?pr.monthly:pr.yearly;
+}
+/* ---------- عروض ترويجية بالمناسبات ---------- */
+// العرض: اسم ومناسبة وفترة سريان ونسبة خصم للشهري أو السنوي أو كليهما
+// ومدة استفادة بأشهر أو سنوات وخطط مشمولة (فارغة = كل الخطط).
+// تُحفظ العروض في platform/settings.promotions (قراءة عامة، كتابة مالك).
+function promotionBenefitMonths(p){
+  p=p||{};
+  var v=Math.max(0,Number(p.benefitValue)||0);
+  if(p.benefitMonths!=null&&!v)return Math.max(0,Number(p.benefitMonths)||0);
+  return p.benefitUnit==="years"?v*12:v;
+}
+function promotionBenefitLabel(p){
+  var m=promotionBenefitMonths(p);
+  if(!m)return "مدة الاستفادة غير محددة";
+  if(m%12===0)return "الاستفادة "+(m/12)+(m===12?" سنة":" سنوات");
+  return "الاستفادة "+m+(m===1?" شهر":" أشهر");
+}
+function promotionDiscountPct(p,period){
+  p=p||{};
+  var v=period==="monthly"?p.monthlyDiscountPct:p.yearlyDiscountPct;
+  return Math.min(90,Math.max(0,Number(v)||0));
+}
+function promotionLive(p,today){
+  if(!p||p.archived||p.active===false)return false;
+  var t=today||todayStr();
+  if(p.startsAt&&String(p.startsAt)>t)return false;
+  if(p.endsAt&&String(p.endsAt)<t)return false;
+  return true;
+}
+function promotionApplies(p,planId,period,today){
+  if(!promotionLive(p,today))return false;
+  if(promotionDiscountPct(p,period)<=0)return false;
+  var ids=Array.isArray(p.planIds)?p.planIds:[];
+  return !ids.length||ids.indexOf(planId)>=0;
+}
+function bestPromotion(promotions,planId,period,today){
+  var best=null;
+  (promotions||[]).forEach(function(p){
+    if(!promotionApplies(p,planId,period,today))return;
+    if(!best||promotionDiscountPct(p,period)>promotionDiscountPct(best,period))best=p;
+  });
+  return best;
+}
+function activePromotions(promotions,today){
+  return (promotions||[]).filter(function(p){return promotionLive(p,today);});
+}
+// سعر الخطة بعد أفضل عرض سارٍ: قبل/بعد ونسبة ومبلغ الخصم ولقطة العرض للحفظ مع الاشتراك
+function promoPricing(plan,period,settings,promotions,today){
+  var base=subscriptionPriceForPeriod(plan,period,settings);
+  var promo=bestPromotion(promotions,plan&&plan.id,period,today);
+  if(!promo)return {basePrice:base,price:base,discountPct:0,discountAmount:0,promotion:null};
+  var pct=promotionDiscountPct(promo,period);
+  var price=Math.round(base*(1-pct/100));
+  return {basePrice:base,price:price,discountPct:pct,discountAmount:base-price,
+    promotion:{id:promo.id||"",name:promo.name||"",occasion:promo.occasion||"",
+      discountPct:pct,priceBefore:base,priceAfter:price,
+      benefitMonths:promotionBenefitMonths(promo),
+      benefitLabel:promotionBenefitLabel(promo),
+      benefitEndsAt:addMonths(today||todayStr(),promotionBenefitMonths(promo)),
+      validFrom:promo.startsAt||"",validTo:promo.endsAt||"",
+      appliedAt:today||todayStr()}};
+}
+function promotionSummary(p){
+  if(!p)return "";
+  var parts=[];
+  if(Number(p.monthlyDiscountPct)>0)parts.push("خصم "+p.monthlyDiscountPct+"% على الشهري");
+  if(Number(p.yearlyDiscountPct)>0)parts.push("خصم "+p.yearlyDiscountPct+"% على السنوي");
+  return (p.name||"عرض")+(p.occasion?" ("+p.occasion+")":"")+": "+parts.join(" و")
+    +" عند الاشتراك من "+(p.startsAt||"الآن")+" إلى "+(p.endsAt||"إشعار آخر")
+    +"، و"+promotionBenefitLabel(p)+".";
 }
 /* ---------- جدول الأجهزة المدعومة ---------- */
 function supportedDeviceWorks(level){
@@ -532,14 +754,18 @@ var CONTACT_TEMPLATES={
   renewal:{label:"تذكير تجديد",promo:false,subject:"تذكير بتجديد اشتراكك في شبكتي المنزلية",
     body:"مرحباً {name}،\nنذكّرك بقرب انتهاء اشتراكك في شبكتي المنزلية بتاريخ {endsAt}. جدّد اشتراكك لتبقى إدارة منزلك وأبنائك وضيوفك مستمرة دون انقطاع.\nشكراً لثقتك."},
   offer:{label:"عرض ترويجي",promo:true,subject:"عرض خاص من شبكتي المنزلية",
-    body:"مرحباً {name}،\nلدينا عرض خاص لمشتركي شبكتي المنزلية على الاشتراك السنوي بخصم مميز. تواصل معنا لمعرفة التفاصيل وتفعيل العرض.\nأهلاً بك دائماً."},
+    body:"مرحباً {name}،\nلدينا عرض خاص لمشتركي شبكتي المنزلية: {promo}. اشترك أو جدّد خلال فترة العرض ليُطبق الخصم تلقائياً على سعر خطتك {plan}.\nأهلاً بك دائماً."},
   service:{label:"خدمة جديدة",promo:true,subject:"خدمة جديدة في شبكتي المنزلية",
     body:"مرحباً {name}،\nأضفنا خدمة جديدة في شبكتي المنزلية تساعدك على إدارة شبكة منزلك وأبنائك وضيوفك بسهولة أكبر. ادخل لوحتك لاكتشافها.\nشكراً لكونك معنا."}
 };
-function fillContactTemplate(tpl,tenant,sub,planName){
+function fillContactTemplate(tpl,tenant,sub,planName,promotion){
   return String(tpl||"").replace(/\{name\}/g,(tenant&&tenant.name)||"مشتركنا الكريم")
     .replace(/\{endsAt\}/g,(sub&&correctedSubscriptionEnd(sub))||"—")
-    .replace(/\{plan\}/g,planName||"");
+    .replace(/\{plan\}/g,planName||"")
+    .replace(/\{promo\}/g,promotion?promotionSummary(promotion):"خصم مميز على الاشتراك خلال فترة العرض")
+    .replace(/\{promoName\}/g,promotion?(promotion.name||""):"")
+    .replace(/\{promoDiscount\}/g,promotion?String(Math.max(Number(promotion.monthlyDiscountPct)||0,Number(promotion.yearlyDiscountPct)||0)):"")
+    .replace(/\{promoEndsAt\}/g,promotion?(promotion.endsAt||""):"");
 }
 function contactRows(tenants,subs,plans,filter,query,promoOnly,today){
   var q=String(query||"").trim().toLowerCase(),qDigits=(normalizePhone(q).replace(/\D/g,"")||q.replace(/\D/g,"")).replace(/^0(?=5)/,"");
@@ -578,10 +804,25 @@ const S={user:null,profile:null,role:null,tenantId:null,tenant:null,sub:null,
   plans:JSON.parse(JSON.stringify(DEFAULT_PLANS)),ads:[],settings:Object.assign({},DEFAULT_SETTINGS),
   homes:[],members:[],devices:[],guestNetworks:[],commands:[],usage:[],adsOwn:[],
   allTenants:[],allSubs:[],allTenantAds:[],routerRequests:[],tab:"overview",myTab:"overview",billingPeriod:"yearly",ownerBillingPeriod:"yearly",msg:"",err:"",
-  contactFilter:"all",contactQuery:"",contactSelected:{},contactTemplate:"renewal",contactSubject:"",contactBody:""};
+  contactFilter:"all",contactQuery:"",contactSelected:{},contactTemplate:"renewal",contactSubject:"",contactBody:"",editingPromoId:""};
 const COLLS=["homes","members","devices","guestNetworks","commands","usage","adsOwn"];
 const $=id=>document.getElementById(id);
 const planById=id=>S.plans.find(p=>p.id===id)||null;
+const allPromotions=()=>Array.isArray(S.settings.promotions)?S.settings.promotions:[];
+const livePromotions=()=>activePromotions(allPromotions());
+function promoBannerHtml(){
+  const live=livePromotions();if(!live.length)return "";
+  return live.map(pr=>`<div class="promo-banner"><div style="font-size:1.25rem;font-weight:800">🎉 ${esc(pr.name||"عرض خاص")}${pr.occasion?" — "+esc(pr.occasion):""}</div>
+   <div>${esc(promotionSummary(pr))}</div>
+   <div class="small muted">يُطبق الخصم تلقائياً على السعر عند الاشتراك خلال فترة العرض، ويُحفظ مع اشتراكك.</div></div>`).join("");
+}
+function promoPriceHtml(plan,period){
+  const pp=promoPricing(plan,period,S.settings,allPromotions());
+  if(!pp.promotion)return "";
+  return `<p class="small"><span class="save-badge">🎉 ${esc(pp.promotion.name)}: خصم ${pp.discountPct}%</span>
+   السعر <del class="price-before">${pp.basePrice} ر.س</del> ← <strong>${pp.price} ر.س</strong>
+   (وفّرت ${pp.discountAmount} ر.س، و${esc(pp.promotion.benefitLabel)})</p>`;
+}
 const myPlan=()=>planById(S.sub&&S.sub.planId)||planById(S.tenant&&S.tenant.planId);
 const canEdit=()=>S.role==="owner"||subscriptionActive(S.sub);
 function guardEdit(){ if(!canEdit()){alert("اشتراكك منتهٍ أو موقوف: التعديل متوقف، وبياناتك باقية للقراءة والنسخة الاحتياطية. جدّد اشتراكك لاستئناف التعديل.");return false;} return true; }
@@ -702,13 +943,14 @@ async function doSubscribe(planId,period){period=period==="monthly"?"monthly":"y
     await db.doc("tenants/"+tid).set({name,contactEmail:email,contactPhone:phone,city,marketingConsent,lastContactAt:null,planId,billingPeriod:period,archived:false,simQuotaGB:0,quotaAlertPct:80,createdAt:new Date().toISOString()});
     await db.doc("users/"+uidv).set({email,name,phone,city,marketingConsent,role:"tenantAdmin",tenantId:tid});
     const _pr=planPricing(planById(planId)||{},S.settings);
+    const _pp=promoPricing(planById(planId)||{},period,S.settings,allPromotions());
     await db.doc("subscriptions/"+tid).set({tenantId:tid,planId,billingPeriod:period,
-      price:subscriptionPriceForPeriod(planById(planId)||{},period,S.settings),
+      price:_pp.price,priceBefore:_pp.basePrice,promotion:_pp.promotion,
       annualDiscountPct:_pr.discountPct,annualSaving:_pr.saving,
       status:"trial",startsAt:todayStr(),endsAt:ends,paymentLog:[],archived:false});
     await db.doc("tenants/"+tid+"/homes/home_main").set({name:homeName,address:"",routerModel:"",gatewayToken:uid("gw"),gatewayStatus:"unknown",gatewayLastSeen:null,archived:false});
     closeModal();await onAuth(cred.user);
-    alert("مرحباً "+name+"! بدأت تجربتك المجانية "+TRIAL_DAYS+" يوماً حتى "+ends+"، وخطتك "+billingPeriodLabel(period)+" بعد التجربة والسداد.");
+    alert("مرحباً "+name+"! بدأت تجربتك المجانية "+TRIAL_DAYS+" يوماً حتى "+ends+"، وخطتك "+billingPeriodLabel(period)+" بعد التجربة والسداد."+(_pp.promotion?" طُبّق عليك عرض «"+_pp.promotion.name+"» بخصم "+_pp.discountPct+"%: السعر "+_pp.basePrice+" ← "+_pp.price+" ر.س، وحُفظ مع اشتراكك.":""));
   }catch(e){
     if(e.code==="auth/email-already-in-use"&&isOwnerEmailAddress(email,OWNER_EMAIL)){closeModal();openLogin();
       alert("هذا بريد مالك النظام ومسجل أصلاً كمالك. سجّل دخولك، ثم من لوحة المالك اضغط «اشتراكي المجاني».");
@@ -733,11 +975,14 @@ function openSubscribe(planId,period){
   period=period==="monthly"?"monthly":period==="yearly"?"yearly":(S.billingPeriod||"yearly");
   S.billingPeriod=period;
   const opts=S.plans.filter(p=>!p.archived).map(p=>{const pr=planPricing(p,S.settings);
-    return `<option value="${esc(p.id)}" ${p.id===planId?"selected":""}>${esc(p.name)} — ${period==="monthly"?pr.monthly+" ر.س/شهر":pr.yearly+" ر.س/سنة (وفّر "+pr.saving+" ر.س، خصم "+pr.discountPct+"%)"}</option>`;}).join("");
+    const pp=promoPricing(p,period,S.settings,allPromotions());
+    const base=period==="monthly"?pr.monthly+" ر.س/شهر":pr.yearly+" ر.س/سنة (وفّر "+pr.saving+" ر.س، خصم "+pr.discountPct+"%)";
+    return `<option value="${esc(p.id)}" ${p.id===planId?"selected":""}>${esc(p.name)} — ${base}${pp.promotion?" ← بعد عرض "+pp.promotion.name+": "+pp.price+" ر.س (خصم "+pp.discountPct+"%)":""}</option>`;}).join("");
   const sel=S.plans.find(p=>p.id===planId)||S.plans.find(p=>!p.archived);
   const pr=sel?planPricing(sel,S.settings):{monthly:0,yearly:0,saving:0,discountPct:0,monthlyEquivalent:0};
   $("modal").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">
   <h2>طلب اشتراك — تجربة مجانية ${TRIAL_DAYS} يوماً</h2>
+  ${promoBannerHtml()}
   <p class="small muted">يُنشأ حسابك واشتراكك التجريبي وتدخل مباشرة. السداد لاحقاً خارج النظام ويسجّله المالك،
   وفترة اشتراكك المختارة (${billingPeriodLabel(period)}) تُحفظ وتُفعَّل بعد السداد.</p>
   <div class="billing-toggle" role="group" aria-label="فترة الاشتراك">
@@ -756,6 +1001,7 @@ function openSubscribe(planId,period){
   <p class="small">${period==="monthly"
     ?`السعر الشهري <strong>${pr.monthly} ر.س/شهر</strong>. السنوي ${pr.yearly} ر.س يوفر عليك <strong>${pr.saving} ر.س</strong> (خصم ${pr.discountPct}%).`
     :`السعر السنوي <strong>${pr.yearly} ر.س/سنة</strong> بدل ${pr.twelveMonths} ر.س لاثني عشر شهراً — توفيرك <strong>${pr.saving} ر.س</strong> بخصم خاص <strong>${pr.discountPct}%</strong>، أي نحو ${pr.monthlyEquivalent} ر.س شهرياً.`}</p>
+  ${sel?promoPriceHtml(sel,period):""}
   <div class="row" style="margin-top:16px"><button class="btn primary" onclick="doSubscribe(document.getElementById('su_plan').value,'${period}')">إنشاء الحساب وبدء التجربة</button>
   <button class="btn" onclick="closeModal()">إلغاء</button></div></div></div>`;
 }
@@ -780,6 +1026,7 @@ function plansHtml(){
     <button type="button" class="${period==="yearly"?"on":""}" onclick="setBillingPeriod('yearly')">سنوي <span class="save-badge">خصم خاص حتى ${fp.discountPct}%</span></button>
   </div>
   <p class="muted" style="text-align:center">الاشتراك السنوي بخصم خاص: تدفع أقل من مجموع 12 شهراً، والتوفير ظاهر في كل خطة نسبةً ومبلغاً.</p>
+  ${promoBannerHtml()}
   <div style="text-align:center;margin:10px 0"><button class="btn" onclick="openSupportedDevices()">📡 الأجهزة المدعومة — جدول المودم والموديل</button></div>
   <div class="grid">`+
   S.plans.filter(p=>!p.archived).map((p,i)=>{const pr=planPricing(p,S.settings);
@@ -791,6 +1038,7 @@ function plansHtml(){
       :`<div class="price">${pr.yearly} ر.س <span class="small muted">/ سنة</span></div>
         <p class="small"><span class="save-badge">خصم سنوي خاص ${pr.discountPct}%</span>
         وفّر <strong>${pr.saving} ر.س</strong> بدل ${pr.twelveMonths} ر.س (12 × ${pr.monthly})، أي نحو ${pr.monthlyEquivalent} ر.س شهرياً.</p>`}
+    ${promoPriceHtml(p,period)}
     <ul><li>حتى ${esc(p.maxHomes)} منزل/موقع</li><li>حتى ${esc(p.maxMembers)} عضو وابن</li><li>حتى ${esc(p.maxDevices)} جهاز</li>
     <li>${esc(p.features||"")}</li></ul>
     <button class="btn primary" onclick="openSubscribe('${esc(p.id)}','${period}')">اطلب الاشتراك ${billingPeriodLabel(period)} وابدأ التجربة</button></div>`;}).join("")+`</div>`;
@@ -1205,26 +1453,95 @@ function guestsHtml(){
     if(!g)return `<div class="card"><h3>🛜 شبكة ضيوف — ${esc(h.name)}</h3><p class="muted">لم تُنشأ بعد.</p>
       <button class="btn primary" onclick="createGuest('${esc(h.id)}')">إنشاء شبكة ضيوف</button></div>`;
     const exp=guestExpired(g);
+    const st=guestActivationStatus(g,S.commands,h);
+    const badgeCls=st.state==="on"?"ok":st.state==="pending"?"warnb":"bad";
     return `<div class="card"><h3>🛜 شبكة ضيوف — ${esc(h.name)}
-      <span class="badge ${exp?"bad":"ok"}">${exp?"موقوفة/منتهية":"مفعّلة"}</span></h3>
-      <div class="row"><span>اسم الشبكة SSID<input id="g_ssid_${esc(g.id)}" value="${esc(g.ssid)}"></span>
-      <span>كلمة مرور مؤقتة<input id="g_pw_${esc(g.id)}" name="hn-guest-secret-${esc(g.id)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" value="${esc(g.password)}"></span>
+      <span class="badge ${badgeCls}">${esc(st.label)}</span></h3>
+      <div class="notice ${st.state==="on"?"info":""}"><strong>كيف تُفعَّل شبكة الضيوف؟</strong>
+      <ol class="steps">
+      <li>اضغط زر <strong>«تشغيل شبكة الضيوف»</strong> بالأسفل؛ يُكتب أمر تشغيل في النظام.</li>
+      <li>من يفعّلها فعلياً على راوترك هي <strong>البوابة الوسيطة</strong> المتصلة بالراوتر واي فاي أو كيبل؛ تنفّذ الأمر فتنشئ الشبكة بالاسم وكلمة المرور والحدود هنا.</li>
+      <li>حالة الأمر <strong>«بانتظار التنفيذ»</strong> تعني أن الشبكة <strong>لم تُفعَّل بعد</strong> على الراوتر؛ تتحول الحالة هنا إلى «مفعّلة على الراوتر» فقط بعد أن تبلّغ البوابة بتنفيذ الأمر.</li>
+      <li>لا بوابة لديك بعد؟ فعّلها الآن يدوياً من إعدادات راوترك: ادخل صفحة/تطبيق الراوتر ← شبكة الضيوف (Guest Wi-Fi) ← فعّلها بنفس اسم الشبكة وكلمة المرور المؤقتة وحدّي السرعة والأجهزة الظاهرة هنا، فيعمل رمز QR فوراً.</li>
+      </ol><p class="small" style="margin:4px 0 0">${esc(st.detail)}</p></div>
+      <div class="row"><span>اسم الشبكة SSID<input id="g_ssid_${esc(g.id)}" value="${esc(g.ssid)}" oninput="drawGuestQr('${esc(g.id)}')"></span>
+      <span>كلمة مرور مؤقتة<input id="g_pw_${esc(g.id)}" name="hn-guest-secret-${esc(g.id)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" value="${esc(g.password)}" oninput="drawGuestQr('${esc(g.id)}')"></span>
       <button class="btn sm" onclick="regenGuestPw('${esc(g.id)}')">توليد كلمة جديدة</button></div>
       <div class="row"><span>مدة الانتهاء (ساعات)<input id="g_hours_${esc(g.id)}" type="number" min="1" value="${esc(g.durationHours||24)}"></span>
       <span>حد السرعة Mbps<input id="g_speed_${esc(g.id)}" type="number" min="0" value="${esc(g.speedMbps||10)}"></span>
       <span>حد الأجهزة<input id="g_max_${esc(g.id)}" type="number" min="1" value="${esc(g.maxDevices||10)}"></span></div>
       <p class="small muted">تنتهي: ${g.expiresAt?esc(String(g.expiresAt).slice(0,16).replace("T"," ")):"—"}</p>
-      <div class="row"><button class="btn ${exp?"green":"danger"}" onclick="toggleGuest('${esc(g.id)}',${exp})">${exp?"تشغيل فوري":"إيقاف فوري"}</button>
+      <div class="row"><button class="btn ${exp?"green":"danger"}" onclick="toggleGuest('${esc(g.id)}',${exp})">${exp?"▶ تشغيل شبكة الضيوف":"إيقاف فوري"}</button>
       <button class="btn" onclick="saveGuest('${esc(g.id)}')">حفظ الإعدادات</button>
       <button class="btn warn" onclick="archiveItem('guestNetworks','${esc(g.id)}')">أرشفة</button></div>
-      <div style="margin-top:12px"><div class="qrbox" id="qr_${esc(g.id)}"></div>
-      <p class="small muted">رمز QR يُرسم محلياً في متصفحك؛ كلمة المرور لا تُرسل لأي خدمة خارجية.
-      إن لم يظهر الرمز انسخ النص: <code>${esc(wifiQrPayload(g.ssid,g.password))}</code>
-      <button class="btn sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(wifiQrPayload(g.ssid,g.password))}');alert('نُسخ نص الاتصال')">نسخ</button></p></div></div>`;
+      <div style="margin-top:14px;text-align:center">
+      <div class="qrbox" id="qr_${esc(g.id)}" role="img" aria-label="رمز QR للاتصال بشبكة الضيوف"></div>
+      <p class="small muted">صورة باركود QR للاتصال: يمسحها الضيف بكاميرا جواله فيتصل مباشرة دون كتابة كلمة المرور.
+      تُرسم محلياً في متصفحك بصيغة WIFI القياسية وتتحدث عند تغيير اسم الشبكة أو كلمة المرور؛ كلمة المرور لا تُرسل لأي خدمة خارجية.</p>
+      <div class="row" style="justify-content:center">
+      <button class="btn sm" onclick="downloadGuestQr('${esc(g.id)}')">⬇ تنزيل صورة QR</button>
+      <button class="btn sm" onclick="shareGuestQr('${esc(g.id)}')">مشاركة صورة QR</button>
+      <button class="btn sm" onclick="copyGuestWifiText('${esc(g.id)}')">نسخ نص الاتصال</button></div>
+      <p class="small muted">نص الاتصال: <code id="qrtext_${esc(g.id)}">${esc(wifiQrPayload(g.ssid,g.password))}</code></p></div></div>`;
   }).join("")||'<div class="card">أضف منزلاً أولاً من تبويب المنازل.</div>';
 }
-function drawQrs(){S.guestNetworks.filter(g=>!g.archived).forEach(g=>{const el=$("qr_"+g.id);
-  if(el&&typeof QRCode!=="undefined"&&!el.children.length)new QRCode(el,{text:wifiQrPayload(g.ssid,g.password),width:160,height:160});});}
+// رسم صورة QR حقيقية على canvas محلياً من مصفوفة qrMatrix (دون مكتبة خارجية)
+function guestQrCanvas(id){
+  const ssidEl=$("g_ssid_"+id),pwEl=$("g_pw_"+id);
+  const g=guestById(id);
+  const ssid=ssidEl?ssidEl.value:(g&&g.ssid)||"",pw=pwEl?pwEl.value:(g&&g.password)||"";
+  const qr=qrMatrix(wifiQrPayload(ssid,pw));
+  if(!qr)return null;
+  const quiet=4,scale=8,size=(qr.size+quiet*2)*scale;
+  const c=document.createElement("canvas");c.width=size;c.height=size;
+  c.setAttribute("aria-label","رمز QR للاتصال بشبكة الضيوف "+ssid);
+  const ctx=c.getContext("2d");
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,size,size);
+  ctx.fillStyle="#000000";
+  qr.modules.forEach((row,y)=>row.forEach((dark,x)=>{
+    if(dark)ctx.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale);}));
+  return c;
+}
+function drawGuestQr(id){
+  const el=$("qr_"+id);if(!el)return;
+  const c=guestQrCanvas(id);
+  el.innerHTML="";
+  if(c)el.appendChild(c);
+  else el.innerHTML='<span class="small" style="line-height:1.6;color:#333">اسم الشبكة أو كلمة المرور أطول من سعة رمز QR؛ قصّرهما أو انسخ نص الاتصال بالأسفل.</span>';
+  const t=$("qrtext_"+id);
+  if(t){const ssidEl=$("g_ssid_"+id),pwEl=$("g_pw_"+id),g=guestById(id);
+    t.textContent=wifiQrPayload(ssidEl?ssidEl.value:(g&&g.ssid)||"",pwEl?pwEl.value:(g&&g.password)||"");}
+}
+function drawQrs(){S.guestNetworks.filter(g=>!g.archived).forEach(g=>drawGuestQr(g.id));}
+function downloadGuestQr(id){
+  const c=guestQrCanvas(id);if(!c)return alert("تعذر رسم رمز QR؛ قصّر اسم الشبكة أو كلمة المرور.");
+  const a=document.createElement("a");a.href=c.toDataURL("image/png");
+  a.download="guest-wifi-qr.png";a.click();
+}
+async function shareGuestQr(id){
+  const c=guestQrCanvas(id);if(!c)return alert("تعذر رسم رمز QR؛ قصّر اسم الشبكة أو كلمة المرور.");
+  const g=guestById(id);
+  const text="اتصل بشبكة الضيوف: "+((g&&g.ssid)||"");
+  try{
+    const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+    const file=new File([blob],"guest-wifi-qr.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:"شبكة الضيوف",text});return;
+    }
+    if(navigator.share){await navigator.share({title:"شبكة الضيوف",text:text+" — امسح رمز QR المرفق بعد تنزيله"});return;}
+    throw new Error("no-share");
+  }catch(e){
+    if(e&&e.name==="AbortError")return;
+    downloadGuestQr(id);
+    alert("المشاركة المباشرة غير متاحة في متصفحك؛ نُزّلت صورة QR لتشاركها من جهازك.");
+  }
+}
+async function copyGuestWifiText(id){
+  const t=$("qrtext_"+id),g=guestById(id);
+  const text=t?t.textContent:wifiQrPayload(g&&g.ssid,g&&g.password);
+  try{await navigator.clipboard.writeText(text);alert("نُسخ نص الاتصال");}
+  catch(e){prompt("انسخ نص الاتصال:",text);}
+}
 function createGuest(homeId){if(!guardEdit())return;
   S.guestNetworks.push({id:uid("guest"),homeId,ssid:"ضيوف-منزلي",password:genGuestPassword(12),enabled:false,createdAt:new Date().toISOString(),passwordChangedAt:new Date().toISOString(),enabledAt:null,
     durationHours:24,expiresAt:null,speedMbps:10,maxDevices:10,archived:false});
@@ -1454,6 +1771,9 @@ function ownerSubsHtml(){
     <p class="small muted">الخطة: ${esc((planById(sub&&sub.planId)||{}).name||t.planId||"—")}
     · الحالة: <span class="badge ${subscriptionActive(sub)?"ok":"bad"}">${esc(subscriptionStatusLabel(sub))}</span> حتى ${fmtDate(sub&&correctedSubscriptionEnd(sub))}
     ${sub&&sub.billingPeriod?`· الفترة: ${billingPeriodLabel(sub.billingPeriod)}`:""}</p>
+    ${sub&&sub.promotion?`<p class="small"><span class="save-badge">🎉 عرض ${esc(sub.promotion.name||"")}</span>
+     خصم ${esc(sub.promotion.discountPct)}%: السعر ${esc(sub.promotion.priceBefore)} ← <strong>${esc(sub.promotion.priceAfter)} ر.س</strong>
+     · ${esc(sub.promotion.benefitLabel||"")}${sub.promotion.benefitEndsAt?" حتى "+fmtDate(sub.promotion.benefitEndsAt):""}</p>`:""}
     ${sub&&sub.paymentLog&&sub.paymentLog.length?`<p class="small">آخر سداد مسجل: ${esc(sub.paymentLog[sub.paymentLog.length-1].amount)} ر.س في ${fmtDate(sub.paymentLog[sub.paymentLog.length-1].at)} ${esc(sub.paymentLog[sub.paymentLog.length-1].note||"")}</p>`:""}
     <div class="row">
       <select id="os_plan_${esc(t.id)}">${S.plans.map(p=>{const pr=planPricing(p,S.settings);return `<option value="${esc(p.id)}" ${sub&&sub.planId===p.id?"selected":""}>${esc(p.name)} — شهري ${pr.monthly} / سنوي ${pr.yearly} ر.س (خصم ${pr.discountPct}%)</option>`;}).join("")}</select>
@@ -1482,9 +1802,17 @@ async function ownerSubUpdate(tid,patch){
 function ownerActivate(tid){const planId=$("os_plan_"+tid).value;
   const period=($("os_period_"+tid)&&$("os_period_"+tid).value)==="monthly"?"monthly":"yearly";
   const pr=planPricing(planById(planId)||{},S.settings);
-  ownerSubUpdate(tid,{planId,billingPeriod:period,price:subscriptionPriceForPeriod(planById(planId)||{},period,S.settings),
+  const sub=S.allSubs.find(x=>x.tenantId===tid);
+  const pp=promoPricing(planById(planId)||{},period,S.settings,allPromotions());
+  // إن كان للاشتراك عرض محفوظ من وقت اشتراكه ولم يوجد عرض سارٍ الآن، يبقى عرضه وسعره
+  const keep=sub&&sub.promotion&&!pp.promotion&&sub.planId===planId&&sub.billingPeriod===period;
+  ownerSubUpdate(tid,{planId,billingPeriod:period,
+    price:keep?sub.price:pp.price,priceBefore:keep?(sub.priceBefore||pp.basePrice):pp.basePrice,
+    promotion:keep?sub.promotion:pp.promotion,
     annualDiscountPct:pr.discountPct,annualSaving:pr.saving,
-    status:"active",startsAt:todayStr(),endsAt:subscriptionPeriodEnd(period,todayStr())});}
+    status:"active",startsAt:todayStr(),endsAt:subscriptionPeriodEnd(period,todayStr())});
+  const applied=keep?sub.promotion:pp.promotion;
+  if(applied)alert("فُعّل الاشتراك مع عرض «"+applied.name+"» بخصم "+applied.discountPct+"%: السعر "+applied.priceBefore+" ← "+applied.priceAfter+" ر.س، و"+(applied.benefitLabel||"")+".");}
 function ownerSuspend(tid){if(confirm("إيقاف اشتراك هذا المشترك؟ يوقف التعديل وتبقى بياناته للقراءة."))ownerSubUpdate(tid,{status:"suspended"});}
 function ownerPayment(tid){const amount=prompt("مبلغ السداد الخارجي (ر.س):");if(amount===null)return;
   const note=prompt("ملاحظة السداد (تحويل/نقد…):","")||"";
@@ -1537,7 +1865,8 @@ function ownerContactHtml(){
   const sel=selectedContactRows(promo);
   const subject=S.contactSubject||tpl.subject,body=S.contactBody||tpl.body;
   const first=sel[0];
-  const preview=first?fillContactTemplate(body,first.tenant,first.sub,first.plan&&first.plan.name):body;
+  const livePromo=livePromotions()[0]||null;
+  const preview=first?fillContactTemplate(body,first.tenant,first.sub,first.plan&&first.plan.name,livePromo):fillContactTemplate(body,null,null,"",livePromo);
   return `<div class="card"><h3>📣 مركز التواصل مع المشتركين</h3>
   <p class="small muted">تواصل مع الفاعلين وغير الفاعلين أو الجميع، جماعياً بالبريد أو على انفراد بواتساب، لنشر الإعلانات والترويج للخدمات.
   <strong>تنبيه المجانية:</strong> الإرسال الجماعي المباشر من داخل النظام يحتاج خدمة بريد/واتساب مدفوعة، فلا يُفعَّل حفاظاً على المجانية الكاملة؛
@@ -1553,8 +1882,11 @@ function ownerContactHtml(){
       ${Object.keys(CONTACT_TEMPLATES).map(k=>`<option value="${k}" ${S.contactTemplate===k?"selected":""}>${esc(CONTACT_TEMPLATES[k].label)}${CONTACT_TEMPLATES[k].promo?" (ترويجي)":""}</option>`).join("")}</select>
   </div>
   ${promo?`<p class="small">هذه رسالة ترويجية: تُستبعد تلقائياً حسابات غير الموافقين على الترويج${excluded?" ("+excluded+" مستبعد في التصفية الحالية)":""}.</p>`:""}
+  ${livePromo?`<div class="promo-banner" style="text-align:right">🎉 <strong>عرض سارٍ الآن:</strong> ${esc(promotionSummary(livePromo))}
+   <span class="small muted">يُدرج تلقائياً في قالب العرض الترويجي مكان {promo}.</span></div>`
+   :promo?`<p class="small muted">لا عرض سارٍ الآن؛ أنشئ عرضاً من «الخطط والإعدادات» ليُدرج تلقائياً في قالب العرض الترويجي.</p>`:""}
   <label>موضوع البريد</label><input value="${esc(subject)}" oninput="S.contactSubject=this.value">
-  <label>نص الرسالة (قابل للتحرير؛ {name} الاسم، {plan} الخطة، {endsAt} تاريخ الانتهاء)</label>
+  <label>نص الرسالة (قابل للتحرير؛ {name} الاسم، {plan} الخطة، {endsAt} تاريخ الانتهاء، {promo} العرض الساري)</label>
   <textarea rows="6" oninput="S.contactBody=this.value">${esc(body)}</textarea>
   <p class="small muted">معاينة لأول مختار: ${esc(preview).replace(/\n/g,"<br>")}</p>
   <div class="row">
@@ -1578,9 +1910,9 @@ function ownerContactHtml(){
     ${r.tenant.lastContactAt?" · آخر تواصل: "+fmtDate(r.tenant.lastContactAt):""}</span></span></label>
     <div class="row">
       ${r.phone?`<a class="btn sm green" target="_blank" rel="noopener noreferrer"
-        href="${esc(whatsappLink(r.phone,fillContactTemplate(body,r.tenant,r.sub,r.plan&&r.plan.name)))}"
+        href="${esc(whatsappLink(r.phone,fillContactTemplate(body,r.tenant,r.sub,r.plan&&r.plan.name,livePromotions()[0]||null)))}"
         onclick="recordContact('${esc(r.tenant.id)}')">واتساب على انفراد</a>`:'<span class="small muted">لا جوال لواتساب</span>'}
-      ${r.email?`<a class="btn sm" href="${esc(mailtoLink([r.email],subject,fillContactTemplate(body,r.tenant,r.sub,r.plan&&r.plan.name)))}"
+      ${r.email?`<a class="btn sm" href="${esc(mailtoLink([r.email],subject,fillContactTemplate(body,r.tenant,r.sub,r.plan&&r.plan.name,livePromotions()[0]||null)))}"
         onclick="recordContact('${esc(r.tenant.id)}')">بريد على انفراد</a>`:""}
       <button class="btn sm" onclick="ownerEditContact('${esc(r.tenant.id)}')">تحديث بيانات التواصل</button>
     </div></div>`).join("")||'<div class="card">لا مشتركون مطابقون للتصفية والبحث الحاليين.</div>');
@@ -1602,15 +1934,14 @@ async function copyContactList(kind){
 function ownerPlansHtml(){
   return S.plans.map(p=>`<div class="card"><h3>${esc(p.name)} ${p.archived?'<span class="badge bad">مؤرشفة</span>':""}</h3>
    <div class="row"><span>الاسم<input id="p_name_${esc(p.id)}" value="${esc(p.name)}"></span>
-   <span>السعر الشهري ر.س<input id="p_month_${esc(p.id)}" type="number" min="0" value="${esc(planPricing(p,S.settings).monthly)}"></span>
-   <span>السعر السنوي ر.س<input id="p_price_${esc(p.id)}" type="number" min="0" value="${esc(planPricing(p,S.settings).yearly)}"></span>
-   <span>خصم سنوي خاص %<input id="p_disc_${esc(p.id)}" type="number" min="0" max="90" value="${esc(planPricing(p,S.settings).discountPct)}"></span>
+   <span>الاشتراك الشهري ر.س<input id="p_month_${esc(p.id)}" type="number" min="0" value="${esc(planPricing(p,S.settings).monthly)}" oninput="previewPlanYearly('${esc(p.id)}')"></span>
+   <span>نسبة الخصم السنوي %<input id="p_disc_${esc(p.id)}" type="number" min="0" max="90" step="0.1" value="${esc(planPricing(p,S.settings).discountPct)}" oninput="previewPlanYearly('${esc(p.id)}')"></span>
+   <span>الاشتراك السنوي (محسوب تلقائياً)<input id="p_yearly_${esc(p.id)}" type="number" readonly value="${esc(planPricing(p,S.settings).yearly)}" aria-readonly="true"></span>
    <span>منازل<input id="p_homes_${esc(p.id)}" type="number" value="${esc(p.maxHomes)}"></span>
    <span>أعضاء<input id="p_members_${esc(p.id)}" type="number" value="${esc(p.maxMembers)}"></span>
    <span>أجهزة<input id="p_devices_${esc(p.id)}" type="number" value="${esc(p.maxDevices)}"></span></div>
-   <p class="small muted">الخصم السنوي الحالي: <strong>${planPricing(p,S.settings).discountPct}%</strong> — توفير المشترك
-   <strong>${planPricing(p,S.settings).saving} ر.س</strong> بدل ${planPricing(p,S.settings).twelveMonths} ر.س لاثني عشر شهراً.
-   عدّل الشهري ونسبة الخصم ثم احفظ فيُحسب السنوي تلقائياً، أو عدّل السنوي مباشرة فيُحسب الخصم الفعلي منه.</p>
+   <p class="small muted" id="p_calc_${esc(p.id)}">${planCalcText(planPricing(p,S.settings))}</p>
+   <p class="small muted">أدخل الاشتراك الشهري فقط ونسبة الخصم السنوي، والنظام يحسب الاشتراك السنوي تلقائياً = الشهري × 12 بعد خصم النسبة. لا إدخال يدوي للسنوي.</p>
    <label>المزايا</label><input id="p_feat_${esc(p.id)}" value="${esc(p.features||"")}">
    <div class="row" style="margin-top:10px"><button class="btn primary" onclick="ownerSavePlan('${esc(p.id)}')">حفظ الخطة</button>
    <button class="btn warn" onclick="ownerArchivePlan('${esc(p.id)}',${!p.archived})">${p.archived?"استعادة":"أرشفة"}</button></div></div>`).join("")+
@@ -1621,21 +1952,108 @@ function ownerPlansHtml(){
    <button class="btn primary" onclick="ownerSaveSettings()">حفظ الإعدادات</button></div>
    <label>قائمة الراوترات المدعومة (سطر لكل طراز: الشركة|الاسم العربي|الطراز|full أو partial|ملاحظة — طراز فارغ يعني الشركة عموماً)</label>
    <textarea id="set_routers" rows="8">${esc((S.settings.supportedRouters||DEFAULT_SUPPORTED_ROUTERS).map(r=>[r.brand,r.brandAr||"",r.model||"",r.level||"partial",r.note||""].join("|")).join("\n"))}</textarea>
-   <p class="small muted">تظهر نتيجة اختبار التوافق للزوار فور الحفظ. ابدأ بهواوي/بروفي 5G ومنها H155-381، وأضف الطرازات المطلوبة بعد تطوير دعمها.</p></div>`;
+   <p class="small muted">تظهر نتيجة اختبار التوافق للزوار فور الحفظ. ابدأ بهواوي/بروفي 5G ومنها H155-381، وأضف الطرازات المطلوبة بعد تطوير دعمها.</p></div>`
+  +ownerPromotionsHtml();
+}
+function planCalcText(pr){
+  return `السنوي قبل الخصم: <strong>${pr.twelveMonths} ر.س</strong> (12 × ${pr.monthly}) ← بعد خصم ${pr.discountPct}%: <strong>${pr.yearly} ر.س</strong> — توفير المشترك <strong>${pr.saving} ر.س</strong>.`;
+}
+function previewPlanYearly(id){
+  const monthly=Math.max(0,Number($("p_month_"+id).value)||0);
+  const disc=Math.min(90,Math.max(0,Number($("p_disc_"+id).value)||0));
+  const pr=planPricing({priceMonth:monthly,annualDiscountPct:disc},S.settings);
+  const y=$("p_yearly_"+id);if(y)y.value=pr.yearly;
+  const c=$("p_calc_"+id);if(c)c.innerHTML=planCalcText(pr);
 }
 async function ownerSavePlan(id){const p=planById(id);
   const monthly=Math.max(0,Number($("p_month_"+id).value)||0);
   const disc=Math.min(90,Math.max(0,Number($("p_disc_"+id).value)||0));
-  let yearly=Math.max(0,Number($("p_price_"+id).value)||0);
-  const old=planPricing(p,S.settings);
-  // إن غيّر المالك الشهري أو نسبة الخصم ولم يغيّر السنوي، يُحسب السنوي من الخصم الخاص
-  if(monthly!==old.monthly||disc!==old.discountPct){
-    if(yearly===old.yearly)yearly=Math.round(monthly*12*(1-disc/100));
-  }
-  Object.assign(p,{name:$("p_name_"+id).value.trim(),priceMonth:monthly,priceYear:yearly,annualDiscountPct:disc,
+  const pr=planPricing({priceMonth:monthly,annualDiscountPct:disc},S.settings);
+  // السنوي محسوب دائماً من الشهري ونسبة الخصم؛ يُحفظ priceYear المحسوب توافقاً فقط
+  Object.assign(p,{name:$("p_name_"+id).value.trim(),priceMonth:monthly,priceYear:pr.yearly,annualDiscountPct:disc,
     maxHomes:Number($("p_homes_"+id).value)||0,maxMembers:Number($("p_members_"+id).value)||0,
     maxDevices:Number($("p_devices_"+id).value)||0,features:$("p_feat_"+id).value.trim()});
-  const {id:_id,...data}=p;await saveDoc("plans/"+id,data);render();}
+  const {id:_id,...data}=p;await saveDoc("plans/"+id,data);render();
+  alert("حُفظت الخطة: شهري "+monthly+" ر.س، وسنوي محسوب "+pr.yearly+" ر.س بعد خصم "+disc+"% (قبل الخصم "+pr.twelveMonths+"، التوفير "+pr.saving+" ر.س).");}
+
+/* ---------- عروض ترويجية بالمناسبات (يديرها المالك) ---------- */
+function ownerPromotionsHtml(){
+  const list=allPromotions();
+  const ed=list.find(x=>x.id===S.editingPromoId)||null;
+  const v=(k,d)=>esc(ed&&ed[k]!=null?ed[k]:(d==null?"":d));
+  const planChecks=S.plans.filter(pl=>!pl.archived).map(pl=>
+    `<label style="display:inline-flex;gap:6px;align-items:center;width:auto;margin:4px 10px 4px 0">
+     <input type="checkbox" class="promo-plan" value="${esc(pl.id)}" style="width:auto"
+     ${ed&&Array.isArray(ed.planIds)&&ed.planIds.includes(pl.id)?"checked":""}> ${esc(pl.name)}</label>`).join("");
+  return `<div class="card"><h3>🎉 العروض الترويجية بالمناسبات</h3>
+   <p class="small muted">أنشئ عرضاً لمناسبة (يوم وطني، رمضان، عودة مدارس…) بفترة سريان ونسبة خصم للاشتراك الشهري أو السنوي أو كليهما،
+   ومدة استفادة بعدد أشهر أو سنوات. العرض الساري يظهر في صفحة الخطط ونموذج الاشتراك ويُطبق تلقائياً على السعر عند الاشتراك خلال فترته ويُحفظ مع الاشتراك.</p>
+   <div class="row"><span>اسم العرض<input id="pr_name" value="${v("name")}" placeholder="عرض اليوم الوطني"></span>
+   <span>المناسبة<input id="pr_occasion" value="${v("occasion")}" placeholder="اليوم الوطني"></span></div>
+   <div class="row"><span>ساري من<input id="pr_from" type="date" value="${v("startsAt",todayStr())}"></span>
+   <span>ساري إلى<input id="pr_to" type="date" value="${v("endsAt",addDays(todayStr(),30))}"></span>
+   <span>خصم الشهري %<input id="pr_month_pct" type="number" min="0" max="90" value="${v("monthlyDiscountPct",0)}"></span>
+   <span>خصم السنوي %<input id="pr_year_pct" type="number" min="0" max="90" value="${v("yearlyDiscountPct",0)}"></span></div>
+   <div class="row"><span>مدة الاستفادة<input id="pr_benefit_value" type="number" min="1" value="${v("benefitValue",1)}"></span>
+   <span>وحدة المدة<select id="pr_benefit_unit">
+     <option value="months" ${ed&&ed.benefitUnit==="months"?"selected":""}>أشهر</option>
+     <option value="years" ${!ed||ed.benefitUnit==="years"?"selected":""}>سنوات</option></select></span>
+   <label style="display:flex;gap:8px;align-items:center"><input id="pr_active" type="checkbox" style="width:auto" ${!ed||ed.active!==false?"checked":""}> مفعّل</label></div>
+   <p class="small muted" style="margin-bottom:2px">الخطط المشمولة (اتركها كلها دون تأشير ليشمل العرض كل الخطط):</p>
+   <div>${planChecks}</div>
+   <div class="row" style="margin-top:12px">
+   <button class="btn primary" onclick="ownerSavePromotion()">${ed?"حفظ تعديل العرض":"إنشاء العرض"}</button>
+   ${ed?`<button class="btn" onclick="S.editingPromoId='';render()">إلغاء التعديل</button>`:""}</div></div>`
+  +(list.map(pr=>{
+    const live=promotionLive(pr);
+    return `<div class="card"><strong>🎉 ${esc(pr.name||"عرض")}</strong>${pr.occasion?" — "+esc(pr.occasion):""}
+     <span class="badge ${live?"ok":pr.archived?"bad":"warnb"}">${pr.archived?"مؤرشف":live?"سارٍ الآن":pr.active===false?"موقوف":"خارج فترة السريان"}</span>
+     <p class="small">${esc(promotionSummary(pr))}<br>
+     <span class="muted">الخطط: ${Array.isArray(pr.planIds)&&pr.planIds.length?esc(pr.planIds.map(id=>(planById(id)||{}).name||id).join("، ")):"كل الخطط"}</span></p>
+     <div class="row">
+     <button class="btn sm" onclick="S.editingPromoId='${esc(pr.id)}';render()">تعديل</button>
+     <button class="btn sm ${pr.active===false?"green":"danger"}" onclick="ownerTogglePromotion('${esc(pr.id)}')">${pr.active===false?"تفعيل":"إيقاف"}</button>
+     <button class="btn sm warn" onclick="ownerArchivePromotion('${esc(pr.id)}',${!pr.archived})">${pr.archived?"استعادة":"أرشفة"}</button>
+     </div></div>`;}).join("")||'<div class="card muted">لا عروض بعد؛ أنشئ أول عرض من النموذج بالأعلى.</div>');
+}
+async function savePromotions(list){
+  S.settings.promotions=list;
+  await saveDoc("platform/settings",S.settings);
+}
+async function ownerSavePromotion(){
+  const name=$("pr_name").value.trim();
+  const from=$("pr_from").value,to=$("pr_to").value;
+  const mPct=Math.min(90,Math.max(0,Number($("pr_month_pct").value)||0));
+  const yPct=Math.min(90,Math.max(0,Number($("pr_year_pct").value)||0));
+  if(!name)return alert("أدخل اسم العرض.");
+  if(!from||!to||to<from)return alert("حدد فترة سريان صحيحة: من تاريخ إلى تاريخ لاحق.");
+  if(mPct<=0&&yPct<=0)return alert("أدخل نسبة خصم للشهري أو السنوي أو كليهما.");
+  const benefitValue=Math.max(1,Number($("pr_benefit_value").value)||1);
+  const benefitUnit=$("pr_benefit_unit").value==="months"?"months":"years";
+  const planIds=Array.from(document.querySelectorAll(".promo-plan:checked")).map(x=>x.value);
+  const list=allPromotions().slice();
+  const data={name,occasion:$("pr_occasion").value.trim(),startsAt:from,endsAt:to,
+    monthlyDiscountPct:mPct,yearlyDiscountPct:yPct,benefitValue,benefitUnit,
+    benefitMonths:benefitUnit==="years"?benefitValue*12:benefitValue,
+    planIds,active:$("pr_active").checked,archived:false,updatedAt:new Date().toISOString()};
+  const i=list.findIndex(x=>x.id===S.editingPromoId);
+  if(i>=0)list[i]=Object.assign({},list[i],data);
+  else list.unshift(Object.assign({id:uid("promo"),createdAt:new Date().toISOString()},data));
+  S.editingPromoId="";
+  await savePromotions(list);render();
+  alert("حُفظ العرض «"+name+"». "+(promotionLive(data)?"وهو سارٍ الآن ويظهر في صفحة الخطط ونموذج الاشتراك.":"سيظهر عند بدء فترة سريانه إن كان مفعّلاً."));
+}
+async function ownerTogglePromotion(id){
+  const list=allPromotions().map(pr=>pr.id===id?Object.assign({},pr,{active:pr.active===false}):pr);
+  await savePromotions(list);render();
+}
+async function ownerArchivePromotion(id,archive){
+  if(!confirm(archive?"أرشفة العرض؟ لا حذف، ويمكن استعادته.":"استعادة العرض؟"))return;
+  const list=allPromotions().map(pr=>pr.id===id
+    ?Object.assign({},pr,{archived:archive,archivedAt:archive?new Date().toISOString():null}):pr);
+  if(S.editingPromoId===id)S.editingPromoId="";
+  await savePromotions(list);render();
+}
 async function ownerArchivePlan(id,archive){const p=planById(id);p.archived=archive;await saveDoc("plans/"+id,{archived:archive});render();}
 async function ownerSaveSettings(){S.settings.extraAdFee=Number($("set_fee").value)||0;
   S.settings.annualDiscountPct=Math.min(90,Math.max(0,Number($("set_disc")&&$("set_disc").value)||0));S.settings.bannerText=$("set_banner").value.trim();

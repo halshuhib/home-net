@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -32,7 +32,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
   t("ثلاث خطط افتراضية بحدود وأسعار", () => {
     assert.strictEqual(api.DEFAULT_PLANS.length, 3);
-    api.DEFAULT_PLANS.forEach(p => assert(p.maxHomes > 0 && p.maxMembers > 0 && p.maxDevices > 0 && p.priceYear > 0));
+    api.DEFAULT_PLANS.forEach(p => assert(p.maxHomes > 0 && p.maxMembers > 0 && p.maxDevices > 0 && p.priceMonth > 0 && p.annualDiscountPct > 0 && !('priceYear' in p)));
   });
   // انتهاء الضيوف
   t("انتهاء شبكة الضيوف بالمدة والإيقاف", () => {
@@ -224,7 +224,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
   t("اشتراك مالك النظام المجاني بأعلى خطة وتوجيه بريده من نموذج الزوار", () => {
     assert.strictEqual(api.highestPlan(api.DEFAULT_PLANS).id,"smallbiz");
-    assert.strictEqual(api.highestPlan([{id:"a",priceYear:10},{id:"b",priceYear:99,archived:true},{id:"c",priceYear:50}]).id,"c");
+    assert.strictEqual(api.highestPlan([{id:"a",priceMonth:10},{id:"b",priceMonth:99,archived:true},{id:"c",priceMonth:50}]).id,"c");
     assert(api.isOwnerEmailAddress(" Halshuhiyb@Gmail.com ","halshuhiyb@gmail.com"));
     assert(!api.isOwnerEmailAddress("other@example.com","halshuhiyb@gmail.com"));
     ["اشتراكي المجاني","createOwnerFreeSubscription","ownerFree:true","دون سداد",
@@ -288,7 +288,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert.strictEqual(api.addMonths("2024-02-29",12),"2025-02-28");
     assert.strictEqual(api.billingPeriodLabel("monthly"),"شهري");
     ["مبدّل فترة الاشتراك","خصم سنوي خاص","وفّر","setBillingPeriod","billingPeriod",
-     "السعر الشهري ر.س","خصم سنوي خاص افتراضي","تفعيل بالفترة المختارة","setOwnerBillingPeriod"]
+     "الاشتراك الشهري ر.س","خصم سنوي خاص افتراضي","تفعيل بالفترة المختارة","setOwnerBillingPeriod"]
       .forEach(x=>assert(html.includes(x),x));
     // التجربة 14 يوماً باقية وفترة المشترك والمالك محفوظة
     assert(html.includes("TRIAL_DAYS = 14"));
@@ -384,6 +384,109 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert(!html.includes('${esc(sub?sub.status'));
     assert(!html.includes('${esc(S.sub?S.sub.status'));
   });
+
+  t("تسعير: الشهري ونسبة الخصم فقط والسنوي محسوب تلقائياً قبل/بعد", () => {
+    // 12 شهرياً وخصم 30% => قبل 144 وبعد 101 وتوفير 43
+    const pr=api.planPricing({priceMonth:12,annualDiscountPct:30},{});
+    assert.strictEqual(pr.twelveMonths,144);assert.strictEqual(pr.beforeYearly,144);
+    assert.strictEqual(pr.yearly,101);assert.strictEqual(pr.saving,43);assert.strictEqual(pr.discountPct,30);
+    // تغيير النسبة يخصم السنوي تلقائياً دون أي سعر سنوي مدخل
+    assert.strictEqual(api.planPricing({priceMonth:12,annualDiscountPct:50},{}).yearly,72);
+    assert.strictEqual(api.planPricing({priceMonth:12,annualDiscountPct:0},{}).yearly,144);
+    // الخطط الافتراضية أسعارها السنوية المحسوبة كما كانت معروضة
+    const byId=id=>api.planPricing(api.DEFAULT_PLANS.find(x=>x.id===id),{});
+    assert.strictEqual(byId("basic").yearly,99);
+    assert.strictEqual(byId("family").yearly,199);
+    assert.strictEqual(byId("smallbiz").yearly,499);
+    // لا حقل إدخال سنوي يدوي في نموذج الخطة؛ المحسوب للقراءة فقط مع معاينة حية
+    assert(!html.includes('id="p_price_'));
+    ["الاشتراك السنوي (محسوب تلقائياً)","readonly","previewPlanYearly","planCalcText",
+     "أدخل الاشتراك الشهري فقط ونسبة الخصم السنوي","السنوي قبل الخصم"]
+      .forEach(x=>assert(html.includes(x),x));
+  });
+
+  t("عروض مناسبات: سريان ونسبة شهرية/سنوية ومدة استفادة وخطط مشمولة", () => {
+    const promo={id:"pr1",name:"عرض اليوم الوطني",occasion:"اليوم الوطني",
+      startsAt:"2026-09-20",endsAt:"2026-09-30",monthlyDiscountPct:20,yearlyDiscountPct:40,
+      benefitValue:2,benefitUnit:"years",planIds:["family"],active:true,archived:false};
+    const fam=api.DEFAULT_PLANS.find(x=>x.id==="family");
+    const basic=api.DEFAULT_PLANS.find(x=>x.id==="basic");
+    assert(api.promotionLive(promo,"2026-09-23"));
+    assert(!api.promotionLive(promo,"2026-10-01"));
+    assert(!api.promotionLive(Object.assign({},promo,{active:false}),"2026-09-23"));
+    assert(!api.promotionLive(Object.assign({},promo,{archived:true}),"2026-09-23"));
+    assert.strictEqual(api.promotionBenefitMonths(promo),24);
+    assert.strictEqual(api.promotionBenefitMonths({benefitValue:3,benefitUnit:"months"}),3);
+    // سنوي: 199 قبل، خصم 40% => 119 بعد، ولقطة كاملة للحفظ مع الاشتراك
+    const pp=api.promoPricing(fam,"yearly",{},[promo],"2026-09-23");
+    assert.strictEqual(pp.basePrice,199);assert.strictEqual(pp.price,119);
+    assert.strictEqual(pp.discountPct,40);assert.strictEqual(pp.discountAmount,80);
+    assert.strictEqual(pp.promotion.name,"عرض اليوم الوطني");
+    assert.strictEqual(pp.promotion.priceBefore,199);assert.strictEqual(pp.promotion.priceAfter,119);
+    assert.strictEqual(pp.promotion.benefitMonths,24);
+    assert.strictEqual(pp.promotion.benefitEndsAt,"2028-09-23");
+    // شهري: 24 قبل، خصم 20% => 19 بعد
+    const pm=api.promoPricing(fam,"monthly",{},[promo],"2026-09-23");
+    assert.strictEqual(pm.price,19);assert.strictEqual(pm.discountPct,20);
+    // خطة غير مشمولة وخارج الفترة: لا خصم
+    assert.strictEqual(api.promoPricing(basic,"yearly",{},[promo],"2026-09-23").promotion,null);
+    assert.strictEqual(api.promoPricing(fam,"yearly",{},[promo],"2026-12-13").price,199);
+    // خطط فارغة = كل الخطط، وأفضل عرض هو الأعلى نسبة
+    const all=Object.assign({},promo,{id:"pr2",planIds:[],yearlyDiscountPct:10});
+    assert(api.promotionApplies(all,"basic","yearly","2026-09-23"));
+    assert.strictEqual(api.bestPromotion([all,promo],"family","yearly","2026-09-23").id,"pr1");
+    assert.strictEqual(api.activePromotions([promo,all],"2026-09-23").length,2);
+    assert(api.promotionSummary(promo).includes("خصم 40% على السنوي"));
+    // قالب العرض الترويجي يدرج العرض الساري
+    const body=api.fillContactTemplate(api.CONTACT_TEMPLATES.offer.body,{name:"أحمد"},null,"العائلية",promo);
+    assert(body.includes("عرض اليوم الوطني")&&body.includes("خصم 40%"));
+    ["ownerPromotionsHtml","ownerSavePromotion","ownerTogglePromotion","ownerArchivePromotion",
+     "العروض الترويجية بالمناسبات","مدة الاستفادة","الخطط المشمولة","promoBannerHtml","promoPriceHtml",
+     "promotion:_pp.promotion","priceBefore:_pp.basePrice","عرض سارٍ الآن"]
+      .forEach(x=>assert(html.includes(x),x));
+  });
+
+  t("باركود QR صورة محلية حقيقية بصيغة WIFI دون مكتبة خارجية", () => {
+    const payload=api.wifiQrPayload("ضيوف-منزلي","TestPass1234");
+    const qr=api.qrMatrix(payload);
+    assert(qr&&qr.size>=25&&qr.modules.length===qr.size);
+    assert(qr.modules.every(r=>r.length===qr.size));
+    // عيون التحديد الثلاث في الزوايا
+    assert(qr.modules[0][0]&&qr.modules[0][6]&&qr.modules[6][0]);
+    assert(qr.modules[3][3]&&qr.modules[3][qr.size-4]&&qr.modules[qr.size-4][3]);
+    // تغيير كلمة المرور يغيّر الصورة، والنص الطويل جداً يعيد null بصراحة
+    const qr2=api.qrMatrix(api.wifiQrPayload("ضيوف-منزلي","OtherPass987"));
+    assert(JSON.stringify(qr.modules)!==JSON.stringify(qr2.modules));
+    assert.strictEqual(api.qrMatrix("x".repeat(300)),null);
+    assert(api.qrMatrix("x".repeat(140)));
+    // لا مكتبة QR خارجية، والرسم على canvas مع تنزيل ومشاركة ونسخ وتحديث عند التعديل
+    assert(!/qrcodejs|cdnjs[^"]*qr/i.test(html));
+    ["guestQrCanvas","drawGuestQr","downloadGuestQr","shareGuestQr","copyGuestWifiText",
+     "تنزيل صورة QR","مشاركة صورة QR","نسخ نص الاتصال","oninput=\"drawGuestQr(",
+     "صورة باركود QR للاتصال","image/png"]
+      .forEach(x=>assert(html.includes(x),x));
+  });
+
+  t("شبكة الضيوف: خطوات تفعيل صادقة وحالة بانتظار البوابة/مفعّلة/موقوفة", () => {
+    const now=Date.now();
+    const g={id:"g1",homeId:"h1",ssid:"ضيوف",enabled:true,
+      expiresAt:new Date(now+3600000).toISOString()};
+    const pending=[{type:"guest_on",status:"pending",createdAt:"2026-12-13T07:00:00Z",payload:{guestId:"g1"}}];
+    const stP=api.guestActivationStatus(g,pending,{gatewayStatus:"unknown"},now);
+    assert.strictEqual(stP.state,"pending");
+    assert(stP.label.includes("بانتظار البوابة")&&stP.label.includes("لم تُفعَّل بعد"));
+    assert(stP.detail.includes("بانتظار التنفيذ"));
+    const done=[{type:"guest_on",status:"done",createdAt:"2026-12-13T07:05:00Z",payload:{guestId:"g1"}}];
+    assert.strictEqual(api.guestActivationStatus(g,done,{gatewayStatus:"online"},now).state,"on");
+    assert.strictEqual(api.guestActivationStatus(Object.assign({},g,{enabled:false}),done,{},now).state,"off");
+    const failed=[{type:"guest_on",status:"failed",createdAt:"2026-12-13T07:06:00Z",payload:{guestId:"g1"}}];
+    assert.strictEqual(api.guestActivationStatus(g,failed,{},now).state,"failed");
+    ["كيف تُفعَّل شبكة الضيوف؟","البوابة الوسيطة","لم تُفعَّل بعد على الراوتر",
+     "فعّلها الآن يدوياً من إعدادات راوترك","Guest Wi-Fi","▶ تشغيل شبكة الضيوف",
+     "guestActivationStatus(g,S.commands,h)"]
+      .forEach(x=>assert(html.includes(x),x));
+  });
+
 
   console.log("\n" + passed + " اختباراً ناجحاً");
 })().catch(e => { console.error("✗", e); process.exit(1); });
