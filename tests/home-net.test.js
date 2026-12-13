@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.10.0");
-    assert(html.includes("الإصدار 1.10.0")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.10.1");
+    assert(html.includes("الإصدار 1.10.1")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -739,7 +739,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert(!api.adIsLive(draft,"2026-12-13"));
     assert.strictEqual(api.adStateLabel(draft,"2026-12-13"),"مسودة");
     ["حفظ كمسودة","مسودات الإعلانات","مسوداتي","ownerActivateDraftAd","activateMyDraftAd",
-     "ownerEditAd","editMyAd","حفظ كمسودة الآن","حُفظت المسودة"].forEach(x=>assert(html.includes(x),x));
+     "ownerEditAd","editMyAd","حفظ كمسودة","حُفظت المسودة"].forEach(x=>assert(html.includes(x),x));
     // قواعد انتقالات مسودة المشترك دون تعليم مدفوع مسدداً بنفسه
     assert(rules.includes("resource.data.get('draft', false) == true"));
     assert(rules.includes("إرسال مسودة مدفوعة للمالك"));
@@ -759,10 +759,51 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert.strictEqual(api.clampBannerSpeed(99),30);
     assert.strictEqual(api.clampBannerSpeed(7),7);
     ["banner-carousel","banner-track","banner-arrow","banner-dot","initCarousels",
-     "carouselMove","carouselGo","mouseenter","touchstart","bannerSpeedSec",
+     "carouselMove","carouselGo","touchstart","touchend","bannerSpeedSec",
      "سرعة حركة الشريط","ownerSaveBannerSpeed"].forEach(x=>assert(html.includes(x),x));
   });
 
+
+  t("تحقق استباقي: سرعة البنر وإعدادات وخطة تُرفض في النموذج قبل القاعدة", () => {
+    assert(api.validateBannerSpeed(5).ok);
+    ["",null,"abc",1,31,2.5].forEach(v=>assert(!api.validateBannerSpeed(v).ok,String(v)));
+    // جذر رفض سرعة الحركة: supportedRouters كانت undefined فرفض Firestore المستند كله
+    assert(Array.isArray(api.DEFAULT_SETTINGS.supportedRouters));
+    assert(api.DEFAULT_SETTINGS.supportedRouters.length>0);
+    assert.deepStrictEqual(api.firestoreSafeData({a:undefined,b:NaN,c:{d:1,e:undefined},f:[1,undefined,2]}),
+      {c:{d:1},f:[1,2]});
+    assert(api.validateSettingsInput(api.DEFAULT_SETTINGS).ok);
+    assert(!api.validateSettingsInput(Object.assign({},api.DEFAULT_SETTINGS,{bannerSpeedSec:99})).ok);
+    assert(!api.validateSettingsInput(Object.assign({},api.DEFAULT_SETTINGS,{annualDiscountPct:120})).ok);
+    assert(!api.validatePlanInput({name:"",priceMonth:-1,annualDiscountPct:99,maxHomes:1.5,maxMembers:2,maxDevices:3}).ok);
+    assert(api.validatePlanInput({name:"أ",priceMonth:12,annualDiscountPct:31,maxHomes:1,maxMembers:6,maxDevices:20}).ok);
+    assert.strictEqual((html.match(/function bannerHtml\(\)/g)||[]).length,1);
+    ["إعلان واحد سارٍ الآن","حركة الشريط والأسهم تبدأ عند إعلانين"].forEach(x=>assert(html.includes(x),x));
+  });
+  t("إصلاح تلقائي: قيم مرفوضة تُصحح لمطابقة القواعد مع تقرير صادق", () => {
+    const a=api.autoFixAd({title:"إعلان",text:"نص",linkUrl:"http://x.example",imageUrl:"HTTPS:cdn.example/a.png",
+      imageData:"data:image/gif;base64,AAAA",price:-5,paymentStatus:"x",
+      startDate:"2027-01-15",endDate:"2026-12-13"});
+    assert.strictEqual(a.data.linkUrl,"");
+    assert.strictEqual(a.data.imageUrl,"https://cdn.example/a.png");
+    assert.strictEqual(a.data.imageData,"");
+    assert.strictEqual(a.data.price,0);
+    assert.strictEqual(a.data.paymentStatus,"unpaid");
+    assert(a.data.startDate<a.data.endDate);
+    assert(a.fixes.length>=4);
+    assert(api.validateAdInput(a.data,{owner:true}).ok);
+    const st=api.autoFixSettings({extraAdFee:-1,annualDiscountPct:120,bannerSpeedSec:"",
+      bannerText:"x".repeat(400),supportedRouters:undefined,promotions:[{name:"عرض",startsAt:"2027-01-02",endsAt:"2027-01-01",monthlyDiscountPct:99,yearlyDiscountPct:-1}]});
+    assert.strictEqual(st.data.bannerSpeedSec,5);
+    assert.strictEqual(st.data.annualDiscountPct,90);
+    assert(Array.isArray(st.data.supportedRouters)&&st.data.supportedRouters.length>0);
+    assert(api.validateSettingsInput(st.data).ok,JSON.stringify(st.unfixable));
+    const pl=api.autoFixPlan({name:"خطة",priceMonth:-3,annualDiscountPct:200,maxHomes:1.6,maxMembers:"x",maxDevices:10});
+    assert(api.validatePlanInput(pl.data).ok);
+    assert(api.autoFixAd({title:""}).unfixable.length>0);
+    ["إصلاح تلقائي وإعادة الحفظ","runAutoFix","autoFixButton","تم الإصلاح والحفظ بنجاح",
+     "تعذر الإصلاح التلقائي الكامل"].forEach(x=>assert(html.includes(x),x));
+  });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
 })().catch(e => { console.error("✗", e); process.exit(1); });

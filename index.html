@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.10.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.10.1</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -57,7 +57,7 @@ header.top{position:sticky;top:0;z-index:30;background:var(--surface);border-bot
 .banner img{width:100%;max-height:220px;object-fit:cover;display:block}
 .banner .pad{padding:18px}.banner a{color:#fff;font-weight:800}
 .banner-carousel{position:relative}.banner-track{display:flex;transition:transform .6s ease}.banner-slide{flex:0 0 100%;min-width:100%}
-.banner-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;font-size:1.2rem;cursor:pointer}
+.banner-arrow{display:flex;align-items:center;justify-content:center;position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;font-size:1.2rem;cursor:pointer}
 .banner-arrow.prev{inset-inline-start:8px}.banner-arrow.next{inset-inline-end:8px}
 .banner-dots{position:absolute;bottom:8px;inset-inline:0;display:flex;gap:6px;justify-content:center;z-index:3}
 .banner-dot{width:10px;height:10px;border-radius:50%;border:0;background:rgba(255,255,255,.55);cursor:pointer;padding:0}
@@ -144,7 +144,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.10.0";
+var APP_VERSION="1.10.1";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -630,6 +630,7 @@ var DEFAULT_SUPPORTED_ROUTERS=[
   {brand:"Huawei",brandAr:"هواوي",model:"",level:"partial",note:"أي راوتر هواوي/بروفي آخر: دعم جزئي (إعدادات ومنصة، وتنفيذ بحسب واجهته)"},
   {brand:"Brovi",brandAr:"بروفي",model:"",level:"partial",note:"أي راوتر بروفي آخر: دعم جزئي"}
 ];
+DEFAULT_SETTINGS.supportedRouters=DEFAULT_SUPPORTED_ROUTERS;
 function normRouterText(v){
   return String(v==null?"":v).toLowerCase().trim()
     .replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")
@@ -1142,14 +1143,157 @@ function validateAdInput(a,opts){
   }else if(!String(a.text||"").trim())err("text","نص الإعلان ناقص: اكتب نصاً يظهر للمشتركين.");
   if(String(a.linkUrl||"").trim()&&!isHttpsUrl(normalizeHttpsUrl(a.linkUrl)))err("link","رابط وجهة الإعلان غير صحيح: اتركه فارغاً (هو اختياري) أو أدخل رابطاً كاملاً يبدأ بـ https://");
   if(String(a.imageUrl||"").trim()&&!isHttpsUrl(normalizeHttpsUrl(a.imageUrl)))err("image","رابط الصورة غير صحيح: اتركه فارغاً أو أدخل رابطاً كاملاً يبدأ بـ https://");
+  if(String(a.title||"").length>120)err("title","عنوان الإعلان طويل: الحد 120 حرفاً.");
+  if(String(a.text||"").length>500)err("text","نص الإعلان طويل: الحد 500 حرف.");
+  if(String(a.imageData||"").trim()&&(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(a.imageData).trim())||String(a.imageData).length>220000))
+    err("image","الصورة المرفوعة غير صحيحة أو أكبر من الحد: ارفع صورة مضغوطة حتى 150KB (jpeg أو png أو webp).");
   if(opts.owner){
     if(!a.startDate)err("start","تاريخ بداية الإعلان ناقص: اختر من تاريخ.");
     if(!a.endDate)err("end","تاريخ نهاية الإعلان ناقص: اختر إلى تاريخ.");
+    [a.startDate,a.endDate].forEach(function(d){if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(String(d)))err("start","صيغة تاريخ الإعلان غير صحيحة: اختر التاريخ من التقويم.");});
     if(a.startDate&&a.endDate&&String(a.endDate)<String(a.startDate))err("end","تاريخ نهاية الإعلان قبل بدايته: اجعل «إلى تاريخ» بعد «من تاريخ» أو مساوياً له.");
     if(a.price===""||a.price==null||!isFinite(Number(a.price))||Number(a.price)<0)err("price","سعر الإعلان غير صحيح: أدخل صفراً أو مبلغاً موجباً بالريال.");
     if(["paid","unpaid"].indexOf(a.paymentStatus)<0)err("paid","حالة سداد الإعلان ناقصة: اختر مسدد أو غير مسدد.");
   }
   return {ok:errors.length===0,errors:errors};
+}
+
+/* تحقق استباقي مطابق لقواعد Firestore: ما سترفضه القاعدة يُرفض في النموذج
+   فوراً قبل أي حفظ، فلا يصل لقاعدة البيانات أصلاً. */
+function validateBannerSpeed(v){
+  if(v===""||v==null||String(v).trim()==="")return{ok:false,field:"speed",msg:"سرعة حركة البنر ناقصة: أدخل عدداً صحيحاً بين 2 و30 ثانية."};
+  var n=Number(v);
+  if(!isFinite(n)||Math.round(n)!==n||n<2||n>30)
+    return{ok:false,field:"speed",msg:"سرعة حركة البنر غير صحيحة: أدخل عدداً صحيحاً بين 2 و30 ثانية (أدخلت: "+String(v)+")."};
+  return{ok:true,value:n,errors:[]};
+}
+/* تنظيف بيانات Firestore: حذف undefined وNaN/Infinity من أي عمق، لأن
+   Firestore يرفض المستند كله بـ invalid-argument إن وُجدت قيمة كهذه. */
+function firestoreSafeData(v){
+  if(v===undefined)return undefined;
+  if(typeof v==="number"&&!isFinite(v))return undefined;
+  if(Array.isArray(v))return v.map(firestoreSafeData).filter(function(x){return x!==undefined;});
+  if(v&&typeof v==="object"){var o={};Object.keys(v).forEach(function(k){
+    var c=firestoreSafeData(v[k]);if(c!==undefined)o[k]=c;});return o;}
+  return v;
+}
+function validateSettingsInput(st){
+  st=st||{};var errors=[];
+  function err(field,msg){errors.push({field:field,msg:msg});}
+  if(st.extraAdFee===""||st.extraAdFee==null||!isFinite(Number(st.extraAdFee))||Number(st.extraAdFee)<0)
+    err("fee","رسوم الإعلان الإضافي غير صحيحة: أدخل صفراً أو مبلغاً موجباً بالريال.");
+  if(st.annualDiscountPct===""||st.annualDiscountPct==null||!isFinite(Number(st.annualDiscountPct))
+     ||Number(st.annualDiscountPct)<0||Number(st.annualDiscountPct)>90)
+    err("disc","نسبة الخصم السنوي غير صحيحة: أدخل نسبة بين 0 و90%.");
+  if(typeof st.bannerText!=="string"||st.bannerText.length>300)
+    err("banner","نص بنر «أعلن هنا» طويل: الحد 300 حرف.");
+  var sp=validateBannerSpeed(st.bannerSpeedSec==null?5:st.bannerSpeedSec);
+  if(!sp.ok)err("speed",sp.msg);
+  if(st.promotions!=null&&!Array.isArray(st.promotions))err("promotions","قائمة العروض غير صحيحة.");
+  (Array.isArray(st.promotions)?st.promotions:[]).forEach(function(pr,i){
+    if(!pr||!String(pr.name||"").trim())err("promotions","العرض رقم "+(i+1)+" بلا اسم.");
+    else if(!pr.startsAt||!pr.endsAt||String(pr.endsAt)<String(pr.startsAt))
+      err("promotions","فترة سريان عرض «"+pr.name+"» غير صحيحة: «إلى» قبل «من».");
+    else if(Number(pr.monthlyDiscountPct)<0||Number(pr.monthlyDiscountPct)>90
+         ||Number(pr.yearlyDiscountPct)<0||Number(pr.yearlyDiscountPct)>90)
+      err("promotions","نسبة خصم عرض «"+pr.name+"» خارج 0–90%.");
+  });
+  if(st.supportedRouters!=null&&!Array.isArray(st.supportedRouters))err("routers","قائمة الراوترات المدعومة غير صحيحة.");
+  (Array.isArray(st.supportedRouters)?st.supportedRouters:[]).forEach(function(r,i){
+    if(!r||!String(r.brand||"").trim())err("routers","سطر الراوتر رقم "+(i+1)+" بلا شركة.");
+    else if(["full","partial"].indexOf(r.level)<0)err("routers","مستوى دعم سطر الراوتر رقم "+(i+1)+" يجب أن يكون full أو partial.");
+  });
+  if(st.appearance!=null){
+    var a=normalizeAppearance(st.appearance);
+    Object.keys(a.images).forEach(function(k){
+      if(a.images[k]&&!validAppearanceImage(a.images[k]))
+        err("appearance","صورة قسم في المظهر غير صحيحة: رابط https أو صورة مرفوعة فقط.");});
+  }
+  var size=0;try{size=JSON.stringify(firestoreSafeData(st)||{}).length;}catch(e){size=0;}
+  if(size>950000)err("appearance","حجم الإعدادات والصور كبير على مستند واحد (~"+Math.round(size/1024)+"KB): أزل بعض الصور المرفوعة أو استخدم روابط https.");
+  return{ok:errors.length===0,errors:errors};
+}
+function validatePlanInput(pl){
+  pl=pl||{};var errors=[];
+  function err(field,msg){errors.push({field:field,msg:msg});}
+  if(!String(pl.name||"").trim())err("name","اسم الخطة ناقص: أدخل اسماً للخطة.");
+  if(pl.priceMonth===""||pl.priceMonth==null||!isFinite(Number(pl.priceMonth))||Number(pl.priceMonth)<0)
+    err("month","الاشتراك الشهري غير صحيح: أدخل صفراً أو مبلغاً موجباً بالريال.");
+  if(pl.annualDiscountPct===""||pl.annualDiscountPct==null||!isFinite(Number(pl.annualDiscountPct))
+     ||Number(pl.annualDiscountPct)<0||Number(pl.annualDiscountPct)>90)
+    err("disc","نسبة الخصم السنوي غير صحيحة: أدخل نسبة بين 0 و90%.");
+  [["maxHomes","المنازل"],["maxMembers","الأعضاء"],["maxDevices","الأجهزة"]].forEach(function(pair){
+    var v=pl[pair[0]];
+    if(v===""||v==null||!isFinite(Number(v))||Math.round(Number(v))!==Number(v)||Number(v)<0)
+      err(pair[0],"حد "+pair[1]+" غير صحيح: أدخل عدداً صحيحاً صفراً أو أكثر.");});
+  if(String(pl.features||"").length>500)err("feat","نص مزايا الخطة طويل: الحد 500 حرف.");
+  return{ok:errors.length===0,errors:errors};
+}
+
+/* إصلاح تلقائي لقيم رفضتها القاعدة: تطبيع روابط، قص أحجام، ضبط أعداد ضمن
+   النطاق، إزالة حقول غير مقبولة. يعيد {data,fixes,unfixable} بصدق. */
+function _clampNum(v,lo,hi,def){var n=Number(v);if(!isFinite(n))return def;return Math.min(hi,Math.max(lo,n));}
+function autoFixAd(a){
+  a=Object.assign({},a||{});var fixes=[],unfixable=[];
+  ["linkUrl","imageUrl"].forEach(function(k){
+    var v=String(a[k]||"").trim();
+    if(v&&!isHttpsUrl(normalizeHttpsUrl(v))){a[k]="";fixes.push("أُزيل "+(k==="linkUrl"?"رابط وجهة":"رابط صورة")+" غير https فصار فارغاً (اختياري).");}
+    else if(v&&normalizeHttpsUrl(v)!==v){a[k]=normalizeHttpsUrl(v);fixes.push("طُبّع رابط https لصيغة تقبلها القاعدة.");}
+    else a[k]=v;});
+  if(String(a.title||"").length>120){a.title=String(a.title).slice(0,120);fixes.push("قُصّ عنوان الإعلان إلى 120 حرفاً.");}
+  if(String(a.text||"").length>500){a.text=String(a.text).slice(0,500);fixes.push("قُصّ نص الإعلان إلى 500 حرف.");}
+  if(String(a.imageData||"").trim()&&(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(a.imageData).trim())||String(a.imageData).length>220000)){
+    a.imageData="";fixes.push("أُزيلت صورة مرفوعة غير مقبولة أو أكبر من الحد؛ ارفع صورة أصغر لاحقاً إن أردتها.");}
+  if(a.price===""||a.price==null||!isFinite(Number(a.price))||Number(a.price)<0){a.price=0;fixes.push("ضُبط سعر الإعلان إلى صفر (مجاني/داخلي).");}
+  if(["paid","unpaid"].indexOf(a.paymentStatus)<0){a.paymentStatus="unpaid";fixes.push("ضُبطت حالة السداد إلى «غير مسدد».");}
+  if(a.startDate&&a.endDate&&String(a.endDate)<String(a.startDate)){
+    var t=a.startDate;a.startDate=a.endDate;a.endDate=t;fixes.push("بُدّل تاريخا البداية والنهاية لتصحيح ترتيبهما.");}
+  if(!String(a.title||"").trim())unfixable.push("عنوان الإعلان فارغ: لا يستطيع الإصلاح التلقائي اختراع عنوان، أدخله بنفسك.");
+  a=firestoreSafeData(a);
+  return{data:a,fixes:fixes,unfixable:unfixable};
+}
+function autoFixSettings(st){
+  st=Object.assign({},st||{});var fixes=[],unfixable=[];
+  var fee=_clampNum(st.extraAdFee,0,100000,49);
+  if(fee!==Number(st.extraAdFee)){st.extraAdFee=fee;fixes.push("ضُبطت رسوم الإعلان الإضافي إلى "+fee+" ر.س.");}
+  var disc=_clampNum(st.annualDiscountPct,0,90,31);
+  if(disc!==Number(st.annualDiscountPct)){st.annualDiscountPct=disc;fixes.push("ضُبط الخصم السنوي إلى "+disc+"% (النطاق 0–90).");}
+  var sp=validateBannerSpeed(st.bannerSpeedSec);
+  if(!sp.ok){st.bannerSpeedSec=clampBannerSpeed(st.bannerSpeedSec);
+    fixes.push("ضُبطت سرعة حركة البنر إلى "+st.bannerSpeedSec+" ثوانٍ (النطاق 2–30).");}
+  if(typeof st.bannerText!=="string")st.bannerText=String(st.bannerText||"");
+  if(st.bannerText.length>300){st.bannerText=st.bannerText.slice(0,300);fixes.push("قُصّ نص البنر إلى 300 حرف.");}
+  if(!Array.isArray(st.supportedRouters)||!st.supportedRouters.length){
+    st.supportedRouters=DEFAULT_SUPPORTED_ROUTERS;fixes.push("أُعيدت قائمة الراوترات المدعومة الافتراضية لأنها كانت فارغة أو غير صالحة.");}
+  else st.supportedRouters=st.supportedRouters.filter(function(r){return r&&String(r.brand||"").trim();})
+    .map(function(r){return{brand:String(r.brand).trim(),brandAr:String(r.brandAr||""),
+      model:String(r.model||""),level:r.level==="full"?"full":"partial",note:String(r.note||"").slice(0,300)};});
+  if(!Array.isArray(st.promotions))st.promotions=[];
+  st.promotions=st.promotions.filter(function(pr){return pr&&String(pr.name||"").trim();}).map(function(pr){
+    pr=Object.assign({},pr);
+    pr.monthlyDiscountPct=_clampNum(pr.monthlyDiscountPct,0,90,0);
+    pr.yearlyDiscountPct=_clampNum(pr.yearlyDiscountPct,0,90,0);
+    if(pr.startsAt&&pr.endsAt&&String(pr.endsAt)<String(pr.startsAt)){var t=pr.startsAt;pr.startsAt=pr.endsAt;pr.endsAt=t;}
+    return pr;});
+  if(st.appearance!=null)st.appearance=normalizeAppearance(st.appearance);
+  st=firestoreSafeData(st);
+  var v=validateSettingsInput(st);
+  if(!v.ok)v.errors.forEach(function(e){unfixable.push(e.msg);});
+  return{data:st,fixes:fixes,unfixable:unfixable};
+}
+function autoFixPlan(pl){
+  pl=Object.assign({},pl||{});var fixes=[],unfixable=[];
+  var m=_clampNum(pl.priceMonth,0,1000000,0);
+  if(m!==Number(pl.priceMonth)){pl.priceMonth=m;fixes.push("ضُبط الاشتراك الشهري إلى "+m+" ر.س.");}
+  var d=_clampNum(pl.annualDiscountPct,0,90,31);
+  if(d!==Number(pl.annualDiscountPct)){pl.annualDiscountPct=d;fixes.push("ضُبط الخصم السنوي إلى "+d+"%.");}
+  [["maxHomes","المنازل"],["maxMembers","الأعضاء"],["maxDevices","الأجهزة"]].forEach(function(pair){
+    var v=Math.round(_clampNum(pl[pair[0]],0,100000,0));
+    if(v!==Number(pl[pair[0]])){pl[pair[0]]=v;fixes.push("ضُبط حد "+pair[1]+" إلى "+v+".");}});
+  if(String(pl.features||"").length>500){pl.features=String(pl.features).slice(0,500);fixes.push("قُصّ نص المزايا إلى 500 حرف.");}
+  if(!String(pl.name||"").trim())unfixable.push("اسم الخطة فارغ: أدخله بنفسك.");
+  pl=firestoreSafeData(pl);
+  return{data:pl,fixes:fixes,unfixable:unfixable};
 }
 /* سبب فشل الحفظ بالعربية وما يعالجه، من رمز خطأ Firebase أو رسالته */
 function friendlySaveError(e){
@@ -1331,7 +1475,7 @@ window.addEventListener("unhandledrejection",ev=>{
   const e=ev&&ev.reason;
   showResultModal(false,"تعذّر إتمام العملية",[friendlySaveError(e),"لم تُحفظ العملية؛ عالج السبب ثم حاول مجدداً."]);
 });
-async function saveDoc(path,data){if(firebaseReady)await db.doc(path).set(data,{merge:true});}
+async function saveDoc(path,data){if(firebaseReady)await db.doc(path).set(firestoreSafeData(data),{merge:true});}
 
 /* ---------- المصادقة ---------- */
 async function onAuth(user){
@@ -1409,6 +1553,23 @@ function showResultModal(ok,title,lines,action){
    <div class="row" style="margin-top:14px">${action?`<button class="btn green" onclick="${esc(action.onclick)}">${esc(action.label)}</button>`:""}<button class="btn primary" onclick="closeModal()">حسناً، فهمت</button></div>
   </div></div>`;
 }
+
+let pendingAutoFix=null;
+function autoFixButton(fn){pendingAutoFix=fn;
+  return{label:"🔧 إصلاح تلقائي وإعادة الحفظ",onclick:"runAutoFix()"};}
+async function runAutoFix(){
+  const fn=pendingAutoFix;pendingAutoFix=null;if(!fn)return;
+  showResultModal(true,"جارٍ الإصلاح التلقائي…",["يصحح النظام القيم المرفوضة لقيم صالحة ثم يعيد الحفظ."]);
+  try{const r=await fn();
+    showResultModal(true,"تم الإصلاح والحفظ بنجاح",
+      (r&&r.fixes&&r.fixes.length?r.fixes:["أُعيد الحفظ بالقيم المصححة المطابقة للقواعد."])
+      .concat(r&&r.note?[r.note]:[]));
+  }catch(e){
+    const lines=[friendlySaveError(e)];
+    if(e&&e.unfixable&&e.unfixable.length)lines.push.apply(lines,e.unfixable);
+    lines.push("ما تعذر إصلاحه آلياً مذكور بالأعلى وسببه؛ عالجه يدوياً ثم حاول مجدداً، وبياناتك باقية في النموذج.");
+    showResultModal(false,"تعذر الإصلاح التلقائي الكامل",lines);}
+}
 function markFieldErrors(errors,fieldIds){
   Object.values(fieldIds).forEach(id=>{const el=$(id);if(el)el.classList.remove("field-err");});
   let first=null;
@@ -1472,7 +1633,7 @@ function bannerHtml(){
   if(!live.length)return `<div class="banner"><div class="pad"><div style="font-size:1.3rem;font-weight:800">أعلن هنا</div>
     <div>${esc(S.settings.bannerText||"")}</div><div class="small">مساحة إعلانية مستطيلة — للتواصل مع إدارة المنصة ${esc(OWNER_EMAIL)}</div></div></div>`;
   const speed=clampBannerSpeed(S.settings.bannerSpeedSec);
-  if(live.length===1)return `<div class="banner">${bannerSlideHtml(live[0])}</div>`;
+  if(live.length===1)return `<div class="banner">${bannerSlideHtml(live[0])}</div><p class="small muted" style="text-align:center">إعلان واحد سارٍ الآن؛ حركة الشريط والأسهم تبدأ عند إعلانين مفعّلين ساريين فأكثر.</p>`;
   return `<div class="banner banner-carousel" data-carousel data-speed="${speed}" aria-label="إعلانات متحركة">
     <div class="banner-track">${live.map(bannerSlideHtml).join("")}</div>
     <button class="banner-arrow prev" type="button" aria-label="الإعلان السابق" onclick="carouselMove(this,-1)">‹</button>
@@ -1495,20 +1656,12 @@ function initCarousels(){
     carouselShow(box,Number(box.dataset.index)||0);
     let paused=false;
     const pause=()=>{paused=true;},resume=()=>{paused=false;};
-    box.addEventListener("mouseenter",pause);box.addEventListener("mouseleave",resume);
-    box.addEventListener("touchstart",pause,{passive:true});box.addEventListener("touchend",resume,{passive:true});
-    box.addEventListener("focusin",pause);box.addEventListener("focusout",resume);
+    box.addEventListener("touchstart",pause,{passive:true});
+    box.addEventListener("touchend",()=>setTimeout(resume,600),{passive:true});
+    box.addEventListener("touchcancel",resume,{passive:true});
     const ms=clampBannerSpeed(box.dataset.speed)*1000;
     carouselTimers.push(setInterval(()=>{if(!paused&&document.body.contains(box))carouselShow(box,(Number(box.dataset.index)||0)+1);},ms));
   });
-}
-function bannerHtml(){
-  const live=S.ads.filter(adLive);
-  if(!live.length)return `<div class="banner"><div class="pad"><div style="font-size:1.3rem;font-weight:800">أعلن هنا</div>
-    <div>${esc(S.settings.bannerText||"")}</div><div class="small">مساحة إعلانية مستطيلة — للتواصل مع إدارة المنصة ${esc(OWNER_EMAIL)}</div></div></div>`;
-  const a=live[Math.floor(Date.now()/86400000)%live.length]; // تدوير يومي بين الإعلانات النشطة
-  const inner=(a.imageUrl||a.imageData)?`<img src="${esc(a.imageData||a.imageUrl)}" alt="${esc(a.title||"إعلان")}">`:`<div class="pad"><div style="font-size:1.25rem;font-weight:800">${esc(a.title||"")}</div><div>${esc(a.text||"")}</div></div>`;
-  return `<div class="banner">${isHttpsUrl(a.linkUrl)?`<a href="${esc(a.linkUrl)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:inner}</div>`;
 }
 function setBillingPeriod(period){S.billingPeriod=period==="monthly"?"monthly":"yearly";render();}
 function plansHtml(){
@@ -2439,7 +2592,12 @@ async function addMyAd(asDraft){if(!guardEdit())return;
     S.adsOwn=backup;
     showResultModal(false,asDraft?"لم تُحفظ المسودة":"لم تُضف الإعلان",[friendlySaveError(e),
       "بيانات إعلانك باقية في النموذج؛ عالج السبب وحاول مجدداً."+(!asDraft?" أو احفظه كمسودة الآن حتى لا تضيع بياناته.":"")],
-      asDraft?null:{label:"حفظ كمسودة الآن",onclick:"closeModal();addMyAd(true)"});
+      autoFixButton(async()=>{const f=autoFixAd(ad);
+        if(f.unfixable.length)throw Object.assign(new Error("unfixable"),{unfixable:f.unfixable});
+        const list=S.adsOwn.slice();const ix2=list.findIndex(x=>x.id===ad.id);
+        if(ix2>=0)list[ix2]=f.data;else list.push(f.data);
+        await syncDiff("tenants/"+S.tenantId+"/adsOwn",list);
+        S.adsOwn=list;editingMyAdId="";render();return f;}));
     return;
   }
   editingMyAdId="";render();
@@ -2785,15 +2943,37 @@ function previewPlanYearly(id){
   const c=$("p_calc_"+id);if(c)c.innerHTML=planCalcText(pr);
 }
 async function ownerSavePlan(id){const p=planById(id);
-  const monthly=Math.max(0,Number($("p_month_"+id).value)||0);
-  const disc=Math.min(90,Math.max(0,Number($("p_disc_"+id).value)||0));
+  const raw={name:$("p_name_"+id).value.trim(),priceMonth:$("p_month_"+id).value,
+    annualDiscountPct:$("p_disc_"+id).value,maxHomes:$("p_homes_"+id).value,
+    maxMembers:$("p_members_"+id).value,maxDevices:$("p_devices_"+id).value,
+    features:$("p_feat_"+id).value.trim()};
+  const v=validatePlanInput(raw);
+  const fieldIds={name:"p_name_",month:"p_month_",disc:"p_disc_",homes:"p_homes_",
+    members:"p_members_",devices:"p_devices_",feat:"p_feat_"};
+  const idOf=f=>(fieldIds[f]||"p_name_")+id;
+  Object.keys(fieldIds).forEach(f=>{const e=$(idOf(f));if(e)e.style.outline="";});
+  // أسماء حقول الحدود في التحقق
+  const limMap={maxHomes:"p_homes_",maxMembers:"p_members_",maxDevices:"p_devices_"};
+  if(!v.ok){v.errors.forEach(e=>{const el=$((limMap[e.field]||fieldIds[e.field]||"p_name_")+id);
+      if(el)el.style.outline="2px solid var(--danger)";});
+    showResultModal(false,"لم تُحفظ الخطة",v.errors.map(e=>e.msg)
+      .concat(["صحّح الحقول المبرزة ثم احفظ مجدداً؛ لم يُرسل شيء لقاعدة البيانات."]));return;}
+  const monthly=Number(raw.priceMonth),disc=Number(raw.annualDiscountPct);
   const pr=planPricing({priceMonth:monthly,annualDiscountPct:disc},S.settings);
-  // السنوي محسوب دائماً من الشهري ونسبة الخصم؛ يُحفظ priceYear المحسوب توافقاً فقط
-  Object.assign(p,{name:$("p_name_"+id).value.trim(),priceMonth:monthly,priceYear:pr.yearly,annualDiscountPct:disc,
-    maxHomes:Number($("p_homes_"+id).value)||0,maxMembers:Number($("p_members_"+id).value)||0,
-    maxDevices:Number($("p_devices_"+id).value)||0,features:$("p_feat_"+id).value.trim()});
-  const {id:_id,...data}=p;await saveDoc("plans/"+id,data);render();
-  alert("حُفظت الخطة: شهري "+monthly+" ر.س، وسنوي محسوب "+pr.yearly+" ر.س بعد خصم "+disc+"% (قبل الخصم "+pr.twelveMonths+"، التوفير "+pr.saving+" ر.س).");}
+  const data=Object.assign({},p,{name:raw.name,priceMonth:monthly,priceYear:pr.yearly,
+    annualDiscountPct:disc,maxHomes:Number(raw.maxHomes),maxMembers:Number(raw.maxMembers),
+    maxDevices:Number(raw.maxDevices),features:raw.features});
+  const {id:_id,...doc}=data;
+  try{if(!firebaseReady)throw new Error("Firebase غير متصل");await saveDoc("plans/"+id,doc);}
+  catch(e){showResultModal(false,"لم تُحفظ الخطة",[friendlySaveError(e)],
+    autoFixButton(async()=>{const f=autoFixPlan(data);
+      if(f.unfixable.length)throw Object.assign(new Error("unfixable"),{unfixable:f.unfixable});
+      const pr2=planPricing(f.data,S.settings);f.data.priceYear=pr2.yearly;
+      const {id:_i2,...doc2}=f.data;await saveDoc("plans/"+id,doc2);
+      Object.assign(p,f.data);render();return f;}));return;}
+  Object.assign(p,data);render();
+  showResultModal(true,"حُفظت الخطة",["شهري "+monthly+" ر.س، وسنوي محسوب "+pr.yearly
+    +" ر.س بعد خصم "+disc+"% (قبل الخصم "+pr.twelveMonths+"، التوفير "+pr.saving+" ر.س)."]);}
 
 /* ---------- عروض ترويجية بالمناسبات (يديرها المالك) ---------- */
 function ownerPromotionsHtml(){
@@ -2836,8 +3016,10 @@ function ownerPromotionsHtml(){
      </div></div>`;}).join("")||'<div class="card muted">لا عروض بعد؛ أنشئ أول عرض من النموذج بالأعلى.</div>');
 }
 async function savePromotions(list){
+  const v=validateSettingsInput(Object.assign({},S.settings,{promotions:list}));
+  if(!v.ok){showResultModal(false,"لم تُحفظ العروض",v.errors.map(e=>e.msg));throw new Error("validation");}
+  await saveDoc("platform/settings",{promotions:firestoreSafeData(list)});
   S.settings.promotions=list;
-  await saveDoc("platform/settings",S.settings);
 }
 async function ownerSavePromotion(){
   const name=$("pr_name").value.trim();
@@ -2874,13 +3056,36 @@ async function ownerArchivePromotion(id,archive){
   await savePromotions(list);render();
 }
 async function ownerArchivePlan(id,archive){const p=planById(id);p.archived=archive;await saveDoc("plans/"+id,{archived:archive});render();}
-async function ownerSaveSettings(){S.settings.extraAdFee=Number($("set_fee").value)||0;
-  S.settings.annualDiscountPct=Math.min(90,Math.max(0,Number($("set_disc")&&$("set_disc").value)||0));S.settings.bannerText=$("set_banner").value.trim();S.settings.bannerSpeedSec=clampBannerSpeed($("set_banner_speed")&&$("set_banner_speed").value);
-  const lines=($("set_routers")?$("set_routers").value:"").split("\n").map(s=>s.trim()).filter(Boolean);
-  if(lines.length)S.settings.supportedRouters=lines.map(s=>{const a=s.split("|");
+async function ownerSaveSettings(){
+  const raw={extraAdFee:$("set_fee").value,annualDiscountPct:$("set_disc")?$("set_disc").value:"",
+    bannerText:$("set_banner").value.trim(),
+    bannerSpeedSec:$("set_banner_speed")?$("set_banner_speed").value:""};
+  const lines=($("set_routers")?$("set_routers").value:"").split("\n").map(x=>x.trim()).filter(Boolean);
+  const routers=lines.map(x=>{const a=x.split("|");
     return {brand:(a[0]||"").trim(),brandAr:(a[1]||"").trim(),model:(a[2]||"").trim(),
-      level:(a[3]||"").trim()==="full"?"full":"partial",note:(a[4]||"").trim()};}).filter(r=>r.brand);
-  await saveDoc("platform/settings",S.settings);render();}
+      level:(a[3]||"").trim(),note:(a[4]||"").trim()};});
+  const candidate=Object.assign({},S.settings,raw,
+    {extraAdFee:Number(raw.extraAdFee),annualDiscountPct:Number(raw.annualDiscountPct),
+     bannerSpeedSec:Number(raw.bannerSpeedSec),
+     supportedRouters:lines.length?routers:(S.settings.supportedRouters||DEFAULT_SUPPORTED_ROUTERS)});
+  const v=validateSettingsInput(Object.assign({},candidate,raw));
+  const fieldIds={fee:"set_fee",disc:"set_disc",banner:"set_banner",speed:"set_banner_speed",routers:"set_routers"};
+  Object.values(fieldIds).forEach(id=>{const e=$(id);if(e)e.style.outline="";});
+  if(!v.ok){v.errors.forEach(e=>{const el=$(fieldIds[e.field]);if(el)el.style.outline="2px solid var(--danger)";});
+    const first=$(fieldIds[v.errors[0].field]);if(first)first.focus();
+    showResultModal(false,"لم تُحفظ الإعدادات",v.errors.map(e=>e.msg)
+      .concat(["صحّح الحقول المبرزة ثم احفظ مجدداً؛ لم يُرسل شيء لقاعدة البيانات."]));return;}
+  candidate.supportedRouters=candidate.supportedRouters.map(r=>Object.assign({},r,
+    {level:r.level==="full"?"full":"partial"}));
+  try{if(!firebaseReady)throw new Error("Firebase غير متصل");
+    await saveDoc("platform/settings",firestoreSafeData(candidate));}
+  catch(e){showResultModal(false,"لم تُحفظ الإعدادات",[friendlySaveError(e)],
+    autoFixButton(async()=>{const f=autoFixSettings(candidate);
+      if(f.unfixable.length)throw Object.assign(new Error("unfixable"),{unfixable:f.unfixable});
+      await saveDoc("platform/settings",f.data);S.settings=f.data;render();return f;}));return;}
+  S.settings=candidate;render();
+  showResultModal(true,"حُفظت إعدادات المنصة",["طُبّقت الرسوم والخصم ونص البنر وسرعة الحركة وقائمة الراوترات."]);
+}
 
 
 /* ---------- تبويب مالك: 🎨 المظهر والتصميم (معاينة حية قبل الحفظ) ---------- */
@@ -3081,8 +3286,18 @@ async function saveDesign(){
   if(size>850000){
     alert("حجم صور المظهر كبير على مستند الإعدادات (~"+Math.round(size/1024)
       +"KB). أزل بعض الصور المرفوعة أو استخدم روابط https بدل الرفع.");return;}
+  const cand=Object.assign({},S.settings,{appearance:a});
+  const v=validateSettingsInput(cand);
+  if(!v.ok){showResultModal(false,"لم يُحفظ المظهر",v.errors.map(e=>e.msg)
+    .concat(["صحّح المظهر ثم احفظ مجدداً؛ لم يُرسل شيء لقاعدة البيانات."]));return;}
+  try{if(!firebaseReady)throw new Error("Firebase غير متصل");
+    await saveDoc("platform/settings",{appearance:firestoreSafeData(a)});}
+  catch(e){showResultModal(false,"لم يُحفظ المظهر",[friendlySaveError(e)],
+    autoFixButton(async()=>{const f=autoFixSettings(cand);
+      await saveDoc("platform/settings",{appearance:f.data.appearance});
+      S.settings.appearance=f.data.appearance;cacheAppearance(f.data.appearance);
+      draftAppearance=normalizeAppearance(f.data.appearance);applyAppearance(f.data.appearance,true);render();return f;}));return;}
   S.settings.appearance=a;
-  await saveDoc("platform/settings",S.settings);
   cacheAppearance(a);
   draftAppearance=normalizeAppearance(a);
   applyAppearance(a,true);render();
@@ -3095,8 +3310,10 @@ function cancelDesign(){
 async function resetDesign(){
   if(!confirm("استعادة المظهر الافتراضي وحفظه؟ تُزال تخصيصات الألوان والخطوط والأشكال والصور والنصوص، ولا تُمس أي بيانات أخرى."))return;
   const a=normalizeAppearance(null);
+  try{if(!firebaseReady)throw new Error("Firebase غير متصل");
+    await saveDoc("platform/settings",{appearance:firestoreSafeData(a)});}
+  catch(e){showResultModal(false,"لم تُستعد الافتراضية",[friendlySaveError(e)]);return;}
   S.settings.appearance=a;
-  await saveDoc("platform/settings",S.settings);
   cacheAppearance(a);
   draftAppearance=null;
   applyAppearance(a,true);render();
@@ -3146,7 +3363,7 @@ function ownerAdsHtml(){
   <div class="card"><h3>إعدادات البنر</h3><div class="row">
    <span>سرعة حركة الشريط (ثوانٍ لكل إعلان، 2–30)<input id="oa_speed" type="number" min="2" max="30" value="${esc(clampBannerSpeed(S.settings.bannerSpeedSec))}"></span>
    <button class="btn primary" onclick="ownerSaveBannerSpeed()">حفظ سرعة الحركة</button></div>
-   <p class="small muted">الحركة تلقائية مع أسهم تنقل ونقاط مؤشر، وتتوقف عند تمرير المؤشر أو اللمس.</p></div>
+   <p class="small muted">الحركة تلقائية مع أسهم تنقل ظاهرة ونقاط مؤشر، وتتوقف عند اللمس فقط ثم تستأنف. تبدأ الحركة عند إعلانين مفعّلين ساريين فأكثر.</p></div>
   ${bannerHtml()}
   <h3>مسودات الإعلانات (${drafts.length})</h3>
   ${drafts.map(ownerAdCardHtml).join("")||'<div class="card muted">لا مسودات.</div>'}
@@ -3161,10 +3378,21 @@ function ownerAdsHtml(){
     <button class="btn sm danger" onclick="ownerDeactivateTenantAd('${esc(a.tenantId)}','${esc(a.id)}')">إيقاف</button></div></div>`).join("")||'<div class="card muted">لا إعلانات مشتركين.</div>');
 }
 async function ownerSaveBannerSpeed(){
-  S.settings.bannerSpeedSec=clampBannerSpeed($("oa_speed")&&$("oa_speed").value);
-  try{if(!firebaseReady)throw new Error("Firebase غير متصل");await saveDoc("platform/settings",S.settings);}
-  catch(e){showResultModal(false,"لم تُحفظ سرعة الحركة",[friendlySaveError(e)]);return;}
-  render();showResultModal(true,"حُفظت سرعة حركة الشريط",["كل إعلان يظهر "+S.settings.bannerSpeedSec+" ثوانٍ قبل الانتقال للتالي."]);
+  const inp=$("oa_speed");const v=validateBannerSpeed(inp?inp.value:"");
+  if(!v.ok){if(inp){inp.style.outline="2px solid var(--danger)";inp.focus();}
+    showResultModal(false,"لم تُحفظ سرعة الحركة",[v.msg,"لم يُرسل شيء لقاعدة البيانات؛ أو اضغط الإصلاح التلقائي فيضبطها ضمن 2–30 ويحفظ."],
+      autoFixButton(async()=>{const f=autoFixSettings(Object.assign({},S.settings,{bannerSpeedSec:inp.value}));
+        await saveDoc("platform/settings",{bannerSpeedSec:f.data.bannerSpeedSec});
+        S.settings.bannerSpeedSec=f.data.bannerSpeedSec;render();return f;}));return;}
+  if(inp)inp.style.outline="";
+  try{if(!firebaseReady)throw new Error("Firebase غير متصل");
+    await saveDoc("platform/settings",{bannerSpeedSec:v.value});}
+  catch(e){showResultModal(false,"لم تُحفظ سرعة الحركة",[friendlySaveError(e)],
+    autoFixButton(async()=>{const f=autoFixSettings(Object.assign({},S.settings,{bannerSpeedSec:inp?inp.value:v.value}));
+      await saveDoc("platform/settings",{bannerSpeedSec:f.data.bannerSpeedSec});
+      S.settings.bannerSpeedSec=f.data.bannerSpeedSec;render();return f;}));return;}
+  S.settings.bannerSpeedSec=v.value;render();
+  showResultModal(true,"حُفظت سرعة حركة الشريط",["كل إعلان يظهر "+v.value+" ثوانٍ قبل الانتقال للتالي."]);
 }
 function ownerEditAd(id){editingOwnerAdId=id;pendingAdImage="";render();window.scrollTo({top:0,behavior:"smooth"});}
 function ownerCancelEditAd(){editingOwnerAdId="";pendingAdImage="";render();}
@@ -3211,7 +3439,14 @@ async function ownerAddAd(asDraft){
     const diag="تشخيص الحقول: رابط الوجهة "+(ad.linkUrl?"https سليم":"فارغ (اختياري)")+"، رابط الصورة "+(ad.imageUrl?"https سليم":"فارغ")+"، صورة مرفوعة "+(ad.imageData?Math.round(ad.imageData.length*0.75/1024)+"KB":"لا")+"، الحالة "+(asDraft?"مسودة":"إعلان")+".";
     showResultModal(false,asDraft?"لم تُحفظ المسودة":"لم يُضف الإعلان",[friendlySaveError(e),diag,
       "بيانات الإعلان وصورته باقية في النموذج كما هي؛ عالج السبب وحاول مجدداً."+(!asDraft?" أو احفظه كمسودة الآن حتى لا تضيع بياناته وصورته.":"")],
-      asDraft?null:{label:"حفظ كمسودة الآن",onclick:"closeModal();ownerAddAd(true)"});
+      autoFixButton(async()=>{const f=autoFixAd(ad);
+        if(f.unfixable.length)throw Object.assign(new Error("unfixable"),{unfixable:f.unfixable});
+        const v2=validateAdInput(f.data,{owner:true});
+        if(!v2.ok)throw Object.assign(new Error("unfixable"),{unfixable:v2.errors.map(x=>x.msg)});
+        const {id:aid,...adata}=f.data;await saveDoc("ads/"+aid,adata);
+        const ix2=S.ads.findIndex(x=>x.id===aid);if(ix2>=0)S.ads[ix2]=f.data;else S.ads.unshift(f.data);
+        pendingAdImage="";editingOwnerAdId="";render();
+        f.note=asDraft?"حُفظت كمسودة بعد الإصلاح.":"حُفظ الإعلان بعد الإصلاح.";return f;}));
     return;
   }
   const ix=S.ads.findIndex(a=>a.id===ad.id);
