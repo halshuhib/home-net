@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.9.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.9.1</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -84,7 +84,10 @@ code{word-break:break-all;background:var(--surface2);padding:2px 6px;border-radi
 .billing-toggle button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 22px;cursor:pointer;font-weight:800}
 .billing-toggle button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .save-badge{display:inline-block;background:var(--accent2);color:#fff;border-radius:999px;padding:2px 12px;font-weight:800;font-size:.88rem}
-.modal.wide{max-width:860px}.table-scroll{overflow-x:auto}
+.modal.wide{max-width:860px}
+.field-err{outline:2px solid var(--danger)!important;border-color:var(--danger)!important;background:rgba(200,40,40,.06)}
+.result-icon{font-size:2.2rem;text-align:center;line-height:1.2}
+.result-list{margin:10px 0;padding-inline-start:22px}.result-list li{margin:6px 0}.table-scroll{overflow-x:auto}
 .chart{margin:10px 0}.chart-row{display:grid;grid-template-columns:minmax(90px,170px) 1fr auto;gap:10px;align-items:center;margin:7px 0}
 .chart-label{font-weight:700;overflow-wrap:anywhere}.chart-track{height:18px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;overflow:hidden}
 .chart-bar{height:100%;min-width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px}
@@ -100,7 +103,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.9.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.9.1</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -135,7 +138,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.9.0";
+var APP_VERSION="1.9.1";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -1109,6 +1112,48 @@ function whatsappLink(phone,body){
   var d=normalizePhone(phone).replace(/\D/g,"");
   return d?"https://wa.me/"+d+"?text="+encodeURIComponent(body||""):"";
 }
+
+/* تحقق إعلان قبل الحفظ: يعيد كل النواقص دفعة واحدة مع الحقل، فلا فشل صامت.
+   رابط الوجهة اختياري دائماً؛ إن أُدخل وجب أن يكون https. */
+function validateAdInput(a,opts){
+  a=a||{};opts=opts||{};var errors=[];
+  function err(field,msg){errors.push({field:field,msg:msg});}
+  if(!String(a.title||"").trim())err("title","عنوان الإعلان ناقص: أدخل عنواناً مثل «اعلان دعائي».");
+  var hasImage=!!(String(a.imageData||"").trim()||isHttpsUrl(a.imageUrl));
+  if(opts.owner){
+    if(!hasImage&&!String(a.text||"").trim())err("text","الإعلان بلا صورة وبلا نص: ارفع صورة أو أدخل رابط صورة https أو اكتب نص الإعلان.");
+  }else if(!String(a.text||"").trim())err("text","نص الإعلان ناقص: اكتب نصاً يظهر للمشتركين.");
+  if(String(a.linkUrl||"").trim()&&!isHttpsUrl(a.linkUrl))err("link","رابط وجهة الإعلان غير صحيح: اتركه فارغاً (هو اختياري) أو أدخل رابطاً كاملاً يبدأ بـ https://");
+  if(String(a.imageUrl||"").trim()&&!isHttpsUrl(a.imageUrl))err("image","رابط الصورة غير صحيح: اتركه فارغاً أو أدخل رابطاً كاملاً يبدأ بـ https://");
+  if(opts.owner){
+    if(!a.startDate)err("start","تاريخ بداية الإعلان ناقص: اختر من تاريخ.");
+    if(!a.endDate)err("end","تاريخ نهاية الإعلان ناقص: اختر إلى تاريخ.");
+    if(a.startDate&&a.endDate&&String(a.endDate)<String(a.startDate))err("end","تاريخ نهاية الإعلان قبل بدايته: اجعل «إلى تاريخ» بعد «من تاريخ» أو مساوياً له.");
+    if(a.price===""||a.price==null||!isFinite(Number(a.price))||Number(a.price)<0)err("price","سعر الإعلان غير صحيح: أدخل صفراً أو مبلغاً موجباً بالريال.");
+    if(["paid","unpaid"].indexOf(a.paymentStatus)<0)err("paid","حالة سداد الإعلان ناقصة: اختر مسدد أو غير مسدد.");
+  }
+  return {ok:errors.length===0,errors:errors};
+}
+/* سبب فشل الحفظ بالعربية وما يعالجه، من رمز خطأ Firebase أو رسالته */
+function friendlySaveError(e){
+  var code=String((e&&e.code)||""),msg=String((e&&e.message)||e||"");
+  var all=(code+" "+msg).toLowerCase();
+  if(all.indexOf("permission")>=0||all.indexOf("insufficient")>=0)
+    return "رفضت قاعدة البيانات الحفظ لعدم الصلاحية: تأكد أنك مسجل بحساب مالك النظام، ثم حدّث الصفحة وحاول مجدداً.";
+  if(all.indexOf("unauthenticated")>=0||all.indexOf("auth")>=0)
+    return "انتهت جلسة تسجيل الدخول: سجّل خروجك ثم ادخل مجدداً وحاول مرة أخرى.";
+  if(all.indexOf("unavailable")>=0||all.indexOf("network")>=0||all.indexOf("offline")>=0||all.indexOf("failed to fetch")>=0)
+    return "تعذر الاتصال بقاعدة البيانات: تحقق من اتصال الإنترنت ثم حاول مجدداً، وبيانات النموذج باقية كما هي.";
+  if(all.indexOf("resource-exhausted")>=0||all.indexOf("quota")>=0)
+    return "بلغت قاعدة البيانات حدها المجاني اليومي: انتظر حتى الغد ثم حاول مجدداً، ولا حاجة لأي دفع.";
+  if(all.indexOf("invalid-argument")>=0||all.indexOf("invalid argument")>=0)
+    return "رفضت قاعدة البيانات البيانات لعدم صحتها: راجع الحقول، خصوصاً حجم الصورة والتواريخ والسعر.";
+  if(all.indexOf("not-found")>=0||all.indexOf("no document")>=0)
+    return "لم يُعثر على المستند المطلوب في قاعدة البيانات: حدّث الصفحة وحاول مجدداً.";
+  if(all.indexOf("deadline")>=0||all.indexOf("timeout")>=0)
+    return "انتهت مهلة الاتصال قبل إتمام الحفظ: تحقق من الإنترنت وحاول مجدداً.";
+  return "تعذر إتمام الحفظ"+(msg?": "+msg:"")+". حدّث الصفحة وحاول مجدداً، وإن تكرر أخبرنا بنص هذا السبب.";
+}
 /*PURE-END*/
 
 const firebaseReady = !String(FIREBASE_CONFIG.apiKey).includes("REPLACE_ME") && typeof firebase!=="undefined";
@@ -1260,7 +1305,15 @@ async function syncDiff(path,localItems){
   }
   if(n)await batch.commit();
 }
-const persist=c=>syncDiff("tenants/"+S.tenantId+"/"+c,S[c]).catch(e=>{S.err="تعذرت المزامنة: "+e.message;render();});
+const persist=c=>syncDiff("tenants/"+S.tenantId+"/"+c,S[c]).catch(e=>{
+  S.err="تعذرت المزامنة: "+e.message;render();
+  showResultModal(false,"تعذّر حفظ التعديل",[friendlySaveError(e),"لم يُحفظ التعديل في قاعدة البيانات؛ حدّث الصفحة بعد معالجة السبب."]);
+});
+/* شبكة أمان: أي عملية حفظ غير معالجة الخطأ تظهر سببها في إطار منبثق، لا فشل صامت أبداً */
+window.addEventListener("unhandledrejection",ev=>{
+  const e=ev&&ev.reason;
+  showResultModal(false,"تعذّر إتمام العملية",[friendlySaveError(e),"لم تُحفظ العملية؛ عالج السبب ثم حاول مجدداً."]);
+});
 async function saveDoc(path,data){if(firebaseReady)await db.doc(path).set(data,{merge:true});}
 
 /* ---------- المصادقة ---------- */
@@ -1330,6 +1383,21 @@ async function doSubscribe(planId,period){period=period==="monthly"?"monthly":"y
 
 /* ---------- النوافذ ---------- */
 function closeModal(){$("modal").innerHTML="";}
+function showResultModal(ok,title,lines){
+  const list=(Array.isArray(lines)?lines:[lines]).filter(Boolean);
+  $("modal").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal" role="alertdialog" aria-label="${esc(title)}">
+   <div class="result-icon">${ok?"✅":"⚠️"}</div>
+   <h3 style="text-align:center">${esc(title)}</h3>
+   ${list.length?`<ul class="result-list">${list.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+   <div class="row" style="margin-top:14px"><button class="btn primary" onclick="closeModal()">حسناً، فهمت</button></div>
+  </div></div>`;
+}
+function markFieldErrors(errors,fieldIds){
+  Object.values(fieldIds).forEach(id=>{const el=$(id);if(el)el.classList.remove("field-err");});
+  let first=null;
+  (errors||[]).forEach(e=>{const el=$(fieldIds[e.field]);if(el){el.classList.add("field-err");if(!first)first=el;}});
+  if(first)first.focus();
+}
 function openLogin(){
   $("modal").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">
   <h2>تسجيل الدخول</h2>
@@ -2273,13 +2341,27 @@ function myAdsHtml(){
     <div><button class="btn sm warn" onclick="archiveItem('adsOwn','${esc(a.id)}')">أرشفة</button></div></div>`).join("")+
   archivedHtml("adsOwn","إعلانات مؤرشفة");
 }
-function addMyAd(){if(!guardEdit())return;const title=$("a_title").value.trim();if(!title)return alert("أدخل عنوان الإعلان.");
-  const link=$("a_link").value.trim();if(link&&!isHttpsUrl(link))return alert("رابط الإعلان يجب أن يبدأ بـ https://");
+async function addMyAd(){if(!guardEdit())return;
+  const fieldIds={title:"a_title",text:"a_text",link:"a_link"};
+  const input={title:$("a_title").value.trim(),text:$("a_text").value.trim(),linkUrl:$("a_link").value.trim()};
+  const v=validateAdInput(input,{owner:false});
+  if(!v.ok){markFieldErrors(v.errors,fieldIds);
+    showResultModal(false,"لم تُضف الإعلان — أكمل النواقص",v.errors.map(e=>e.msg));return;}
+  markFieldErrors([],fieldIds);
   const free=!activeOnly(S.adsOwn).some(a=>a.free);
-  S.adsOwn.push({id:uid("ad"),title,text:$("a_text").value.trim(),linkUrl:link,free,fee:free?0:Number(S.settings.extraAdFee)||0,
-    paid:free,active:free,archived:false,createdAt:new Date().toISOString()});
-  persist("adsOwn");render();
-  if(!free)alert("سُجّل طلب إعلانك الإضافي. سيُفعَّل بعد تسجيل المالك سداد الرسوم خارج النظام.");}
+  const ad={id:uid("ad"),title:input.title,text:input.text,linkUrl:input.linkUrl,free,
+    fee:free?0:Number(S.settings.extraAdFee)||0,paid:free,active:free,archived:false,createdAt:new Date().toISOString()};
+  S.adsOwn.push(ad);
+  try{
+    if(!firebaseReady)throw new Error("Firebase غير متصل");
+    await syncDiff("tenants/"+S.tenantId+"/adsOwn",S.adsOwn);
+  }catch(e){
+    S.adsOwn=S.adsOwn.filter(x=>x.id!==ad.id);
+    showResultModal(false,"لم تُضف الإعلان",[friendlySaveError(e),"بيانات إعلانك باقية في النموذج؛ عالج السبب واضغط الزر مجدداً."]);
+    return;
+  }
+  render();
+  showResultModal(true,"تمت إضافة الإعلان",[free?"إعلانك المجاني مفعّل الآن.":"سُجّل طلب إعلانك الإضافي، وسيُفعَّل بعد تسجيل المالك سداد الرسوم خارج النظام."]);}
 function archiveItem(coll,id){if(!guardEdit()&&S.role!=="owner")return;
   const i=S[coll].findIndex(x=>x.id===id);if(i<0)return;
   if(!confirm("أرشفة هذا العنصر؟ لا حذف في النظام، ويمكن استعادته لاحقاً."))return;
@@ -2931,7 +3013,7 @@ function ownerAdsHtml(){
   return `<div class="card"><h3>بنر إعلاني مستطيل جديد (مدفوع)</h3>
    <p class="small muted">الأبعاد الموصى بها للصورة <strong>1200×300</strong> وبحد أقصى <strong>150KB</strong> بعد الضغط التلقائي. الرابط https فقط. لا يظهر الإعلان إلا مفعّلاً وضمن مدته.</p>
    <div class="row"><input id="oa_title" placeholder="عنوان الإعلان"><input id="oa_text" placeholder="نص الإعلان (إن بلا صورة)">
-   <input id="oa_link" placeholder="رابط https://"></div>
+   <input id="oa_link" placeholder="رابط وجهة https:// (اختياري)"></div>
    <div class="row"><span>رابط صورة https (اختياري)<input id="oa_imgurl" placeholder="https://…"></span>
    <span>أو رفع صورة مضغوطة<input id="oa_imgfile" type="file" accept="image/*" onchange="compressAdImage(this)"></span></div>
    <div id="oa_preview"></div>
@@ -2971,33 +3053,70 @@ function compressAdImage(input){
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);
     let q=0.85,data=c.toDataURL("image/jpeg",q);
     while(data.length>150*1024*1.37&&q>0.3){q-=0.1;data=c.toDataURL("image/jpeg",q);}
-    if(data.length>150*1024*1.37){alert("الصورة أكبر من 150KB حتى بعد الضغط؛ اختر صورة أبسط.");pendingAdImage="";return;}
+    if(data.length>150*1024*1.37){pendingAdImage="";showResultModal(false,"لم تُرفع الصورة",["الصورة أكبر من 150KB حتى بعد الضغط: اختر صورة أبسط أو أصغر ثم ارفعها مجدداً."]);return;}
     pendingAdImage=data;
     $("oa_preview").innerHTML=`<p class="small muted">معاينة (${c.width}×${c.height}، ~${Math.round(data.length*0.75/1024)}KB):</p>
       <img src="${data}" alt="معاينة الإعلان" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px">`;
     URL.revokeObjectURL(url);
   };
+  img.onerror=()=>{pendingAdImage="";URL.revokeObjectURL(url);showResultModal(false,"لم تُرفع الصورة",["تعذرت قراءة ملف الصورة: اختر صورة بصيغة معروفة مثل JPG أو PNG."]);} ;
   img.src=url;
 }
 async function ownerAddAd(){
-  const link=$("oa_link").value.trim(),imgUrl=$("oa_imgurl").value.trim();
-  if(link&&!isHttpsUrl(link))return alert("رابط الإعلان يجب أن يبدأ بـ https://");
-  if(imgUrl&&!isHttpsUrl(imgUrl))return alert("رابط الصورة يجب أن يبدأ بـ https://");
-  const ad={id:uid("ad"),title:$("oa_title").value.trim(),text:$("oa_text").value.trim(),linkUrl:link,
-    imageUrl:imgUrl,imageData:pendingAdImage,startDate:$("oa_start").value,endDate:$("oa_end").value,
-    price:Number($("oa_price").value)||0,paymentStatus:$("oa_paid").value,active:$("oa_active").checked,archived:false};
-  if(ad.active&&ad.paymentStatus!=="paid"&&ad.price>0&&!confirm("الإعلان غير مسدد؛ تفعيله الآن على أي حال؟"))ad.active=false;
-  S.ads.unshift(ad);pendingAdImage="";
-  const {id,...data}=ad;await saveDoc("ads/"+id,data);render();
+  const fieldIds={title:"oa_title",text:"oa_text",link:"oa_link",image:"oa_imgurl",start:"oa_start",end:"oa_end",price:"oa_price",paid:"oa_paid"};
+  const ad={id:uid("ad"),title:$("oa_title").value.trim(),text:$("oa_text").value.trim(),linkUrl:$("oa_link").value.trim(),
+    imageUrl:$("oa_imgurl").value.trim(),imageData:pendingAdImage,startDate:$("oa_start").value,endDate:$("oa_end").value,
+    price:$("oa_price").value===""?"":Number($("oa_price").value),paymentStatus:$("oa_paid").value,
+    active:$("oa_active").checked,archived:false};
+  const v=validateAdInput(ad,{owner:true});
+  if(!v.ok){markFieldErrors(v.errors,fieldIds);
+    showResultModal(false,"لم يُضف الإعلان — أكمل النواقص",v.errors.map(e=>e.msg));return;}
+  markFieldErrors([],fieldIds);
+  let note="";
+  if(ad.active&&ad.paymentStatus!=="paid"&&ad.price>0&&!confirm("الإعلان غير مسدد؛ تفعيله الآن على أي حال؟")){
+    ad.active=false;note="حُفظ الإعلان موقوفاً لأنه غير مسدد؛ فعّله من قائمة الإعلانات بعد السداد.";}
+  try{
+    if(!firebaseReady)throw new Error("Firebase غير متصل");
+    const {id,...data}=ad;await saveDoc("ads/"+id,data);
+  }catch(e){
+    showResultModal(false,"لم يُضف الإعلان",[friendlySaveError(e),
+      "بيانات الإعلان وصورته باقية في النموذج كما هي؛ عالج السبب واضغط «إضافة الإعلان» مجدداً."]);
+    return;
+  }
+  S.ads.unshift(ad);pendingAdImage="";render();
+  showResultModal(true,"تمت إضافة الإعلان",[
+    "حُفظ إعلان «"+ad.title+"» في قاعدة البيانات.",
+    ad.active?"الإعلان مفعّل ويظهر ضمن مدته من "+ad.startDate+" إلى "+ad.endDate+"."
+             :"الإعلان محفوظ موقوفاً؛ فعّله من قائمة إعلانات البنر متى شئت.",
+    ad.linkUrl?"رابط الوجهة: "+ad.linkUrl:"بلا رابط وجهة (اختياري)؛ الضغط على البنر لن يفتح صفحة.",
+    note].filter(Boolean));
 }
-async function ownerToggleAd(id){const a=S.ads.find(x=>x.id===id);a.active=!a.active;await saveDoc("ads/"+id,{active:a.active});render();}
-async function ownerAdPaid(id){const a=S.ads.find(x=>x.id===id);a.paymentStatus=a.paymentStatus==="paid"?"unpaid":"paid";
-  await saveDoc("ads/"+id,{paymentStatus:a.paymentStatus});render();}
-async function ownerArchiveAd(id,archive){const a=S.ads.find(x=>x.id===id);a.archived=archive;await saveDoc("ads/"+id,{archived:archive});render();}
+async function ownerAdAction(label,apply,save){
+  try{
+    if(!firebaseReady)throw new Error("Firebase غير متصل");
+    await save();render();
+    showResultModal(true,"تم بنجاح",[label]);
+  }catch(e){apply&&apply();render();
+    showResultModal(false,"لم تتم العملية",[friendlySaveError(e),"بقي الإعلان على حاله السابق؛ عالج السبب وحاول مجدداً."]);}
+}
+async function ownerToggleAd(id){const a=S.ads.find(x=>x.id===id);if(!a)return;const was=a.active;a.active=!a.active;
+  await ownerAdAction(a.active?"فُعّل الإعلان «"+a.title+"».":"أُوقف الإعلان «"+a.title+"».",
+    ()=>{a.active=was;},()=>saveDoc("ads/"+id,{active:a.active}));}
+async function ownerAdPaid(id){const a=S.ads.find(x=>x.id===id);if(!a)return;const was=a.paymentStatus;
+  a.paymentStatus=a.paymentStatus==="paid"?"unpaid":"paid";
+  await ownerAdAction(a.paymentStatus==="paid"?"سُجّل سداد الإعلان «"+a.title+"».":"عُلّم الإعلان «"+a.title+"» غير مسدد.",
+    ()=>{a.paymentStatus=was;},()=>saveDoc("ads/"+id,{paymentStatus:a.paymentStatus}));}
+async function ownerArchiveAd(id,archive){const a=S.ads.find(x=>x.id===id);if(!a)return;const was=a.archived;a.archived=archive;
+  await ownerAdAction(archive?"أُرشف الإعلان «"+a.title+"» ويمكن استعادته.":"استُعيد الإعلان «"+a.title+"».",
+    ()=>{a.archived=was;},()=>saveDoc("ads/"+id,{archived:archive}));}
 async function ownerActivateTenantAd(tid,id){const a=S.allTenantAds.find(x=>x.id===id&&x.tenantId===tid);
-  if(a){a.active=true;a.paid=true;}await saveDoc("tenants/"+tid+"/adsOwn/"+id,{active:true,paid:true});render();}
+  const was=a?{active:a.active,paid:a.paid}:null;if(a){a.active=true;a.paid=true;}
+  await ownerAdAction("سُجّل سداد إعلان المشترك وفُعّل.",
+    ()=>{if(a&&was)Object.assign(a,was);},()=>saveDoc("tenants/"+tid+"/adsOwn/"+id,{active:true,paid:true}));}
 async function ownerDeactivateTenantAd(tid,id){const a=S.allTenantAds.find(x=>x.id===id&&x.tenantId===tid);
-  if(a)a.active=false;await saveDoc("tenants/"+tid+"/adsOwn/"+id,{active:false});render();}
+  const was=a?a.active:null;if(a)a.active=false;
+  await ownerAdAction("أُوقف إعلان المشترك.",
+    ()=>{if(a)a.active=was;},()=>saveDoc("tenants/"+tid+"/adsOwn/"+id,{active:false}));}
 
 
 function ownerRoutersHtml(){

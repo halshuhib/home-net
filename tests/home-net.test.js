@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.9.0");
-    assert(html.includes("الإصدار 1.9.0")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.9.1");
+    assert(html.includes("الإصدار 1.9.1")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -687,6 +687,35 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     // المظهر في إعدادات المنصة: قراءة عامة وكتابة مالك فقط بالقواعد القائمة
     assert(rules.includes("match /platform/settings"));
     assert(rules.includes("allow read: if true;"));
+  });
+
+
+  t("إعلان المالك: حالة لقطة حسين صحيحة ورابط الوجهة اختياري", () => {
+    const v=api.validateAdInput({title:"اعلان دعائي",text:"",linkUrl:"",imageUrl:"",
+      imageData:"data:image/jpeg;base64,AAAA",startDate:"2026-12-13",endDate:"2027-01-15",
+      price:50,paymentStatus:"paid"},{owner:true});
+    assert(v.ok,JSON.stringify(v.errors));
+  });
+  t("إعلان المالك: كل النواقص دفعة واحدة مع حقولها", () => {
+    const v=api.validateAdInput({title:"",text:"",linkUrl:"http://x.example",imageUrl:"ftp://x",
+      imageData:"",startDate:"2027-01-15",endDate:"2026-12-13",price:-5,paymentStatus:""},{owner:true});
+    assert(!v.ok);
+    assert.deepStrictEqual(v.errors.map(e=>e.field),["title","text","link","image","end","price","paid"]);
+    v.errors.forEach(e=>assert(e.msg.length>10));
+  });
+  t("إعلان المشترك: نص إلزامي ورابط اختياري https فقط", () => {
+    assert(api.validateAdInput({title:"إعلاني",text:"نص",linkUrl:""},{owner:false}).ok);
+    const v=api.validateAdInput({title:"",text:"",linkUrl:"javascript:alert(1)"},{owner:false});
+    assert.deepStrictEqual(v.errors.map(e=>e.field),["title","text","link"]);
+  });
+  t("أسباب فشل الحفظ بالعربية مع المعالجة وإطار منبثق لا فشل صامت", () => {
+    assert(api.friendlySaveError({code:"permission-denied"}).includes("الصلاحية"));
+    assert(api.friendlySaveError({code:"unavailable"}).includes("الإنترنت"));
+    assert(api.friendlySaveError({code:"resource-exhausted"}).includes("المجاني"));
+    assert(api.friendlySaveError(new Error("boom")).includes("boom"));
+    ["showResultModal","تمت إضافة الإعلان","لم يُضف الإعلان — أكمل النواقص",
+     "رابط وجهة https:// (اختياري)","markFieldErrors","field-err",
+     "unhandledrejection","تعذّر حفظ التعديل","ownerAdAction"].forEach(x=>assert(html.includes(x),x));
   });
 
 
