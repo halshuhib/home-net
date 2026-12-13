@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -562,11 +562,11 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.7.0");
-    assert(html.includes("الإصدار 1.7.0")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.8.0");
+    assert(html.includes("الإصدار 1.8.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
-    assert.strictEqual(api.compareVersions("1.7.1","1.7.0"),1);
+    assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
     assert.strictEqual(api.compareVersions("1.7.0","1.7.0"),0);
     assert.strictEqual(api.compareVersions("1.6.9","1.7.0"),-1);
     assert.strictEqual(api.compareVersions("2.0.0","1.9.9"),1);
@@ -574,6 +574,58 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
      "btnDismissUpdate","updateNotice",'cache:"no-store"',"60*60*1000",
      'url.searchParams.set("v",Date.now().toString())',"serviceWorker"]
       .forEach(x=>assert(html.includes(x),x));
+  });
+
+
+  t("اتصال تلقائي بالمودم: كشف وصول وفتح صفحة دخوله دون جمع بيانات دخوله", () => {
+    assert.deepStrictEqual(api.MODEM_GATEWAY_CANDIDATES,
+      ["192.168.1.1","192.168.0.1","192.168.8.1","10.0.0.1"]);
+    const plan = api.modemProbePlan();
+    assert(plan.steps.join(" ").includes("مباشرة") || plan.steps.join(" ").includes("صفحة المودم نفسه"));
+    assert(plan.honestNote.includes("المحتوى المختلط") && plan.honestNote.includes("CORS"));
+    const ok = api.modemProbeVerdict([{ip:"192.168.1.1",responded:false},
+      {ip:"192.168.8.1",responded:true}]);
+    assert.deepStrictEqual(ok.responded, ["192.168.8.1"]);
+    assert(ok.detail.includes("لا نجمعهما ولا نحفظهما"));
+    const none = api.modemProbeVerdict(api.MODEM_GATEWAY_CANDIDATES.map(ip=>({ip,responded:false})));
+    assert.strictEqual(none.responded.length, 0);
+    assert(none.detail.includes("لا يعني أن مودمك غير موجود"));
+    ["probeModemAuto","اتصل بالمودم تلقائياً","صفحة دخول المودم","no-cors",
+     "gateway/home_net_gateway.py","البوابة المحلية المجانية","رمز ربط المنزل"]
+      .forEach(x=>assert(html.includes(x),x));
+    // لا حقل لبيانات دخول المودم في المنصة إطلاقاً
+    assert(!html.includes('id="modem_password"') && !html.includes('id="modem_user"'));
+  });
+
+  t("تصريح صاحب المودم: نطاق وتاريخ وإلغاء وحفظ مشفر محلي فقط", () => {
+    assert.deepStrictEqual(api.MODEM_CONSENT_SCOPES.map(x=>x.id),
+      ["discover","devices","guest","block","limits"]);
+    const none = api.modemConsentStatus({});
+    assert(!none.granted && none.detail.includes("مشفرة محلياً على جهاز البوابة فقط"));
+    const granted = api.modemConsentStatus({modemConsent:{granted:true,
+      grantedAt:"2026-12-13T08:00:00Z",scope:["discover","guest"]}});
+    assert(granted.granted && granted.label.includes("2026-12-13"));
+    assert(granted.detail.includes("شبكة الضيوف") && granted.detail.includes("لا في السحابة"));
+    const revoked = api.modemConsentStatus({modemConsent:{granted:false,
+      revokedAt:"2026-12-14T08:00:00Z",scope:["discover"]}});
+    assert(!revoked.granted && revoked.label.includes("ملغى"));
+    ["revokeModemConsent","إلغاء تصريح التحكم وحذف بيانات دخول المودم من البوابة",
+     "مشفرة محلياً على جهاز البوابة فقط بمفتاح جهازك","لا تُحفظ نصاً صريحاً أبداً",
+     "revoke_consent"].forEach(x=>assert(html.includes(x),x));
+    const rules = require("fs").readFileSync(
+      require("path").join(__dirname,"..","firestore.rules"),"utf8");
+    assert(rules.includes("بيانات دخول المودم لا تصل Firestore إطلاقاً"));
+    assert(rules.includes("request.resource.data.status in ['done', 'failed']"));
+  });
+
+  t("اعتماد المكتشف تلقائياً يملأ الشركة والطراز دون إدخال يدوي", () => {
+    const home = {id:"h1",routerModel:"",discoveredRouter:{brand:"Huawei",model:"H155-381"}};
+    const out = api.applyDiscoveredRouter(home);
+    assert.strictEqual(out.routerModel, "H155-381");
+    assert.strictEqual(out.routerBrand, "Huawei");
+    assert.strictEqual(home.routerModel, ""); // لا تعديل للأصل
+    assert(html.includes("adoptDiscovered"));
+    assert(html.includes("اعتماد الشركة والطراز المكتشفين تلقائياً"));
   });
 
 

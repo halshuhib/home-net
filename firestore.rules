@@ -126,15 +126,22 @@ service cloud.firestore {
         allow delete: if false;
       }
       // أوامر البوابة المعلّقة: يكتبها المشترك بحالة pending؛
-      // تعليمها منفذة/فاشلة بيد البوابة عبر حساب مالك/خدمة لاحقاً، لا المشترك وحده يغيّر الحالة اعتباطاً
-      // (يُسمح له بالأرشفة فقط دون تغيير status).
+      // البوابة المحلية تعمل بحساب المشترك نفسه على جهازه المشبوك بالشبكة
+      // وبتصريحه الصريح، فتعلّم أمره pending منفذاً/فاشلاً دون تغيير نوعه
+      // أو منزله أو تاريخ إنشائه. بيانات دخول المودم لا تصل Firestore إطلاقاً:
+      // محفوظة مشفرة محلياً على جهاز البوابة فقط، وإلغاء التصريح يحذفها.
       match /commands/{docId} {
         allow read: if isOwner() || isTenantAdmin(tenantId);
         allow create: if isOwner()
           || (isTenantAdmin(tenantId) && request.resource.data.status == 'pending');
         allow update: if isOwner()
           || (isTenantAdmin(tenantId)
-              && request.resource.data.status == resource.data.status);
+              && request.resource.data.type == resource.data.type
+              && request.resource.data.homeId == resource.data.homeId
+              && request.resource.data.createdAt == resource.data.createdAt
+              && (request.resource.data.status == resource.data.status
+                  || (resource.data.status == 'pending'
+                      && request.resource.data.status in ['done', 'failed'])));
         allow delete: if false;
       }
       match /usage/{docId} {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.7.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.8.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -83,7 +83,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.7.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.8.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -118,7 +118,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.7.0";
+var APP_VERSION="1.8.0";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -676,6 +676,57 @@ function autoCompatFromGateway(home,supportedList){
     device:{brand:d.brand||"",model:d.model||"",firmware:d.firmware||"",interfaces:Array.isArray(d.interfaces)?d.interfaces:[]},
     result:checkRouterCompatibility(d,supportedList)};
 }
+// اتصال تلقائي بالمودم من المتصفح: كشف وصول فقط لعناوين بوابة شائعة،
+// دون قراءة محتوى ودون جمع اسم مستخدم المودم أو كلمة مروره في نظامنا إطلاقاً؛
+// يدخلهما صاحب المودم في صفحة المودم نفسه أو في البوابة المحلية على جهازه.
+var MODEM_GATEWAY_CANDIDATES=["192.168.1.1","192.168.0.1","192.168.8.1","10.0.0.1"];
+function modemProbePlan(){
+  return {candidates:MODEM_GATEWAY_CANDIDATES.slice(),
+    steps:["تأكد أن كمبيوترك أو جوالك مشبوك بشبكة مودمك واي فاي أو كيبل.",
+      "اضغط «اتصل بالمودم تلقائياً» فيحاول النظام الوصول لعناوين المودم الشائعة دون قراءة أي محتوى.",
+      "افتح صفحة دخول المودم من الرابط الذي يستجيب، وأدخل اسم مستخدم المودم وكلمة مروره هناك في صفحة المودم نفسه — لا في نظامنا، فلا نجمعهما ولا نحفظهما.",
+      "للتحكم الفعلي والاكتشاف التلقائي الكامل شغّل البوابة المحلية المجانية على كمبيوتر مشبوك بالشبكة؛ تطلب بيانات دخول المودم محلياً على جهازك فقط."],
+    honestNote:"حدّ صريح: صفحة ويب من الإنترنت لا تستطيع قراءة بيانات راوتر شبكتك المحلية أو التحكم به بسبب أمان المتصفح وحظر المحتوى المختلط وCORS؛ محاولة المتصفح كشف وصول وفتح صفحة دخول المودم فقط، والاتصال والتحكم الفعليان عبر البوابة المحلية على جهازك المشبوك بالشبكة."};
+}
+function modemProbeVerdict(results){
+  results=Array.isArray(results)?results:[];
+  var responded=results.filter(function(r){return r&&r.responded;}).map(function(r){return r.ip;});
+  if(responded.length)return {responded:responded,
+    label:"استجاب عنوان مودم من متصفحك: "+responded.join("، "),
+    detail:"افتح صفحة دخول المودم من رابطه وأدخل اسم مستخدم المودم وكلمة مروره هناك مباشرة؛ لا تُدخلهما في نظامنا فلا نجمعهما ولا نحفظهما. للاكتشاف والتحكم التلقائي شغّل البوابة المحلية."};
+  return {responded:[],
+    label:"لم يستجب أي عنوان مودم شائع من المتصفح",
+    detail:"هذا لا يعني أن مودمك غير موجود؛ غالباً حظر أمان المتصفح (محتوى مختلط/شبكة خاصة) منع الوصول، أو عنوان مودمك مختلف. جرّب فتح روابط عناوين المودم مباشرة وأنت مشبوك بشبكته، أو شغّل البوابة المحلية على كمبيوترك فتكتشفه تلقائياً وتطلب بيانات دخوله محلياً فقط."};
+}
+// تصريح صاحب المودم الصريح بالتحكم: يُسجل بتاريخه ونطاقه، ويُلغى في أي وقت.
+// بيانات دخول المودم لا تدخل المنصة إطلاقاً: تُحفظ مشفرة محلياً على جهاز
+// البوابة فقط بمفتاح جهاز المستخدم، وعند إلغاء التصريح تُحذف ويتوقف التحكم.
+var MODEM_CONSENT_SCOPES=[
+  {id:"discover",label:"اكتشاف المودم وبياناته التقنية"},
+  {id:"devices",label:"قراءة الأجهزة المتصلة والاستهلاك"},
+  {id:"guest",label:"تشغيل شبكة الضيوف وإيقافها وتغيير كلمتها"},
+  {id:"block",label:"حظر أجهزة وإلغاء حظرها"},
+  {id:"limits",label:"تطبيق حدود الأعضاء والأبناء"}];
+function modemConsentStatus(home){
+  var c=home&&home.modemConsent;
+  if(!c||c.granted!==true)return {granted:false,
+    label:c&&c.revokedAt?"تصريح التحكم بالمودم ملغى":"لا تصريح تحكم بالمودم بعد",
+    detail:"عند أول تشغيل للبوابة المحلية على جهازك المشبوك بالشبكة توافق صراحة على تصريح التحكم ونطاقه؛ بيانات دخول مودمك تُحفظ مشفرة محلياً على جهاز البوابة فقط بمفتاح جهازك، ولا تُرسل للسحابة ولا تظهر في المنصة، وإلغاء التصريح يحذفها من البوابة ويوقف التحكم."};
+  var labels=MODEM_CONSENT_SCOPES.filter(function(x){
+    return Array.isArray(c.scope)&&c.scope.indexOf(x.id)>=0;})
+    .map(function(x){return x.label;});
+  return {granted:true,scope:Array.isArray(c.scope)?c.scope:[],
+    label:"تصريح التحكم بالمودم سارٍ منذ "+String(c.grantedAt||"").slice(0,10),
+    detail:"النطاق المصرح: "+(labels.join("، ")||"—")+". بيانات دخول المودم محفوظة مشفرة محلياً على جهاز البوابة فقط بمفتاح جهازك، لا في السحابة ولا تظهر هنا. يمكنك إلغاء التصريح في أي وقت فيُحذف المحفوظ من البوابة ويتوقف التحكم."};
+}
+// اعتماد بيانات مكتشفة تلقائياً: ملء الشركة والطراز دون إدخال يدوي
+function applyDiscoveredRouter(home){
+  var d=home&&home.discoveredRouter;if(!d)return home;
+  var out=Object.assign({},home);
+  if(d.model)out.routerModel=d.model;
+  if(d.brand)out.routerBrand=d.brand;
+  return out;
+}
 
 /* ---------- خطط شهرية/سنوية بخصم سنوي ---------- */
 // المالك يدخل السعر الشهري فقط ونسبة الخصم السنوي، والنظام يحسب السنوي
@@ -1229,7 +1280,17 @@ function freeToolsHtml(){
     </ol>
     <label style="font-weight:400"><input type="checkbox" id="cp_auto_consent" style="width:auto">
     أقرّ وأوافق على أن ترسل البوابة <strong>بيانات جهازي التقنية فقط</strong> (الشركة والطراز والإصدار والواجهات) لغرض فحص التوافق وتطوير الدعم — لا بريد ولا كلمة مرور ولا محتوى، ودون إقراري لا تُرسل بيانات جهازي</label>
-    <div class="row" style="margin-top:10px"><button class="btn primary" onclick="startAutoCompatCheck()">اتصل براوتري وافحص تلقائياً</button>
+    <div class="notice info"><strong>🔌 اتصال تلقائي بالمودم من جهازك المشبوك بالشبكة:</strong>
+    تأكد أن كمبيوترك أو جوالك مشبوك بشبكة مودمك واي فاي أو كيبل، ثم اضغط الزر؛ يحاول النظام الوصول لعناوين المودم الشائعة
+    (192.168.1.1 و192.168.0.1 و192.168.8.1 و10.0.0.1) دون قراءة محتوى، ويفتح لك صفحة دخول المودم لتدخل
+    <strong>اسم مستخدم المودم وكلمة مروره هناك في صفحة المودم نفسه لا في نظامنا</strong> — فلا نجمعهما ولا نحفظهما إطلاقاً.
+    <br><span class="small muted">حدّ صريح: صفحة ويب من الإنترنت لا تستطيع قراءة راوتر شبكتك المحلية أو التحكم به بسبب أمان المتصفح
+    وحظر المحتوى المختلط وCORS؛ هذه المحاولة كشف وصول وفتح صفحة دخول فقط. الاكتشاف والتحكم الفعليان عبر
+    <strong>البوابة المحلية المجانية</strong> على كمبيوترك المشبوك بالشبكة (تعليماتها في «المنازل والبوابة» بعد الاشتراك):
+    تطلب بيانات دخول المودم محلياً على جهازك فقط وبتصريحك الصريح، وتحفظها مشفرة على جهازك وحده.</span>
+    <div class="row" style="margin-top:10px"><button class="btn primary" onclick="probeModemAuto('cp_modem_result')">اتصل بالمودم تلقائياً</button></div>
+    <div id="cp_modem_result"></div></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" onclick="startAutoCompatCheck()">اتصل براوتري وافحص تلقائياً عبر البوابة</button>
     <button class="btn" onclick="openSupportedDevices()">📡 قائمة الأجهزة المدعومة (جدول)</button>
     <button class="btn" onclick="openSubscribe('family')">ابدأ التجربة واربط بوابتك</button></div>
     <div id="cp_auto_result"></div>
@@ -1239,8 +1300,8 @@ function freeToolsHtml(){
     <select id="cp_source" name="hn-connection-source-check" autocomplete="off" aria-label="نوع مصدر الاتصال">
       <option value="router">مصدر الاتصال: مودم / راوتر</option>
       <option value="phone_hotspot">مصدر الاتصال: نقطة اتصال جوال (بلا مودم)</option></select>
-    <input id="cp_brand" name="hn-router-brand-check" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="الشركة (مثال: هواوي / Huawei — وللجوال: شركة جوالك)">
-    <input id="cp_model" name="hn-router-model-check" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="الطراز (مثال: H155-381 — وللجوال: طراز جوالك اختيارياً)">
+    <input id="cp_brand" value="${esc((activeOnly(S.homes||[]).find(h=>h.discoveredRouter)||{discoveredRouter:{}}).discoveredRouter.brand||"")}" name="hn-router-brand-check" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="الشركة (مثال: هواوي / Huawei — وللجوال: شركة جوالك)">
+    <input id="cp_model" value="${esc((activeOnly(S.homes||[]).find(h=>h.discoveredRouter)||{discoveredRouter:{}}).discoveredRouter.model||"")}" name="hn-router-model-check" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="الطراز (مثال: H155-381 — وللجوال: طراز جوالك اختيارياً)">
     <input id="cp_fw" name="hn-router-firmware-check" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="إصدار البرمجية إن عرفته (اختياري)"></div></form>
     <p class="small muted">النتيجة تظهر مباشرة هنا، والفحص محلي في متصفحك: لا يُرسل شيء ولا يُحفظ عند الضغط على «افحص».</p>
     <button class="btn" style="margin-top:10px" onclick="runCompatCheck()">افحص التوافق يدوياً (احتياطي)</button>
@@ -1375,7 +1436,7 @@ function queueCommand(type,homeId,payload,label){
   persist("commands");
 }
 const CMD_LABEL={pause_member:"إيقاف إنترنت عضو",resume_member:"استئناف عضو",block_device:"حظر جهاز",unblock_device:"إلغاء حظر جهاز",
-  guest_on:"تشغيل شبكة الضيوف",guest_off:"إيقاف شبكة الضيوف",guest_password:"تغيير كلمة مرور الضيوف",apply_member_limits:"تطبيق حدود عضو",discover_router:"اكتشاف الراوتر والأجهزة تلقائياً عبر البوابة"};
+  guest_on:"تشغيل شبكة الضيوف",guest_off:"إيقاف شبكة الضيوف",guest_password:"تغيير كلمة مرور الضيوف",apply_member_limits:"تطبيق حدود عضو",discover_router:"اكتشاف الراوتر والأجهزة تلقائياً عبر البوابة",revoke_consent:"إلغاء تصريح التحكم بالمودم"};
 
 /* ---------- لوحة المشترك ---------- */
 function usageSum(filterFn){return S.usage.filter(u=>!u.archived&&filterFn(u)).reduce((s,u)=>s+(Number(u.gb)||0),0);}
@@ -1512,6 +1573,29 @@ function homesHtml(){
     <p class="small">رمز ربط البوابة (سرّي، لمرة إعداد البوابة الوسيطة): <code>${esc(h.gatewayToken||"—")}</code>
     <button class="btn sm" onclick="regenToken('${esc(h.id)}')">توليد رمز جديد</button></p>
     <p class="small muted">البوابة الوسيطة أو الراوتر المدعوم يستخدم هذا الرمز ليتعرف على المنزل ويسحب الأوامر المعلّقة وينفّذها ويبلّغ بحالتها. دون بوابة لا تنفيذ فعلي على الشبكة.</p>
+    <div class="notice info"><strong>🔌 اتصل بالمودم تلقائياً:</strong>
+    وأنت مشبوك بشبكة مودمك واي فاي أو كيبل اضغط الزر؛ يحاول النظام عناوين المودم الشائعة دون قراءة محتوى،
+    وتفتح صفحة دخول المودم لتدخل اسم مستخدمه وكلمة مروره <strong>هناك في صفحة المودم نفسه لا في نظامنا</strong>.
+    <div class="row" style="margin-top:8px"><button class="btn primary" onclick="probeModemAuto('modem_probe_${esc(h.id)}')">اتصل بالمودم تلقائياً</button></div>
+    <div id="modem_probe_${esc(h.id)}"></div></div>
+    <div class="notice"><strong>🖥️ البوابة المحلية المجانية — الاكتشاف والتحكم الفعليان:</strong>
+    برنامج صغير يعمل على كمبيوترك المشبوك بالشبكة، يكتشف مودمك تلقائياً ويطلب اسم مستخدمه وكلمة مروره
+    <strong>محلياً على جهازك فقط</strong> وبتصريحك الصريح، فيملأ الشركة والطراز والأجهزة والاستهلاك هنا تلقائياً
+    وينفّذ الأوامر المعلّقة. بيانات دخول المودم تُحفظ <strong>مشفرة محلياً على جهاز البوابة فقط بمفتاح جهازك</strong>،
+    ولا تُرسل للسحابة ولا تظهر في المنصة ولا تُحفظ نصاً صريحاً أبداً.
+    <ol>
+      <li>نزّل ملفات البوابة من <a href="https://github.com/halshuhib/home-net/tree/main/gateway" target="_blank" rel="noopener noreferrer">مجلد gateway في مستودع النظام</a>
+      (أو الملف الرئيسي مباشرة: <a href="https://raw.githubusercontent.com/halshuhib/home-net/main/gateway/home_net_gateway.py" target="_blank" rel="noopener noreferrer">home_net_gateway.py</a> مع README وملف التشغيل).</li>
+      <li>ثبّت Python 3 إن لم يكن عندك، وشغّل البوابة على كمبيوتر مشبوك بشبكة المودم.</li>
+      <li>أدخل بريد حسابك ورمز ربط المنزل الظاهر أعلاه، ووافق على <strong>تصريح التحكم</strong> ونطاقه، ثم اسم مستخدم المودم وكلمة مروره محلياً.</li>
+      <li>اتركها تعمل؛ تظهر هنا حالة «متصلة» وبيانات مودمك وأجهزتك دون إدخال يدوي.</li>
+    </ol>
+    <span class="small muted">نسخة أولى لم تُختبر على كل المودمات؛ دعم واجهات هواوي/بروفي الشائعة قدر الإمكان،
+    وما لا تستطيع تنفيذه تعلّمه «فشل» مع السبب لا «نُفّذ».</span></div>
+    ${(()=>{const cs=modemConsentStatus(h);return `<div class="notice ${cs.granted?"info":""}">
+      <strong>${cs.granted?"✅":"🔐"} ${esc(cs.label)}</strong><br><span class="small">${esc(cs.detail)}</span>
+      ${cs.granted?`<div class="row" style="margin-top:8px"><button class="btn sm warn" onclick="revokeModemConsent('${esc(h.id)}')">إلغاء تصريح التحكم وحذف بيانات دخول المودم من البوابة</button></div>`:""}
+      </div>`;})()}
     <div class="row"><span>طريقة ربط البوابة بالراوتر<select id="h_conn_${esc(h.id)}">
       <option value="cable" ${h.gatewayConnectionType!=="wifi"?"selected":""}>كيبل LAN (الموصى به)</option>
       <option value="wifi" ${h.gatewayConnectionType==="wifi"?"selected":""}>واي فاي</option></select></span>
@@ -1522,7 +1606,8 @@ function homesHtml(){
       return a.ready?`<div class="notice info"><strong>فحص توافق تلقائي من بيانات البوابة:</strong>
         ${esc(a.device.brand)} ${esc(a.device.model)}${a.device.firmware?" · إصدار "+esc(a.device.firmware):""}
         — <span class="badge ${a.result.level==="full"?"ok":a.result.level==="partial"?"warnb":"bad"}">${esc(a.result.label)}</span>
-        <br><span class="small muted">أخذت البوابة هذه البيانات مباشرة من راوترك؛ لم تُدخلها يدوياً.</span></div>`
+        <br><span class="small muted">أخذت البوابة هذه البيانات مباشرة من راوترك؛ لم تُدخلها يدوياً، والأجهزة المتصلة تظهر تلقائياً في تبويب «الأجهزة».</span>
+        <div class="row" style="margin-top:8px"><button class="btn sm" onclick="adoptDiscovered('${esc(h.id)}')">اعتماد الشركة والطراز المكتشفين تلقائياً</button></div></div>`
       :`<p class="small muted">فحص التوافق التلقائي: ${esc(a.status)}؛ عند وصول بيانات الراوتر من البوابة تظهر النتيجة هنا مباشرة دون إدخال يدوي.</p>`;})()}`}
     <button class="btn sm warn" onclick="archiveItem('homes','${esc(h.id)}')">أرشفة المنزل</button></div>`).join("")+
   archivedHtml("homes","المنازل المؤرشفة");
@@ -1555,6 +1640,45 @@ function manualHotspotReminder(home,action){
   const steps=hotspotManualSteps(action,home&&home.phoneBrand);
   alert("تذكير يدوي — النظام لا ينفّذ هذا على جوالك:\n\n"+steps.map((x,i)=>(i+1)+". "+x).join("\n"));
 }
+async function probeModemAuto(targetId){
+  const el=$(targetId);if(!el)return;
+  const plan=modemProbePlan();
+  el.innerHTML=`<p class="small muted">جارٍ محاولة الوصول لعناوين المودم الشائعة من جهازك المشبوك بالشبكة… دون قراءة أي محتوى ودون إرسال أي بيانات.</p>`;
+  const results=[];
+  for(const ip of plan.candidates){
+    let responded=false;
+    try{
+      const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),2500);
+      await fetch("http://"+ip+"/",{mode:"no-cors",cache:"no-store",signal:ctrl.signal});
+      clearTimeout(timer);responded=true; // وصل رد ما؛ لا نقرأ محتواه إطلاقاً
+    }catch(e){responded=false;}
+    results.push({ip,responded});
+  }
+  const v=modemProbeVerdict(results);
+  el.innerHTML=`<div class="notice ${v.responded.length?"info":""}"><strong>${esc(v.label)}</strong>
+    <br><span class="small">${esc(v.detail)}</span>
+    <div class="row" style="margin-top:8px">${plan.candidates.map(ip=>
+      `<a class="btn sm ${v.responded.includes(ip)?"primary":""}" href="http://${ip}/" target="_blank" rel="noopener noreferrer">صفحة دخول المودم ${ip}${v.responded.includes(ip)?" ✓ استجاب":""}</a>`).join("")}</div>
+    <p class="small muted">في صفحة المودم أدخل اسم مستخدم المودم وكلمة مروره هناك مباشرة؛ نظامنا لا يطلبها ولا يجمعها ولا يحفظها.
+    وللاكتشاف والتحكم التلقائي الكامل شغّل البوابة المحلية المجانية على كمبيوتر مشبوك بالشبكة.</p></div>`;
+}
+function adoptDiscovered(id){
+  if(!guardEdit())return;
+  const i=S.homes.findIndex(x=>x.id===id);if(i<0)return;
+  S.homes[i]=applyDiscoveredRouter(S.homes[i]);persist("homes");render();
+  alert("اعتُمدت الشركة والطراز المكتشفان تلقائياً من بوابتك دون إدخال يدوي.");
+}
+function revokeModemConsent(id){
+  if(!guardEdit())return;
+  const h=S.homes.find(x=>x.id===id);if(!h)return;
+  if(!confirm("إلغاء تصريح التحكم بالمودم؟ ستتوقف البوابة عن التحكم وتحذف بيانات دخول المودم المشفرة من جهازها عند أول اتصال تالٍ، ولن تُنفَّذ أوامر جديدة على المودم حتى تصرّح مجدداً من البوابة."))return;
+  h.modemConsent=Object.assign({},h.modemConsent||{},{granted:false,revokedAt:new Date().toISOString()});
+  persist("homes");
+  queueCommand("revoke_consent",id,{},"إلغاء تصريح التحكم بالمودم وحذف بيانات دخوله من البوابة");
+  render();
+  alert("أُلغي تصريح التحكم. عند اتصال البوابة التالي تحذف بيانات دخول المودم المشفرة من جهازها ويتوقف التحكم؛ إن كانت متصلة الآن يحدث ذلك خلال دقيقة.");
+}
+
 function startGatewayDiscovery(id){
   if(!guardEdit())return;
   const h=S.homes.find(x=>x.id===id);if(!h)return;
