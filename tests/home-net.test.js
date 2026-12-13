@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -126,7 +126,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     // قراءة عامة للنشط فقط من إعلانات البنر
     assert(rules.includes("resource.data.active == true || isOwner()"));
     // روابط https في القواعد
-    assert(rules.includes("https://.*"));
+    assert(rules.includes("(?i)https://"));
   });
   t("الواجهة: بنر أعلن هنا وإعلانات مدفوعة ورفع مضغوط 1200×300/150KB", () => {
     assert(html.includes("أعلن هنا"));
@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.9.1");
-    assert(html.includes("الإصدار 1.9.1")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.10.0");
+    assert(html.includes("الإصدار 1.10.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -716,6 +716,51 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     ["showResultModal","تمت إضافة الإعلان","لم يُضف الإعلان — أكمل النواقص",
      "رابط وجهة https:// (اختياري)","markFieldErrors","field-err",
      "unhandledrejection","تعذّر حفظ التعديل","ownerAdAction"].forEach(x=>assert(html.includes(x),x));
+  });
+
+
+  t("روابط الإعلان: تطبيع https ليطابق قواعد Firestore تماماً", () => {
+    assert.strictEqual(api.normalizeHttpsUrl("HTTPS://Example.com/x"), "https://Example.com/x");
+    assert.strictEqual(api.normalizeHttpsUrl("https:example.com"), "https://example.com");
+    assert.strictEqual(api.normalizeHttpsUrl("https:/example.com"), "https://example.com");
+    assert.strictEqual(api.normalizeHttpsUrl("  https://example.com  "), "https://example.com");
+    assert(api.isHttpsUrl(api.normalizeHttpsUrl("HTTPS://example.com")));
+    assert(!api.isHttpsUrl("http://example.com"));
+    assert(!api.isHttpsUrl("javascript:alert(1)"));
+    assert(!api.isHttpsUrl("https://"));
+    // القواعد: https غير حساسة للأحرف وصورة مرفوعة data:image محدودة الحجم
+    assert(rules.includes("(?i)https://"));
+    assert(rules.includes("adImageDataOk"));
+    assert(rules.includes("data:image/(jpeg|png|webp);base64,"));
+    assert(rules.includes("request.resource.data.get('imageData', '')"));
+  });
+  t("مسودة الإعلان: غير مفعلة ولا تظهر، وقائمة وتحرير وتفعيل وأرشفة", () => {
+    const draft={title:"مسودة",active:false,draft:true,archived:false,startDate:"2026-12-13",endDate:"2027-01-15",price:50,paymentStatus:"paid"};
+    assert(!api.adIsLive(draft,"2026-12-13"));
+    assert.strictEqual(api.adStateLabel(draft,"2026-12-13"),"مسودة");
+    ["حفظ كمسودة","مسودات الإعلانات","مسوداتي","ownerActivateDraftAd","activateMyDraftAd",
+     "ownerEditAd","editMyAd","حفظ كمسودة الآن","حُفظت المسودة"].forEach(x=>assert(html.includes(x),x));
+    // قواعد انتقالات مسودة المشترك دون تعليم مدفوع مسدداً بنفسه
+    assert(rules.includes("resource.data.get('draft', false) == true"));
+    assert(rules.includes("إرسال مسودة مدفوعة للمالك"));
+  });
+  t("كاروسيل البنر: أكثر من إعلان متحرك، ومسودة ومنتهي وغير مسدد لا تظهر", () => {
+    const ads=[
+      {id:"1",title:"أ",active:true,draft:false,archived:false,startDate:"2026-12-01",endDate:"2027-01-01",price:50,paymentStatus:"paid"},
+      {id:"2",title:"ب",active:true,draft:false,archived:false,startDate:"2026-12-02",endDate:"2027-01-01",price:0,paymentStatus:"unpaid"},
+      {id:"3",title:"مسودة",active:true,draft:true,archived:false,startDate:"2026-12-01",endDate:"2027-01-01",price:50,paymentStatus:"paid"},
+      {id:"4",title:"منتهي",active:true,draft:false,archived:false,startDate:"2026-11-01",endDate:"2026-12-01",price:50,paymentStatus:"paid"},
+      {id:"5",title:"غير مسدد",active:true,draft:false,archived:false,startDate:"2026-12-01",endDate:"2027-01-01",price:50,paymentStatus:"unpaid"},
+      {id:"6",title:"مؤرشف",active:true,draft:false,archived:true,startDate:"2026-12-01",endDate:"2027-01-01",price:50,paymentStatus:"paid"},
+    ];
+    assert.deepStrictEqual(api.carouselAds(ads,"2026-12-13").map(a=>a.id),["1","2"]);
+    assert.strictEqual(api.clampBannerSpeed(0),5);
+    assert.strictEqual(api.clampBannerSpeed(1),2);
+    assert.strictEqual(api.clampBannerSpeed(99),30);
+    assert.strictEqual(api.clampBannerSpeed(7),7);
+    ["banner-carousel","banner-track","banner-arrow","banner-dot","initCarousels",
+     "carouselMove","carouselGo","mouseenter","touchstart","bannerSpeedSec",
+     "سرعة حركة الشريط","ownerSaveBannerSpeed"].forEach(x=>assert(html.includes(x),x));
   });
 
 

@@ -40,7 +40,14 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/tenants/$(tenantId)).data.contactEmail;
     }
     function httpsOrEmpty(v) {
-      return v == '' || v.matches('https://.*');
+      return v is string && (v == '' || v.matches('(?i)https://[^\\s]+'));
+    }
+    // صورة إعلان مرفوعة من جهاز المالك: data:image مضغوطة بحجم محدود،
+    // أو فارغة عند استخدام رابط صورة https. لا تُقبل أنواع أخرى.
+    function adImageDataOk(v) {
+      return v is string && (v == ''
+        || (v.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+')
+            && v.size() <= 220000));
     }
 
     // إعدادات المنصة والخطط: قراءة عامة للصفحة التسويقية، وكتابة للمالك فقط.
@@ -61,7 +68,8 @@ service cloud.firestore {
       allow read: if resource.data.active == true || isOwner();
       allow create, update: if isOwner()
         && httpsOrEmpty(request.resource.data.get('linkUrl', ''))
-        && httpsOrEmpty(request.resource.data.get('imageUrl', ''));
+        && httpsOrEmpty(request.resource.data.get('imageUrl', ''))
+        && adImageDataOk(request.resource.data.get('imageData', ''));
       allow delete: if false;
     }
 
@@ -149,20 +157,42 @@ service cloud.firestore {
         allow delete: if false;
       }
       // إعلانات المشترك: مجاني واحد مفعّل ذاتياً؛ الإضافي لا يُفعَّل ولا يُعلَّم مسدداً إلا من المالك.
+      // المسودة (draft=true) غير مفعلة ولا ظاهرة؛ يحرّرها المشترك ويفعّل مجانيته،
+      // ويرسل المدفوعة للمالك (draft=false وactive=false وpaid=false) بانتظار السداد.
       match /adsOwn/{docId} {
         allow read: if isOwner() || isTenantAdmin(tenantId);
         allow create: if isOwner()
           || (isTenantAdmin(tenantId)
               && httpsOrEmpty(request.resource.data.get('linkUrl', ''))
-              && (request.resource.data.free == true
-                  || (request.resource.data.active == false
-                      && request.resource.data.paid == false)));
+              && (request.resource.data.get('draft', false) == true
+                    ? request.resource.data.active == false
+                    : (request.resource.data.free == true
+                       || (request.resource.data.active == false
+                           && request.resource.data.paid == false))));
         allow update: if isOwner()
           || (isTenantAdmin(tenantId)
-              && request.resource.data.active == resource.data.active
-              && request.resource.data.paid == resource.data.paid
               && request.resource.data.free == resource.data.free
-              && httpsOrEmpty(request.resource.data.get('linkUrl', '')));
+              && httpsOrEmpty(request.resource.data.get('linkUrl', ''))
+              && (
+                // تحرير عادي أو أرشفة دون تغيير التفعيل/السداد/المسودة
+                (request.resource.data.active == resource.data.active
+                 && request.resource.data.paid == resource.data.paid
+                 && request.resource.data.get('draft', false) == resource.data.get('draft', false))
+                // حفظ/تحرير مسودة: تبقى غير مفعلة ولا يعلّم المدفوع مسدداً بنفسه
+                || (request.resource.data.get('draft', false) == true
+                    && request.resource.data.active == false
+                    && (resource.data.free == true
+                        || request.resource.data.paid == resource.data.paid))
+                // تفعيل مسودة مجانية، أو إرسال مسودة مدفوعة للمالك بانتظار السداد
+                || (resource.data.get('draft', false) == true
+                    && request.resource.data.get('draft', false) == false
+                    && ((resource.data.free == true
+                         && request.resource.data.active == true
+                         && request.resource.data.paid == true)
+                        || (resource.data.free == false
+                            && request.resource.data.active == false
+                            && request.resource.data.paid == false)))
+              ));
         allow delete: if false;
       }
     }
