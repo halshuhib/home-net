@@ -15,6 +15,10 @@ GitHub Pages + Firebase Spark دون Blaze.
 - `ARCHITECTURE.md` — نموذج البيانات وحدود التحكم الفعلي بالراوتر والبوابة الوسيطة.
 - `USER-GUIDE.md` — دليل المشترك والمالك.
 - `tests/home-net.test.js` — اختبارات Node بلا تبعيات.
+- `gateway/` — بوابة محلية مجانية (بايثون 3 دون مكتبات) تعمل على كمبيوتر
+  المستخدم المشبوك بالشبكة: اكتشاف تلقائي للمودم بتصريح صاحبه الصريح،
+  بيانات دخول المودم مشفرة محلياً على جهاز البوابة فقط، ومزامنة تقنية
+  وتنفيذ أوامر بصدق. انظر `gateway/README.md`.
 
 ## التشغيل
 
@@ -33,6 +37,7 @@ GitHub Pages + Firebase Spark دون Blaze.
 
 ```bash
 node tests/home-net.test.js
+cd gateway && python3 -m unittest test_gateway -v
 ```
 
 ## حدّ صريح
