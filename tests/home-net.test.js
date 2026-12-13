@@ -13,7 +13,9 @@ const pure = html.match(/\/\*PURE-BEGIN[\s\S]*?\*\/([\s\S]*?)\/\*PURE-END\*\//);
 assert(pure, "PURE block not found");
 const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionActive,guestExpired,
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
-  restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr};`)();
+  restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
+  checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -135,6 +137,78 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert(html.includes("لا نجمع محتوى تصفح"));
     assert(html.includes("بانتظار التنفيذ"));
     assert((html.match(/👁/g) || []).length >= 2, "eye toggle on password fields");
+  });
+
+
+  // اختبار توافق الراوتر
+  t("توافق الراوتر: H155-381 مدعوم كلياً وهواوي آخر جزئياً وغريب غير مدعوم", () => {
+    assert.strictEqual(api.checkRouterCompatibility({brand:"هواوي",model:"H155-381"}).level,"full");
+    assert.strictEqual(api.checkRouterCompatibility({brand:"Brovi",model:"h155 381"}).level,"full");
+    assert.strictEqual(api.checkRouterCompatibility({brand:"Huawei",model:"B535-232"}).level,"partial");
+    assert.strictEqual(api.checkRouterCompatibility({brand:"TP-Link",model:"Archer C6"}).level,"unsupported");
+    const u=api.checkRouterCompatibility({brand:"Netgear",model:"R7000"});
+    assert(u.features.length && u.honestNote.includes("بوابة"));
+    assert(api.DEFAULT_SUPPORTED_ROUTERS.some(r=>r.model==="H155-381"&&r.level==="full"));
+    // قائمة مالك مخصصة تحل محل الافتراضية
+    assert.strictEqual(api.checkRouterCompatibility({brand:"TP-Link",model:"Archer C6"},
+      [{brand:"TP-Link",model:"Archer C6",level:"full"}]).level,"full");
+  });
+  t("قوة كلمة المرور وتوليد كلمة قوية محلياً", () => {
+    assert(api.passwordStrength("password123").score<=2);
+    assert(api.passwordStrength("Xk9!mQ2#vL8p").score>=5);
+    const pw=api.genStrongWifiPassword(16);
+    assert.strictEqual(pw.length,16);
+    assert(api.passwordStrength(pw).score>=4);
+  });
+  t("حاسبة باقة الشريحة تقدّر الكفاية", () => {
+    const r=api.quotaCalculator({quotaGB:100,persons:4,videoHoursPerDay:2,socialHoursPerDay:3,gamingHoursPerDay:1});
+    assert(r.dailyGB>0 && r.monthlyGB>r.dailyGB && r.days<30);
+    assert(api.quotaCalculator({quotaGB:1000,persons:1,videoHoursPerDay:1}).days>=30);
+    assert(api.quotaCalculator({}).verdict.includes("باقتك"));
+  });
+  t("نصائح المشترك من بياناته: غريب وضيوف وباقة وحد ابن", () => {
+    const now=Date.now();
+    const tips=api.buildTenantTips({nowMs:now,
+      devices:[{id:"d1",name:"جهاز مجهول",memberId:"",archived:false}],
+      members:[{id:"m1",name:"ابني",dailyLimitMin:60,archived:false}],
+      memberUsage:[{memberId:"m1",minutes:75}],
+      guestNetworks:[{id:"g1",enabled:true,expiresAt:new Date(now+3600000).toISOString(),
+        enabledAt:new Date(now-72*3600000).toISOString(),
+        passwordChangedAt:new Date(now-40*86400000).toISOString(),archived:false}],
+      homes:[{id:"h1",gatewayStatus:"online",archived:false}],commands:[],
+      usedMonthGB:90,simQuotaGB:100,quotaAlertPct:80});
+    const titles=tips.map(x=>x.title).join(" | ");
+    assert(titles.includes("غريب")&&titles.includes("قديمة")&&titles.includes("مفتوحة")
+      &&titles.includes("النفاد")&&titles.includes("حدّه اليومي"));
+    tips.forEach(x=>assert(x.tab&&x.text));
+    const ok=api.buildTenantTips({devices:[],members:[],guestNetworks:[],
+      homes:[{id:"h1",gatewayStatus:"online"}],commands:[]});
+    assert.strictEqual(ok.length,1);assert.strictEqual(ok[0].level,"ok");
+  });
+  t("سجل الراوترات: تنقية بيانات تقنية فقط وتجميع بالأكثر تكراراً", () => {
+    const s=api.sanitizeRouterRequest({brand:"TP-Link",model:"Archer C6",firmware:"1.0",
+      city:"الأحساء",interfaces:["تطبيق الشركة"],consent:true,
+      password:"سرية",email:"a@b.c",content:"x"});
+    assert.deepStrictEqual(Object.keys(s).sort(),
+      ["archived","brand","city","consent","firmware","interfaces","model"]);
+    assert(!JSON.stringify(s).includes("سرية"));
+    const agg=api.aggregateRouterRequests([
+      {brand:"TP-Link",model:"Archer C6",city:"الأحساء",interfaces:["تطبيق"],archived:false},
+      {brand:"tplink",model:"archer c6",city:"الدمام",interfaces:[],archived:false},
+      {brand:"ZTE",model:"MC801A",archived:false},
+      {brand:"ZTE",model:"MC801A",archived:true}]);
+    assert.strictEqual(agg[0].count,2);assert.strictEqual(agg[1].count,1);
+  });
+  t("قواعد سجل الراوترات: موافقة وحقول بيضاء وقراءة مالك فقط", () => {
+    assert(rules.includes("match /routerRequests/{reqId}"));
+    assert(rules.includes("request.resource.data.consent == true"));
+    assert(rules.includes("keys().hasOnly"));
+    assert(rules.indexOf("match /routerRequests/{reqId}")<rules.indexOf("allow read: if isOwner();",rules.indexOf("match /routerRequests/{reqId}")));
+  });
+  t("الواجهة: خدمات مجانية للزوار ونصائح وراوترات مطلوبة", () => {
+    ["اختبار توافق راوترك","فحص قوة كلمة مرور","حاسبة باقة الشريحة","دليل شبكة ضيوف آمنة",
+     "نصائح أمان منزلية","نصائح شبكتك","راوترات مطلوبة","أوافق على حفظ هذه البيانات التقنية فقط",
+     "جرّب المنصة مجاناً"].forEach(s=>assert(html.includes(s),s));
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");

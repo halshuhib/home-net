@@ -9,6 +9,7 @@ rules_version = '2';
 //   users/{uid}                  { email, name, role: owner|tenantAdmin, tenantId }
 //   tenants/{tenantId}           بيانات المشترك (tenantId = uid حسابه)
 //   tenants/{tenantId}/homes|members|devices|guestNetworks|commands|usage|adsOwn/{docId}
+//   routerRequests/{reqId}       راوترات غير مدعومة بموافقة العميل: بيانات تقنية فقط
 // المالك: halshuhiyb@gmail.com (حسين يوسف الشهيب)
 // لا حذف إطلاقاً في أي موضع: الأرشفة archived=true فقط.
 // لا يُجمع محتوى تصفح إطلاقاً؛ الاستهلاك حجوم إجمالية فقط.
@@ -163,6 +164,32 @@ service cloud.firestore {
     match /{path=**}/adsOwn/{docId} {
       allow read, update: if isOwner();
       allow create: if false;
+      allow delete: if false;
+    }
+
+
+    // راوترات غير مدعومة: إنشاء عام بموافقة صريحة وبيانات تقنية فقط
+    // (شركة وطراز وإصدار وواجهات ومدينة اختيارية) — لا محتوى ولا كلمات مرور
+    // ولا اسم ولا بريد؛ القراءة والتحديث (أرشفة) للمالك فقط، ولا حذف.
+    match /routerRequests/{reqId} {
+      allow read: if isOwner();
+      allow create: if request.resource.data.consent == true
+        && request.resource.data.archived == false
+        && request.resource.data.keys().hasOnly(
+             ['brand','model','firmware','city','interfaces','consent','archived','createdAt'])
+        && request.resource.data.brand is string
+        && request.resource.data.brand.size() <= 60
+        && request.resource.data.model is string
+        && request.resource.data.model.size() <= 60
+        && request.resource.data.firmware is string
+        && request.resource.data.firmware.size() <= 60
+        && request.resource.data.city is string
+        && request.resource.data.city.size() <= 60
+        && request.resource.data.interfaces is list
+        && request.resource.data.interfaces.size() <= 8
+        && (request.resource.data.brand.size() > 0
+            || request.resource.data.model.size() > 0);
+      allow update: if isOwner();
       allow delete: if false;
     }
 
