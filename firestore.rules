@@ -1,0 +1,174 @@
+rules_version = '2';
+
+// شبكتي المنزلية — قواعد أمان Firestore (Spark مجاناً، دون Blaze)
+// نموذج مستندات منفصلة:
+//   platform/settings            { extraAdFee, bannerText, trialDays }
+//   plans/{planId}               خطط سنوية (قراءة عامة، كتابة للمالك)
+//   ads/{adId}                   إعلانات بنر المالك المدفوعة (النشطة قراءة عامة)
+//   subscriptions/{subId}        اشتراكات المشتركين (المالك يدير الحالة والخطة والسداد)
+//   users/{uid}                  { email, name, role: owner|tenantAdmin, tenantId }
+//   tenants/{tenantId}           بيانات المشترك (tenantId = uid حسابه)
+//   tenants/{tenantId}/homes|members|devices|guestNetworks|commands|usage|adsOwn/{docId}
+// المالك: halshuhiyb@gmail.com (حسين يوسف الشهيب)
+// لا حذف إطلاقاً في أي موضع: الأرشفة archived=true فقط.
+// لا يُجمع محتوى تصفح إطلاقاً؛ الاستهلاك حجوم إجمالية فقط.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return signedIn() ? request.auth.token.email : ''; }
+    function isOwner() {
+      // هوية المالك حساب البريد نفسه في Firebase Auth، أو دور owner في ملفه.
+      return signedIn() && (myEmail() == 'halshuhiyb@gmail.com'
+        || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner'));
+    }
+    function hasProfile() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isTenantAdmin(tenantId) {
+      return signedIn() && hasProfile()
+        && profile().role == 'tenantAdmin' && profile().tenantId == tenantId;
+    }
+    function tenantContactEmail(tenantId) {
+      return get(/databases/$(database)/documents/tenants/$(tenantId)).data.contactEmail;
+    }
+    function httpsOrEmpty(v) {
+      return v == '' || v.matches('https://.*');
+    }
+
+    // إعدادات المنصة والخطط: قراءة عامة للصفحة التسويقية، وكتابة للمالك فقط.
+    match /platform/settings {
+      allow read: if true;
+      allow create, update: if isOwner();
+      allow delete: if false;
+    }
+    match /plans/{planId} {
+      allow read: if true;
+      allow create, update: if isOwner();
+      allow delete: if false;
+    }
+
+    // إعلانات بنر المالك المدفوعة: النشطة فقط قراءة عامة، وكتابة للمالك فقط،
+    // وروابط الصورة والإعلان https فقط.
+    match /ads/{adId} {
+      allow read: if resource.data.active == true || isOwner();
+      allow create, update: if isOwner()
+        && httpsOrEmpty(request.resource.data.get('linkUrl', ''))
+        && httpsOrEmpty(request.resource.data.get('imageUrl', ''));
+      allow delete: if false;
+    }
+
+    // ملفات المستخدمين والأدوار: الصفة من الحساب لا من اختيار الداخل.
+    // الإنشاء الذاتي tenantAdmin فقط إن كان بريده هو بريد تواصل المشترك المسجل.
+    match /users/{uid} {
+      allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
+      allow create: if isOwner()
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.email == myEmail()
+            && request.resource.data.role == 'tenantAdmin'
+            && tenantContactEmail(request.resource.data.tenantId) == myEmail());
+      // المستخدم يحدّث اسمه فقط؛ الدور والمشترك والبريد بيد المالك.
+      allow update: if isOwner()
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.tenantId == resource.data.tenantId
+            && request.resource.data.email == resource.data.email);
+      allow delete: if false;
+    }
+
+    // الاشتراكات: المشترك يقرأ اشتراكه وينشئ تجربته الأولى فقط بحالة trial؛
+    // لا يغيّر خطته ولا حالة اشتراكه ولا تواريخه ولا سجل سداده — ذلك للمالك.
+    match /subscriptions/{subId} {
+      allow read: if isOwner() || isTenantAdmin(resource.data.tenantId);
+      allow create: if isOwner()
+        || (isTenantAdmin(request.resource.data.tenantId)
+            && request.resource.data.status == 'trial'
+            && request.resource.data.paymentLog == []);
+      allow update: if isOwner();
+      allow delete: if false;
+    }
+
+    // المشترك وفروعه: عزل صارم — كل مشترك لبياناته فقط، والمالك لكل شيء.
+    match /tenants/{tenantId} {
+      allow read: if isOwner() || isTenantAdmin(tenantId);
+      // الإنشاء الذاتي عند طلب الاشتراك: حسابه هو المشترك وبريده بريد التواصل.
+      allow create: if isOwner()
+        || (signedIn() && request.auth.uid == tenantId
+            && request.resource.data.contactEmail == myEmail());
+      // المشترك يحدّث بياناته (اسم، باقة شريحة) دون تغيير بريد التواصل أو الخطة.
+      allow update: if isOwner()
+        || (isTenantAdmin(tenantId)
+            && request.resource.data.contactEmail == resource.data.contactEmail
+            && request.resource.data.planId == resource.data.planId);
+      allow delete: if false;
+
+      match /homes/{docId} {
+        allow read, create, update: if isOwner() || isTenantAdmin(tenantId);
+        allow delete: if false;
+      }
+      match /members/{docId} {
+        allow read, create, update: if isOwner() || isTenantAdmin(tenantId);
+        allow delete: if false;
+      }
+      match /devices/{docId} {
+        allow read, create, update: if isOwner() || isTenantAdmin(tenantId);
+        allow delete: if false;
+      }
+      match /guestNetworks/{docId} {
+        allow read, create, update: if isOwner() || isTenantAdmin(tenantId);
+        allow delete: if false;
+      }
+      // أوامر البوابة المعلّقة: يكتبها المشترك بحالة pending؛
+      // تعليمها منفذة/فاشلة بيد البوابة عبر حساب مالك/خدمة لاحقاً، لا المشترك وحده يغيّر الحالة اعتباطاً
+      // (يُسمح له بالأرشفة فقط دون تغيير status).
+      match /commands/{docId} {
+        allow read: if isOwner() || isTenantAdmin(tenantId);
+        allow create: if isOwner()
+          || (isTenantAdmin(tenantId) && request.resource.data.status == 'pending');
+        allow update: if isOwner()
+          || (isTenantAdmin(tenantId)
+              && request.resource.data.status == resource.data.status);
+        allow delete: if false;
+      }
+      match /usage/{docId} {
+        allow read, create, update: if isOwner() || isTenantAdmin(tenantId);
+        allow delete: if false;
+      }
+      // إعلانات المشترك: مجاني واحد مفعّل ذاتياً؛ الإضافي لا يُفعَّل ولا يُعلَّم مسدداً إلا من المالك.
+      match /adsOwn/{docId} {
+        allow read: if isOwner() || isTenantAdmin(tenantId);
+        allow create: if isOwner()
+          || (isTenantAdmin(tenantId)
+              && httpsOrEmpty(request.resource.data.get('linkUrl', ''))
+              && (request.resource.data.free == true
+                  || (request.resource.data.active == false
+                      && request.resource.data.paid == false)));
+        allow update: if isOwner()
+          || (isTenantAdmin(tenantId)
+              && request.resource.data.active == resource.data.active
+              && request.resource.data.paid == resource.data.paid
+              && request.resource.data.free == resource.data.free
+              && httpsOrEmpty(request.resource.data.get('linkUrl', '')));
+        allow delete: if false;
+      }
+    }
+
+    // قراءة المالك لإعلانات كل المشتركين (collectionGroup) لتفعيل الإضافي بعد السداد.
+    match /{path=**}/adsOwn/{docId} {
+      allow read, update: if isOwner();
+      allow create: if false;
+      allow delete: if false;
+    }
+
+    // رفض كل ما عداه.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
