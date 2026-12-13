@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.14.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.14.1</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -120,7 +120,8 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 <body>
 <header class="top"><div class="top-in">
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.14.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.14.1</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -156,7 +157,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.14.0";
+var APP_VERSION="1.14.1";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -1756,6 +1757,17 @@ function showResultModal(ok,title,lines,action){
   </div></div>`;
 }
 
+
+/* وقت وتاريخ مباشر أعلى المنصة، يتحدث كل ثانية بتوقيت جهاز المستخدم */
+function tickLiveClock(){
+  const el=document.getElementById("liveClock");if(!el)return;
+  const now=new Date();
+  const date=now.toLocaleDateString("ar-SA-u-ca-gregory",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const hijri=now.toLocaleDateString("ar-SA-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric"});
+  const time=now.toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  el.textContent="🕐 "+time+" · "+date+" · "+hijri;
+}
+setInterval(tickLiveClock,1000);
 /* كل رسالة إطار منبثق أنيق؛ لا تنبيهات متصفح ولا صمت عند الخطأ */
 function notify(msg,ok){
   const text=String(msg==null?"":msg);
@@ -4239,7 +4251,7 @@ function render(){
     h+=`<div class="notice">حسابك مسجل لكن لا دور له بعد في المنصة. إن كنت مشتركاً جديداً أعد الدخول، أو تواصل مع إدارة المنصة ${esc(OWNER_EMAIL)}.</div>`+marketingHtml();
   }
   $("app").innerHTML=h;
-  drawQrs();initAutoCompatCheck();initCarousels();updateInstallButtons();
+  drawQrs();tickLiveClock();initAutoCompatCheck();initCarousels();updateInstallButtons();
 }
 /* ---------- زر التحديث وإشعار النسخة الجديدة (نمط التقويم 3.8.4) ---------- */
 // إعادة تحميل متجاوزة للذاكرة المؤقتة مع تحديث تسجيل Service Worker إن وُجد
