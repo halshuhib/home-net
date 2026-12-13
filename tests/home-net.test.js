@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS,dominantColorsFromPixels,themeColorsFromPalette,contrastRatio,normalizeOccasionThemes,occasionThemeActive,resolveOccasionAppearance,OCCASION_PRESETS,detectInstallPlatform,INSTALL_GUIDES,latencyVerdict,hotspotSessionEstimate,connectionInfoLabel,scheduleStatus,schedulePeriodsToday,memberRemainingToday,schoolSchedulePreset,macVendor,deviceTypeGuess,guestPermitStatus,DAY_NAMES};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS,dominantColorsFromPixels,themeColorsFromPalette,contrastRatio,normalizeOccasionThemes,occasionThemeActive,resolveOccasionAppearance,OCCASION_PRESETS,detectInstallPlatform,INSTALL_GUIDES};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -206,9 +206,9 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert(rules.indexOf("match /routerRequests/{reqId}")<rules.indexOf("allow read: if isOwner();",rules.indexOf("match /routerRequests/{reqId}")));
   });
   t("الواجهة: خدمات مجانية للزوار ونصائح وراوترات مطلوبة", () => {
-    ["هل يناسب راوترك منصتنا؟","كلمة شبكتك قوية بما يكفي؟","باقتك تكفي أسرتك؟","ضيوفك على شبكة آمنة",
-     "لمسات أمان لبيتك","نصائح شبكتك","راوترات مطلوبة","أقرّ وأوافق على إرسال بيانات جهازي التقنية فقط",
-     "خدمات لطيفة لزوارنا"].forEach(s=>assert(html.includes(s),s));
+    ["اختبار توافق راوترك","فحص قوة كلمة مرور","حاسبة باقة الشريحة","دليل شبكة ضيوف آمنة",
+     "نصائح أمان منزلية","نصائح شبكتك","راوترات مطلوبة","أقرّ وأوافق على إرسال بيانات جهازي التقنية فقط",
+     "جرّب المنصة مجاناً"].forEach(s=>assert(html.includes(s),s));
   });
 
   t("أدوات الزوار لا تُملأ تلقائياً ببريد أو كلمة مرور الدخول", () => {
@@ -562,8 +562,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.16.0");
-    assert(html.includes("الإصدار 1.16.0")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.11.0");
+    assert(html.includes("الإصدار 1.11.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -823,7 +823,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.16.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.11.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
@@ -884,76 +884,6 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
       startsAt:"x",endsAt:"2027-01-01",overlay:{opacity:999,dim:-5,placement:"x"}}]);
     assert.strictEqual(norm[0].image,"");assert.strictEqual(norm[0].startsAt,"");
     assert.strictEqual(norm[0].overlay.opacity,60);assert.strictEqual(norm[0].overlay.placement,"hero");
-  });
-
-
-  t("لوحة نقطة الاتصال الفورية: قياس وحاسبة جلسة وباركود دون تسجيل", () => {
-    assert.strictEqual(api.latencyVerdict(50).label,"ممتاز");
-    assert.strictEqual(api.latencyVerdict(500).level,"bad");
-    assert.strictEqual(api.latencyVerdict("x").level,"unknown");
-    const r=api.hotspotSessionEstimate({quotaGB:20,persons:3,hours:2,quality:"video"});
-    assert.strictEqual(r.gb,9);assert.strictEqual(r.pct,45);
-    assert(api.hotspotSessionEstimate({quotaGB:5,persons:4,hours:3,quality:"hd"}).pct>=100);
-    assert(api.connectionInfoLabel(null).includes("قِس زمن الاستجابة"));
-    assert(api.connectionInfoLabel({effectiveType:"4g",downlink:10,rtt:50}).includes("4G"));
-    ["hotspotNowHtml","رفيق نقطة اتصالك","measureLatency",
-     "genHotspotNowPw","drawHotspotNowQr","runHotspotSessionCalc","باقتك في أمان؟",
-     "خطوات جوالك: تشغيل وإيقاف وحظر"].forEach(x=>assert(html.includes(x),x));
-    // اللوحة في أعلى الصفحة الرئيسية وفي نظرة المشترك العامة دون إعداد
-    assert(html.indexOf("${hotspotNowHtml()}")<html.indexOf("${freeToolsHtml()}"));
-    assert(html.includes("return hotspotNowHtml()+myContactCardHtml()"));
-  });
-
-
-  t("رسائل أنيقة: كل تنبيه بإطار منبثق ودعوة تجربة واحدة أعلى الصفحة وعند الاشتراك", () => {
-    assert(!html.includes("alert("),"لا alert متصفح");
-    assert(!/[^A]confirm\(/.test(html.replace(/confirmAsync/g,"")),"لا confirm متصفح");
-    ["function notify(","function confirmAsync(","answerConfirm","تم بنجاح 🌿","لحظة من فضلك 🌿",
-     "نعم، تابع","modalIn"].forEach(x=>assert(html.includes(x),x));
-    assert(!html.includes("trialCtaHtml"),"لا دعوات تجربة مكررة");
-    const trialMentions=(html.match(/تجربة مجانية|ابدأ التجربة|جرّب المنصة/g)||[]).length;
-    assert.strictEqual(trialMentions,3); // نص البطلة + زرها أعلى الصفحة + عنوان نموذج الاشتراك
-    ["رفيق نقطة اتصالك","خدمات لطيفة لزوارنا","كيف حال اتصالك؟","شاركها بباركود أنيق",
-     "باقتك في أمان؟","هل يناسب راوترك منصتنا؟"].forEach(x=>assert(html.includes(x),x));
-  });
-
-
-  t("مساعد الشبكة لويندوز: تنزيل وعرض الشبكة الحقيقية والأجهزة", () => {
-    const bat=fs.readFileSync(path.join(root,"assistant","home-net-assistant.bat"),"utf8");
-    ["netsh wlan show interfaces","arp -a","SendPingAsync","discoveredNetwork",
-     "signInWithPassword","home-net-report.html","#PSSTART"].forEach(x=>assert(bat.includes(x),x));
-    ["assistantCardHtml","discoveredNetworkHtml","نزّل مساعد الشبكة لويندوز",
-     "assistant/home-net-assistant.bat","شبكتك الحقيقية كما رآها المساعد","رآه المساعد"]
-      .forEach(x=>assert(html.includes(x),x));
-  });
-
-
-  t("دفعة أ: جداول أبناء وتصاريح ضيوف وأجهزة أغنى", () => {
-    const m={schedule:api.schoolSchedulePreset(),dailyLimitMin:180};
-    assert.strictEqual(api.scheduleStatus(m,1,"08:00").allowed,false); // اثنين مدرسة
-    assert.strictEqual(api.scheduleStatus(m,1,"15:00").allowed,true);
-    assert.strictEqual(api.scheduleStatus(m,5,"08:00").inPeriod,false); // جمعة
-    assert.strictEqual(api.memberTimeStatus(m,0,"18:00",2).blocked,true); // دراسة
-    assert.strictEqual(api.memberRemainingToday(m,50),130);
-    assert.strictEqual(api.macVendor("A4-83-E7-11-22-33"),"Apple");
-    assert.strictEqual(api.deviceTypeGuess("iPhone-Hussein"),"جوال/لوحي");
-    assert.strictEqual(api.guestPermitStatus({expiresAt:new Date(Date.now()+3600000).toISOString()}),"active");
-    assert.strictEqual(api.guestPermitStatus({expiresAt:"2020-01-01T00:00:00Z"}),"expired");
-    assert.strictEqual(api.guestPermitStatus({revokedAt:"2026-01-01"}),"revoked");
-    ["جدول اليوم","الوقت المتبقي اليوم","طبّق الجدول المدرسي الجاهز","تصاريح ضيوف فردية",
-     "سجل الضيوف السابقين","إلغاء فوري","جهاز موثوق","جديد — راجعه","المصنّع:"]
-      .forEach(x=>assert(html.includes(x),x));
-    const bat=fs.readFileSync(path.join(root,"assistant","home-net-assistant.bat"),"utf8");
-    assert(!bat.includes('memberId = ""'),"المساعد لا يمسح تصنيف الأجهزة عند إعادة الفحص");
-  });
-
-
-  t("هوية SmartNet: كحلي وتركوازي وشريط جانبي أيمن وشعار", () => {
-    ["SmartNet","شبكتك تحت سيطرتك","logo-mark","#0b1f3a","#12b5a5",
-     "body:has(.tabs) .tabs","smartnet"].forEach(x=>assert(html.includes(x),x));
-    assert.strictEqual(api.DEFAULT_APPEARANCE.colors.primary,"#0b2a52");
-    assert.strictEqual(api.DEFAULT_APPEARANCE.texts.slogan,"شبكتك تحت سيطرتك");
-    assert.strictEqual(api.APPEARANCE_PRESETS[0].id,"smartnet");
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
