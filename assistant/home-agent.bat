@@ -13,6 +13,7 @@ exit /b %HA_RC%
 #PSSTART
 $ErrorActionPreference='SilentlyContinue'
 [Console]::OutputEncoding=[Text.Encoding]::UTF8
+try{ [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12 }catch{}
 $AgentId='__AGENT_ID__'; $Project='__PROJECT__'; $ApiKey='__API_KEY__'
 $Portal='__PORTAL__'; $AppName='__APP_NAME__'; $InstallName='__INSTALL_NAME__'; $Format='__FORMAT__'
 $InstallDir=Join-Path $env:LOCALAPPDATA $InstallName
@@ -37,7 +38,7 @@ function Ensure-Autostart{
   New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
   $psExe="$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
   $q=[char]39
-  $psArgs='-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "$env:HOME_AGENT_MODE='+$q+'hidden'+$q+'; $env:HA_SELF='+$q+$InstalledBat+$q+'; $c=Get-Content -LiteralPath $env:HA_SELF -Raw -Encoding UTF8; iex (($c -split ('+$q+'#PS'+$q+'+'+$q+'START'+$q+'),2)[1])"'
+  $psArgs='-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "$env:HOME_AGENT_MODE='+$q+'hidden'+$q+'; & '+$q+$InstalledBat+$q+'"'
   try{
     $shell=New-Object -ComObject WScript.Shell
     $lnk=$shell.CreateShortcut($ShortcutPath)
@@ -54,6 +55,17 @@ function Remove-Autostart{
   try{ Remove-Item -LiteralPath $ShortcutPath -Force -ErrorAction SilentlyContinue }catch{}
   try{ Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name $InstallName -ErrorAction SilentlyContinue }catch{}
 }
+function Stop-OldAgent{
+  # An older hidden copy (possibly with broken placeholder values) holds the
+  # old mutex and would make every new copy exit before its first heartbeat.
+  # Stop any powershell whose command line references the installed bat.
+  try{
+    $procs=@(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine -like ('*'+$InstalledBat+'*') })
+    foreach($pr in $procs){ try{ Stop-Process -Id $pr.ProcessId -Force -ErrorAction Stop; Log ('stopped old agent pid '+$pr.ProcessId) }catch{ Log ('stop old agent failed: '+$_.Exception.Message) } }
+    if($procs.Count -gt 0){ Start-Sleep -Milliseconds 800 }
+  }catch{ Log ('stop old agent scan error: '+$_.Exception.Message) }
+}
+
 function DocUrl($mask){
   $u="https://firestore.googleapis.com/v1/projects/$Project/databases/(default)/documents/homeAgents/$AgentId"
   $q=@(); if($mask){ foreach($f in $mask){ $q += ('updateMask.fieldPaths='+$f) } }
@@ -96,7 +108,7 @@ function Scan-Network{
     }
   }
   $gw=$devices|Where-Object{$_.role -eq 'gateway'}|Select-Object -First 1
-  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-1';scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
+  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-2';scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
 }
 function Execute-Command($cmd){
   $type=[string]$cmd.type; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
@@ -116,10 +128,11 @@ if($env:HOME_AGENT_MODE -ne 'hidden'){
   if($AgentId -like '*__AGENT*'){ Write-Host 'Not ready for an account yet.' -ForegroundColor Red; Show-ArabicDialog "هذه النسخة غير مهيأة لحسابك بعد.`n`nالخطوة التالية: نزّل الملف من زر «تشغيل مساعد المنزل» داخل المنصة وافتحه بنقرتين." 'Warning'; exit 2 }
   try{
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+    Stop-OldAgent
     Copy-Item -LiteralPath $env:HA_SELF -Destination $InstalledBat -Force
     Ensure-Autostart
     $env:HOME_AGENT_MODE='hidden'; $env:HA_SELF=$InstalledBat
-    Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-Command',"$env:HOME_AGENT_MODE='hidden'; `$env:HA_SELF='$InstalledBat'; `$c=Get-Content -LiteralPath `$env:HA_SELF -Raw -Encoding UTF8; iex ((`$c -split ('#PS'+'START'),2)[1])") -WindowStyle Hidden | Out-Null
+    Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-Command',"$env:HOME_AGENT_MODE='hidden'; & '$InstalledBat'") -WindowStyle Hidden | Out-Null
     Write-Host '[OK] Installed and started hidden. Checking connection...' -ForegroundColor Green
     $connected=$false
     $waitDeadline=(Get-Date).AddSeconds(25)
@@ -140,13 +153,13 @@ if($env:HOME_AGENT_MODE -ne 'hidden'){
 }
 # Hidden background loop. No window, no tray icon; stop only from platform.
 $created=$false
-$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent'),[ref]$created)
-if(-not $created){ exit 0 }
+$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v2'),[ref]$created)
+if(-not $created){ Log 'another copy already running; exiting'; exit 0 }
 Log 'started hidden'
 while($true){
   try{
     $hbNow=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-    try{ Patch-Agent @{agentStatus=(FsStr 'running');heartbeatAt=(FsTs $hbNow);lastSeenAt=(FsTs $hbNow)} 5 }catch{}
+    try{ Patch-Agent @{agentStatus=(FsStr 'running');heartbeatAt=(FsTs $hbNow);lastSeenAt=(FsTs $hbNow)} 5 }catch{ Log ('heartbeat error: '+$_.Exception.Message) }
     $doc=Get-Agent 5
     if($doc.desiredState -eq 'stopped' -or $doc.status -eq 'revoked'){
       Remove-Autostart
@@ -167,7 +180,7 @@ while($true){
     }
     if($results.Count -gt 30){ $results=@($results|Select-Object -Last 30) }
     $net=Get-NetInfo; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-1')}
+    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-2')}
     if($changed){ $fields.resultsJson=FsStr ($results|ConvertTo-Json -Depth 8 -Compress) }
     Patch-Agent $fields
   }catch{ Log ('loop error: '+$_.Exception.Message) }
