@@ -111,7 +111,7 @@ function Scan-Network{
     }
   }
   $gw=$devices|Where-Object{$_.role -eq 'gateway'}|Select-Object -First 1
-  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-5';scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
+  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-6';scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
 }
 
 $CredFile=Join-Path $InstallDir 'modem-cred.txt'
@@ -131,27 +131,101 @@ function Get-ModemCred{
     return [PSCustomObject]@{user=$lines[0];pass=$plain} }catch{ return $null }
 }
 function Prompt-ModemCred{
-  # One-time local setup only. Password stays on this PC, DPAPI-encrypted,
-  # never sent to the cloud. Skipping is allowed; blocking then fails honestly.
+  # One-time local setup only. The entered modem password is verified by a
+  # real login attempt BEFORE anything is saved: a wrong password is never
+  # saved and never replaces a previously saved correct one, and the dialog
+  # stays open with the result so the user can correct it immediately.
+  # Password stays on this PC, DPAPI-encrypted, never sent to the cloud.
+  # Skipping is allowed; blocking then fails honestly.
   try{
     Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing
+    $state=@{verified=$false}
     $f=New-Object System.Windows.Forms.Form
-    $f.Text='تهيئة التحكم بالمودم — مرة واحدة'; $f.Width=460; $f.Height=300; $f.RightToLeft='Yes'; $f.RightToLeftLayout=$true; $f.StartPosition='CenterScreen'; $f.TopMost=$true
-    $lbl=New-Object System.Windows.Forms.Label; $lbl.Text='لتنفيذ الحظر فعلياً على المودم، أدخل اسم مستخدم المودم وكلمة مروره مرة واحدة. تُحفظ مشفرة على هذا الكمبيوتر فقط ولا تُرسل للسحابة. يمكنك التخطي الآن وإدخالها لاحقاً بإعادة تشغيل الملف.'; $lbl.Width=420; $lbl.Height=70; $lbl.Left=15; $lbl.Top=10; $f.Controls.Add($lbl)
+    $f.Text='تهيئة التحكم بالمودم — مرة واحدة'; $f.Width=460; $f.Height=345; $f.RightToLeft='Yes'; $f.RightToLeftLayout=$true; $f.StartPosition='CenterScreen'; $f.TopMost=$true
+    $lbl=New-Object System.Windows.Forms.Label; $lbl.Text='لتنفيذ الحظر فعلياً على المودم، أدخل اسم مستخدم المودم وكلمة مروره مرة واحدة. سنفحص الدخول إلى المودم فوراً قبل الحفظ، وتُحفظ مشفرة على هذا الكمبيوتر فقط ولا تُرسل للسحابة. يمكنك التخطي الآن وإدخالها لاحقاً بإعادة تشغيل الملف.'; $lbl.Width=420; $lbl.Height=70; $lbl.Left=15; $lbl.Top=10; $f.Controls.Add($lbl)
     $lu=New-Object System.Windows.Forms.Label; $lu.Text='اسم المستخدم'; $lu.Left=320; $lu.Top=90; $lu.Width=110; $f.Controls.Add($lu)
     $tu=New-Object System.Windows.Forms.TextBox; $tu.Text='admin'; $tu.Left=15; $tu.Top=88; $tu.Width=290; $f.Controls.Add($tu)
     $lp=New-Object System.Windows.Forms.Label; $lp.Text='كلمة مرور المودم'; $lp.Left=320; $lp.Top=130; $lp.Width=110; $f.Controls.Add($lp)
     $tp=New-Object System.Windows.Forms.TextBox; $tp.UseSystemPasswordChar=$true; $tp.Left=15; $tp.Top=128; $tp.Width=290; $f.Controls.Add($tp)
     $eye=New-Object System.Windows.Forms.CheckBox; $eye.Text='إظهار'; $eye.Left=15; $eye.Top=160; $eye.Width=80
     $eye.Add_CheckedChanged({ $tp.UseSystemPasswordChar = -not $eye.Checked }); $f.Controls.Add($eye)
-    $ok=New-Object System.Windows.Forms.Button; $ok.Text='حفظ وتفعيل الحظر'; $ok.Left=240; $ok.Top=205; $ok.Width=190; $ok.DialogResult='OK'; $f.Controls.Add($ok); $f.AcceptButton=$ok
-    $skip=New-Object System.Windows.Forms.Button; $skip.Text='إبقاء الحالي / تخطي'; $skip.Left=15; $skip.Top=205; $skip.Width=110; $skip.DialogResult='Cancel'; $f.Controls.Add($skip); $f.CancelButton=$skip
-    if($f.ShowDialog() -eq 'OK' -and $tp.Text){ return Save-ModemCred $tu.Text $tp.Text }
-    return $false
+    $status=New-Object System.Windows.Forms.Label; $status.Text=''; $status.Width=420; $status.Height=48; $status.Left=15; $status.Top=188; $f.Controls.Add($status)
+    $ok=New-Object System.Windows.Forms.Button; $ok.Text='فحص وحفظ وتفعيل الحظر'; $ok.Left=240; $ok.Top=245; $ok.Width=190; $f.Controls.Add($ok); $f.AcceptButton=$ok
+    $skip=New-Object System.Windows.Forms.Button; $skip.Text='إبقاء الحالي / تخطي'; $skip.Left=15; $skip.Top=245; $skip.Width=110; $skip.DialogResult='Cancel'; $f.Controls.Add($skip); $f.CancelButton=$skip
+    $ok.Add_Click({
+      if(-not $tp.Text){ $status.ForeColor=[System.Drawing.Color]::DarkRed; $status.Text='أدخل كلمة مرور المودم أولاً، ثم اضغط «فحص وحفظ وتفعيل الحظر».'; return }
+      $ok.Enabled=$false; $skip.Enabled=$false
+      $status.ForeColor=[System.Drawing.Color]::DarkBlue; $status.Text='جارٍ فحص الدخول إلى المودم الآن...'; $f.Refresh()
+      try{
+        $cred=[PSCustomObject]@{user=$tu.Text.Trim();pass=$tp.Text}
+        $check=Test-ModemLogin $cred
+        if($check.ok){
+          if(Save-ModemCred $cred.user $cred.pass){
+            $state.verified=$true
+            $status.ForeColor=[System.Drawing.Color]::DarkGreen; $status.Text='✅ نجح الدخول إلى المودم، كلمة المرور صحيحة وحُفظت مشفرة على هذا الكمبيوتر فقط.'
+            Show-ArabicDialog '✅ نجح الدخول إلى المودم، كلمة المرور صحيحة وحُفظت مشفرة على هذا الكمبيوتر فقط.' 'Information'
+            $f.DialogResult='OK'; $f.Close()
+          }else{
+            $status.ForeColor=[System.Drawing.Color]::DarkRed; $status.Text='نجح الدخول إلى المودم، لكن تعذر حفظ كلمة المرور مشفرة على هذا الكمبيوتر. لم يُفعَّل الحظر بعد؛ أعد المحاولة.'
+            $ok.Enabled=$true; $skip.Enabled=$true
+          }
+        }elseif($check.kind -eq 'rejected'){
+          $status.ForeColor=[System.Drawing.Color]::DarkRed; $status.Text='❌ كلمة مرور المودم غير صحيحة أو اسم المستخدم غير صحيح. لم تُحفظ الكلمة الخاطئة ولم تتغير المحفوظة الحالية. صحّحها ثم اضغط «فحص وحفظ وتفعيل الحظر» مرة أخرى.'
+          $ok.Enabled=$true; $skip.Enabled=$true; $tp.Focus(); $tp.SelectAll()
+        }else{
+          $status.ForeColor=[System.Drawing.Color]::DarkOrange; $status.Text=$check.message
+          $ok.Enabled=$true; $skip.Enabled=$true
+        }
+      }catch{
+        $status.ForeColor=[System.Drawing.Color]::DarkRed; $status.Text=('تعذر فحص الدخول إلى المودم الآن. لم تُحفظ كلمة المرور. السبب: '+$_.Exception.Message)
+        $ok.Enabled=$true; $skip.Enabled=$true
+      }
+    })
+    $f.ShowDialog() | Out-Null
+    return $state.verified
   }catch{ Log ('prompt modem cred error: '+$_.Exception.Message); return $false }
 }
 function Sha256Hex($s){ $h=[Security.Cryptography.SHA256]::Create(); $b=$h.ComputeHash([Text.Encoding]::UTF8.GetBytes($s)); return (($b|ForEach-Object{$_.ToString('x2')}) -join '') }
 function B64($s){ return [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($s)) }
+function Test-HuaweiLogin($gateway,$cred){
+  # Real login attempt only; changes no modem setting. 'rejected' is returned
+  # only when the Huawei HiLink endpoint recognised the request and refused
+  # the credentials, so a wrong password is reported as wrong, not unknown.
+  $base='http://'+$gateway; $sess=New-Object Microsoft.PowerShell.Commands.WebRequestSession
+  try{ $tokInfo=Invoke-RestMethod -Uri ($base+'/api/webserver/SesTokInfo') -WebSession $sess -TimeoutSec 6 -ErrorAction Stop }catch{ return [PSCustomObject]@{ok=$false;kind='unknown';detail=$_.Exception.Message} }
+  $token=[string]$tokInfo.response.TokInfo
+  if(-not $token){ return [PSCustomObject]@{ok=$false;kind='unknown';detail='no Huawei token'} }
+  $pwd=B64 (Sha256Hex ($cred.user + (B64 (Sha256Hex $cred.pass)) + $token))
+  $userXml=[Security.SecurityElement]::Escape($cred.user)
+  $loginXml='<?xml version="1.0" encoding="UTF-8"?><request><Username>'+$userXml+'</Username><Password>'+$pwd+'</Password><password_type>4</password_type></request>'
+  try{ $lr=Invoke-RestMethod -Method Post -Uri ($base+'/api/user/login') -Body $loginXml -ContentType 'text/xml' -WebSession $sess -Headers @{'__RequestVerificationToken'=$token} -TimeoutSec 6 -ErrorAction Stop }catch{ return [PSCustomObject]@{ok=$false;kind='unknown';detail=$_.Exception.Message} }
+  if([string]$lr.response -eq 'OK'){ return [PSCustomObject]@{ok=$true;kind='ok';detail='Huawei HiLink login verified'} }
+  return [PSCustomObject]@{ok=$false;kind='rejected';detail='Huawei login rejected'}
+}
+function Test-ZteLogin($gateway,$cred){
+  # Real login attempt only; changes no modem setting. 'rejected' only when
+  # the ZTE goform endpoint answered with a login result refusing entry.
+  $base='http://'+$gateway; $sess=New-Object Microsoft.PowerShell.Commands.WebRequestSession
+  $headers=@{Referer=($base+'/')}
+  $ld=''; $ldSeen=$false
+  try{ $g=Invoke-RestMethod -Uri ($base+'/goform/goform_get_cmd_process?isTest=false&cmd=LD') -WebSession $sess -Headers $headers -TimeoutSec 6 -ErrorAction Stop; $ld=[string]$g.LD; $ldSeen=($null -ne $g.PSObject.Properties['LD']) }catch{}
+  $passEnc=if($ld){ Sha256Hex ((Sha256Hex $cred.pass)+$ld) }else{ B64 $cred.pass }
+  try{ $login=Invoke-RestMethod -Method Post -Uri ($base+'/goform/goform_set_cmd_process') -Body @{isTest='false';goformId='LOGIN';password=$passEnc} -WebSession $sess -Headers $headers -TimeoutSec 6 -ErrorAction Stop }catch{ return [PSCustomObject]@{ok=$false;kind='unknown';detail=$_.Exception.Message} }
+  if($null -eq $login.PSObject.Properties['result']){ return [PSCustomObject]@{ok=$false;kind='unknown';detail='no ZTE login result'} }
+  if([string]$login.result -eq '0' -or [string]$login.result -eq 'success'){ return [PSCustomObject]@{ok=$true;kind='ok';detail='ZTE login verified'} }
+  if($ldSeen -or [string]$login.result){ return [PSCustomObject]@{ok=$false;kind='rejected';detail='ZTE login rejected'} }
+  return [PSCustomObject]@{ok=$false;kind='unknown';detail='ZTE login unrecognised'}
+}
+function Test-ModemLogin($cred){
+  $net=Get-NetInfo
+  if(-not $net.gateway){ return [PSCustomObject]@{ok=$false;kind='unreachable';message='⚠️ تعذر الوصول إلى المودم: لم يُعرف عنوان بوابته من الشبكة الحالية، فلم نتحقق من كلمة المرور ولم تُحفظ. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها ثم أعد المحاولة، أو تخطَّ الآن.'} }
+  $h=Test-HuaweiLogin $net.gateway $cred
+  if($h.ok -or $h.kind -eq 'rejected'){ return $h }
+  $z=Test-ZteLogin $net.gateway $cred
+  if($z.ok -or $z.kind -eq 'rejected'){ return $z }
+  Log ('modem login check unknown: huawei='+$h.detail+' zte='+$z.detail)
+  return [PSCustomObject]@{ok=$false;kind='unknown';message=('⚠️ تعذر التأكد من الدخول إلى المودم ('+$net.gateway+'): لم يُعرف طرازه أو لم يستجب، فلا نقول إن كلمة المرور خاطئة ولم تُحفظ. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها ثم أعد المحاولة، أو تخطَّ الآن.')}
+}
 function Invoke-HuaweiMacFilter($gateway,$cred,$mac,$block){
   $base='http://'+$gateway; $sess=New-Object Microsoft.PowerShell.Commands.WebRequestSession
   $tokInfo=Invoke-RestMethod -Uri ($base+'/api/webserver/SesTokInfo') -WebSession $sess -TimeoutSec 6 -ErrorAction Stop
@@ -272,7 +346,7 @@ if($env:HOME_AGENT_MODE -ne 'hidden'){
 }
 # Hidden background loop. No window, no tray icon; stop only from platform.
 $created=$false
-$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v5'),[ref]$created)
+$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v6'),[ref]$created)
 if(-not $created){ Log 'another copy already running; exiting'; exit 0 }
 Log 'started hidden'
 while($true){
@@ -303,7 +377,7 @@ while($true){
     }
     if($results.Count -gt 30){ $results=@($results|Select-Object -Last 30) }
     $net=Get-NetInfo; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-5')}
+    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-6')}
     if($changed){ $fields.resultsJson=FsStr ($results|ConvertTo-Json -Depth 8 -Compress) }
     Patch-Agent $fields
   }catch{ Log ('loop error: '+$_.Exception.Message) }

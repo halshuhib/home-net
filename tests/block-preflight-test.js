@@ -1,10 +1,10 @@
-// 1.19.9: فحص مسبق قبل حظر/إلغاء حظر — لا طلب معلق إن كان مساعد المنزل غير متصل أو أقدم من home-agent-5
+// 1.19.10: فحص مسبق قبل حظر/إلغاء حظر — لا طلب معلق إن كان مساعد المنزل غير متصل أو أقدم من home-agent-6
 const fs = require('fs'), assert = require('assert');
 const h = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
-assert(h.includes('APP_VERSION="1.19.9"'));
-assert(h.includes('assistant/home-agent.bat?v=1.19.9'));
-assert(sw.includes('home-net-v1.19.9'));
+assert(h.includes('APP_VERSION="1.19.10"'));
+assert(h.includes('assistant/home-agent.bat?v=1.19.10'));
+assert(sw.includes('home-net-v1.19.10'));
 
 // toggleBlock يفحص قبل قلب حالة الجهاز، وqueueCommand حارس ثانٍ
 const seg = h.slice(h.indexOf('function toggleBlock'), h.indexOf('function toggleBlock') + 1400);
@@ -30,7 +30,7 @@ eval(m[0]);
 
 const now = Date.parse('2026-12-16T22:50:00+03:00');
 const fresh = (over) => Object.assign({
-  agentStatus: 'running', desiredState: 'running', agentVersion: 'home-agent-5',
+  agentStatus: 'running', desiredState: 'running', agentVersion: 'home-agent-6',
   lastSeenAt: new Date(now - 10000).toISOString()
 }, over || {});
 
@@ -52,10 +52,10 @@ assert.strictEqual(blockPreflight(fresh({ desiredState: 'stopped' }), now, 'إل
 // نبضة Firestore Timestamp
 assert.strictEqual(blockPreflight(fresh({ lastSeenAt: { toDate: () => new Date(now - 5000) } }), now, 'حظر', 'iPhone').ok, true);
 
-// نبضة حديثة لكن إصدار أقدم من home-agent-5 (أو بلا إصدار معلن)
+// نبضة حديثة لكن إصدار أقدم من home-agent-6 (أو بلا إصدار معلن)
 r = blockPreflight(fresh({ agentVersion: 'home-agent-4' }), now, 'حظر', 'iPhone');
 assert.strictEqual(r.ok, false); assert.strictEqual(r.code, 'agent_old');
-assert(r.reason.includes('أقدم من home-agent-5'));
+assert(r.reason.includes('أقدم من home-agent-6'));
 assert(r.reason.includes('حدّث مساعد المنزل مرة واحدة من الزر الأخضر'));
 assert(r.reason.includes('لم ننشئ طلباً معلقاً'));
 assert.strictEqual(blockPreflight(fresh({ agentVersion: '' }), now, 'حظر', 'iPhone').code, 'agent_old');
