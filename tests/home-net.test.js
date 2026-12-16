@@ -15,7 +15,7 @@ const api = new Function(pure[1] + `;return {esc,isHttpsUrl,canAdd,subscriptionA
   guestExpiryFromHours,genGuestPassword,wifiQrPayload,inBedtime,memberTimeStatus,archiveEntity,
   restoreEntity,activeOnly,quotaStatus,encryptPayload,decryptPayload,DEFAULT_PLANS,addDays,todayStr,
   checkRouterCompatibility,passwordStrength,genStrongWifiPassword,quotaCalculator,buildTenantTips,
-  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS,dominantColorsFromPixels,themeColorsFromPalette,contrastRatio,normalizeOccasionThemes,occasionThemeActive,resolveOccasionAppearance,OCCASION_PRESETS,detectInstallPlatform,INSTALL_GUIDES,subscriptionInvoice,speedVerdict,networkHealthScore,quotaForecast,planAllows,PLAN_SERVICES,prayerTimes,nextPrayerInfo};`)();
+  sanitizeRouterRequest,aggregateRouterRequests,DEFAULT_SUPPORTED_ROUTERS,highestPlan,isOwnerEmailAddress,gatewayDiscoveryPlan,autoCompatFromGateway,addMonths,planPricing,billingPeriodLabel,subscriptionPeriodEnd,subscriptionPriceForPeriod,supportedDevicesRows,supportedDeviceWorks,chartBars,revenueByMonth,normalizePhone,validPhone,subscriptionStatusLabel,correctedSubscriptionEnd,CONTACT_TEMPLATES,fillContactTemplate,contactRows,mailtoLink,whatsappLink,qrMatrix,guestActivationStatus,promotionLive,promotionApplies,bestPromotion,activePromotions,promoPricing,promotionSummary,promotionBenefitMonths,APP_VERSION,compareVersions,isPhoneHotspotHome,connectionSourceLabel,hotspotCompatibility,hotspotManualSteps,hotspotAlerts,meterReadingsUsage,MODEM_GATEWAY_CANDIDATES,modemProbePlan,modemProbeVerdict,MODEM_CONSENT_SCOPES,modemConsentStatus,applyDiscoveredRouter,DEFAULT_APPEARANCE,APPEARANCE_PRESETS,APPEARANCE_FONTS,APPEARANCE_IMAGE_SECTIONS,normalizeAppearance,appearanceCssVars,appearanceFontUrl,validAppearanceImage,applyAppearancePreset,validateAdInput,friendlySaveError,normalizeHttpsUrl,adIsLive,carouselAds,clampBannerSpeed,adStateLabel,validateBannerSpeed,firestoreSafeData,validateSettingsInput,validatePlanInput,autoFixAd,autoFixSettings,autoFixPlan,DEFAULT_SETTINGS,dominantColorsFromPixels,themeColorsFromPalette,contrastRatio,normalizeOccasionThemes,occasionThemeActive,resolveOccasionAppearance,OCCASION_PRESETS,detectInstallPlatform,INSTALL_GUIDES,subscriptionInvoice,speedVerdict,networkHealthScore,quotaForecast,planAllows,PLAN_SERVICES,prayerTimes,nextPrayerInfo,DEFAULT_CONTACT,CONTACT_SERVICES,normalizeContact,validateContactInput,couponExpiryFromDays,validateCouponInput,couponLive,applyCoupon,visibleCoupons,referralCodeFor,referralEligible,REFERRAL_DAYS,REFERRAL_MAX,subscriptionNoFor,daysLeft,fiberVerdict,UNIFY_POLICIES,MODEM_GUIDES,SETUP_HELP};`)();
 
 let passed = 0;
 function t(name, fn) { fn(); passed++; console.log("✓", name); }
@@ -561,8 +561,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.15.1");
-    assert(html.includes("الإصدار 1.15.1")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.17.0");
+    assert(html.includes("الإصدار 1.17.0")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -822,7 +822,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.15.1","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.17.0","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
@@ -949,6 +949,81 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     const n=api.nextPrayerInfo(new Date(2026,11,13,12,0),26.4,50.1,3);
     assert.strictEqual(n.name,"العصر");
     ["nextPrayer","أقرب وقت صلاة"].forEach(x=>assert(html.includes(x),x));
+  });
+
+
+  t("توحيد 1.17.0: بيانات تواصل افتراضية فورية ومشاريع دون مالية", () => {
+    assert.strictEqual(api.DEFAULT_CONTACT.mobile, "+966564982296");
+    assert.strictEqual(api.DEFAULT_CONTACT.email, "halshuhib@gmail.com");
+    assert(api.DEFAULT_CONTACT.instagram.includes("halshuhiyb"));
+    assert(api.DEFAULT_CONTACT.facebook.includes("halshuhiyb2"));
+    assert.strictEqual(api.CONTACT_SERVICES.length, 4);
+    assert(!JSON.stringify(api.CONTACT_SERVICES).includes("finance"));
+    assert.strictEqual(api.normalizeContact({mobile:"bad"}).mobile, "+966564982296");
+    assert(api.validateContactInput(api.DEFAULT_CONTACT).length === 0);
+    assert(api.validateContactInput({mobile:"05",email:"x"}).length >= 2);
+    ["platform/contact","من خدماتنا","مشاريعنا","contactFooterHtml"].forEach(x=>assert(html.includes(x),x));
+    assert(rules.includes("match /platform/contact"));
+  });
+
+  t("توحيد: كوبون بمدة أيام أقلها 5 وافتراضي بلا خصم ومخفي ونطاق باقة", () => {
+    assert.strictEqual(api.couponExpiryFromDays(3, "2026-12-16"), "2026-12-21");
+    assert(api.validateCouponInput({code:"AHLAN20",pct:20,days:4}).length >= 1);
+    assert(api.validateCouponInput({code:"AHLAN20",pct:20,days:30}).length === 0);
+    const coupons=[{code:"FAM20",pct:20,planId:"family",active:true,expiresAt:"2027-01-01"},
+      {code:"HIDDEN10",pct:10,planId:"all",hidden:true,active:true,expiresAt:"2027-01-01"},
+      {code:"OLD",pct:50,planId:"all",active:true,expiresAt:"2020-01-01"}];
+    assert.strictEqual(api.visibleCoupons(coupons,"family","2026-12-16").length, 1);
+    assert(api.applyCoupon(coupons,"hidden10","basic",12,"2026-12-16",false).ok);
+    assert(!api.applyCoupon(coupons,"FAM20","basic",12,"2026-12-16",false).ok);
+    assert(!api.applyCoupon(coupons,"OLD","basic",12,"2026-12-16",false).ok);
+    assert(!api.applyCoupon(coupons,"FAM20","family",24,"2026-12-16",true).ok);
+    const r=api.applyCoupon(coupons,"FAM20","family",24,"2026-12-16",false);
+    assert(r.ok && r.price === 19.2);
+    ["بلا خصم","applyCouponUi","platform/coupons"].forEach(x=>assert(html.includes(x),x));
+  });
+
+  t("توحيد: إحالة كود فقط 10 أيام وحد 5 ومنع غير المدفوع والمنتهي", () => {
+    assert(/^REF-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(api.referralCodeFor("abc123xyz789")));
+    const future=new Date(Date.now()+86400000*30).toISOString();
+    assert(api.referralEligible({planId:"family",paidExpiresAt:future,usedCount:2}).ok);
+    assert.strictEqual(api.referralEligible({planId:"family",paidExpiresAt:future,usedCount:2}).remaining, 3);
+    assert(!api.referralEligible({planId:"free",paidExpiresAt:future,usedCount:0}).ok);
+    assert(!api.referralEligible({planId:"family",paidExpiresAt:future,usedCount:5}).ok);
+    assert(!api.referralEligible({planId:"family",paidExpiresAt:"2020-01-01",usedCount:0}).ok);
+    assert(!api.referralEligible(null).ok);
+    assert.strictEqual(api.REFERRAL_DAYS, 10);
+    ["referralCodes","referrals","كود إحالتك"].forEach(x=>assert(html.includes(x),x));
+    assert(rules.includes("match /referralCodes/{code}"));
+    assert(rules.includes("resource.data.uid != request.auth.uid"));
+  });
+
+  t("توحيد: تذاكر وبريد داخلي وجرس وخزنة ومساعد وسياسات", () => {
+    ["supportTickets","messages","notifications","assistantLinks","bellBtn","updateBell",
+     "خزنة بيانات مودمك","اربط شبكتي تلقائياً","home-net-assistant.bat","أدلة المودمات",
+     "خدمات الألياف","مساعد الإعداد المحلي","familyReportPdf","openPolicies",
+     "downloadDocs","UNIFY_POLICIES"].forEach(x=>assert(html.includes(x),x));
+    ["match /supportTickets/{id}","match /messages/{id}","match /notifications/{id}",
+     "match /assistantLinks/{code}","match /platform/coupons"].forEach(x=>assert(rules.includes(x),x));
+    assert(api.UNIFY_POLICIES.length >= 8);
+    assert(JSON.stringify(api.UNIFY_POLICIES).includes("لا محتوى تصفح"));
+    assert(api.fiberVerdict(300,290).label.includes("ممتاز"));
+    assert(api.fiberVerdict(0,10).ok === false);
+    assert(Object.keys(api.MODEM_GUIDES).length >= 5);
+    assert(Object.keys(api.SETUP_HELP).length >= 5);
+    assert(/^HN-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(api.subscriptionNoFor("abc123xyz789")));
+    assert.strictEqual(api.daysLeft("2026-12-23","2026-12-16"), 7);
+  });
+
+  t("توحيد: مالية شبكتي كما هي والمالك خارج التواصل", () => {
+    const prices=Object.fromEntries(api.DEFAULT_PLANS.map(p=>[p.id,p.priceMonth]));
+    assert.deepStrictEqual(prices,{free:0,basic:12,family:24,smallbiz:60});
+    const rows=api.contactRows(
+      [{id:"o",name:"مالك",ownerFree:true,contactEmail:"o@x.sa",marketingConsent:true},
+       {id:"a",name:"مشترك",contactEmail:"a@x.sa",marketingConsent:true}],
+      [],api.DEFAULT_PLANS,"all","",false);
+    assert.strictEqual(rows.length,1);
+    assert.strictEqual(rows[0].tenant.id,"a");
   });
 
   console.log("\n" + passed + " اختباراً ناجحاً");
