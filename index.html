@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.12</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -78,6 +78,20 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .tabs button{border:var(--border-width) solid var(--border);background:var(--surface);color:var(--text);border-radius:var(--btn-radius);padding:7px 16px;cursor:pointer;font-weight:600}
 .tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* 1.19.0 تبسيط: قوائم عمودية من أعلى لأسفل بمجموعات واضحة، لا أفقية */
+.portal-layout{display:grid;grid-template-columns:232px minmax(0,1fr);gap:16px;align-items:start;margin-top:14px}
+.side-nav{position:sticky;top:76px;background:var(--surface);border:var(--border-width) solid var(--border);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)}
+.nav-group{margin:0 0 14px}.nav-group:last-child{margin-bottom:0}
+.nav-group>h4,.nav-more>summary{margin:0 0 6px;font-size:.92rem;color:var(--muted);font-weight:800}
+.nav-items{display:flex;flex-direction:column;gap:4px}
+.nav-items button{width:100%;text-align:right;border:1px solid transparent;background:none;color:var(--text);border-radius:10px;padding:9px 12px;cursor:pointer;font-weight:600}
+.nav-items button:hover{border-color:var(--accent)}
+.nav-items button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.nav-more{border-top:1px dashed var(--border);padding-top:10px}
+.nav-more>summary{cursor:pointer;list-style:none}.nav-more>summary::-webkit-details-marker{display:none}
+.simple-steps{margin:10px 0;padding-inline-start:24px;font-size:1.06rem}.simple-steps li{margin:8px 0}
+.simple-status{font-size:1.15rem;font-weight:800}
+@media(max-width:760px){.portal-layout{grid-template-columns:minmax(0,1fr)}.side-nav{position:static}}
 table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--border);text-align:right;vertical-align:top}
 .badge{display:inline-block;padding:1px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);font-size:.85rem;font-weight:700}
 .badge.ok{color:var(--accent2)}.badge.bad{color:var(--danger)}.badge.warnb{color:var(--warn)}
@@ -122,7 +136,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.18.12</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -158,7 +172,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.18.12";
+var APP_VERSION="1.19.0";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -1811,7 +1825,7 @@ if(firebaseReady){ firebase.initializeApp(FIREBASE_CONFIG); db=firebase.firestor
 const S={user:null,profile:null,role:null,tenantId:null,tenant:null,sub:null,
   plans:JSON.parse(JSON.stringify(DEFAULT_PLANS)),ads:[],settings:Object.assign({},DEFAULT_SETTINGS),
   homes:[],members:[],devices:[],guestNetworks:[],commands:[],usage:[],adsOwn:[],
-  allTenants:[],allSubs:[],allTenantAds:[],routerRequests:[],tab:"overview",myTab:"overview",billingPeriod:"yearly",ownerBillingPeriod:"yearly",msg:"",err:"",
+  allTenants:[],allSubs:[],allTenantAds:[],routerRequests:[],tab:"simple",myTab:"simple",billingPeriod:"yearly",ownerBillingPeriod:"yearly",msg:"",err:"",
   contactFilter:"all",contactQuery:"",contactSelected:{},contactTemplate:"renewal",contactSubject:"",contactBody:"",editingPromoId:"",
   contact:Object.assign({},DEFAULT_CONTACT),coupons:[],notifications:[],messages:[],tickets:[],myReferral:null,allReferrals:[],appliedCoupon:null,assistantCode:"",
   linkRequests:[],linkReqErr:"",childMode:false,familyChild:null};
@@ -2209,7 +2223,7 @@ async function onAuth(user){
       if(!lockedChild){await loadInbox();await loadLinkRequests();}
     }catch(e){S.err="تعذر تحميل حسابك: "+e.message;}
   }
-  S.tab="overview";render();
+  S.tab=S.role==="owner"?"overview":"simple";S.myTab="simple";render();
 }
 function needFirebase(){if(!firebaseReady){notify("ربط Firebase لم يكتمل بعد: استبدل قيم REPLACE_ME في FIREBASE_CONFIG أعلى السكربت بإعدادات مشروعك، ثم أعد النشر.");return true;}return false;}
 async function doLogin(){
@@ -3063,6 +3077,79 @@ async function saveMyContact(){
   if(S.user)await saveDoc("users/"+S.user.uid,{name,phone,city,marketingConsent});
   notify("حُفظت بيانات تواصلك.");render();
 }
+
+/* ---------- 1.19.0 تبسيط: صفحة واحدة «شبكتي وأجهزتي» ---------- */
+function simpleLinkState(){
+  const homes=activeOnly(S.homes),devices=activeOnly(S.devices);
+  const linking=!!S._linking||homes.some(h=>h.discoveryStatus==="pending")
+    ||(S.commands||[]).some(c=>c.type==="discover_router"&&c.status==="pending"&&!c.archived)
+    ||(!!S.assistantCode&&!devices.length);
+  const linked=homes.some(h=>h.gatewayStatus==="online"||h.discoveryStatus==="done"||h.verificationStatus==="verified")
+    ||devices.length>0;
+  if(linking)return{key:"linking",label:"⏳ جارٍ الربط…",
+    hint:"افتح الملف المنزّل بنقرتين على ويندوز متصل بشبكة البيت، وستظهر أجهزتك هنا وحدها. إن تأخرت دقيقة اضغط الزر الأخضر مجدداً."};
+  if(linked)return{key:"linked",label:"✅ مربوطة",
+    hint:"شبكتك مربوطة وأجهزتك أسفل. اعتمد ما تعرفه، واحظر ما لا تعرفه. لتحديث الأجهزة اضغط الزر الأخضر مجدداً."};
+  return{key:"unlinked",label:"غير مربوطة بعد",
+    hint:"اضغط الزر الأخضر وسيُنزَّل ملف صغير لكمبيوتر ويندوز عندك في البيت."};
+}
+function simpleDevicesHtml(){
+  const list=activeOnly(S.devices).filter(d=>d.approvalStatus!=="pending");
+  if(!list.length)return `<div class="card"><h3>📱 أجهزتي</h3>
+   <p class="muted">لا أجهزة معروفة بعد — ستظهر هنا بعد الخطوة ٢، وما ينتظر اعتمادك يظهر أعلى هذه الصفحة.</p></div>`;
+  return `<div class="card"><h3>📱 أجهزتي (${list.length})</h3>`+list.map(d=>{
+    const pc=pendingCmdForDevice(d);
+    return `<div class="row" style="align-items:center;border-bottom:1px solid var(--border);padding:8px 0">
+     <span><strong>${esc(d.name||"جهاز")}</strong>
+     <span class="badge ${d.blocked?"bad":"ok"}">${d.blocked?"مطلوب حظره":"مسموح"}</span>
+     ${pc?`<span class="badge warnb">⏳ ${pc.type==="block_device"?"طلب الحظر مسجل — لم يُحظر بعد":"طلب إلغاء الحظر مسجل — لم يُلغَ بعد"}</span>`:""}
+     <br><span class="small muted">${esc([d.deviceType,d.manufacturer,d.deviceModel].filter(Boolean).join(" • ")||"النوع غير معلن")} ${esc(d.mac||"")} ${esc(d.ip||"")}</span></span>
+     <button class="btn sm ${d.blocked?"":"danger"}" onclick="toggleBlock('${esc(d.id)}')">${d.blocked?"إلغاء الحظر":"🚫 حظر الجهاز"}</button></div>`;
+  }).join("")+`<p class="small muted">الحظر طلب يُنفَّذ على المودم عبر مساعد المنزل؛ لا يُعد منفذاً حتى يظهر «تم التنفيذ» في سجل الأحداث أسفل.</p></div>`;
+}
+function simpleHomeHtml(){
+  const st=simpleLinkState();
+  return linkRequestsHtml()+`<div class="card">
+   <h2 style="margin-top:0">🏠 شبكتي وأجهزتي</h2>
+   <p class="simple-status">الحالة: ${esc(st.label)}</p>
+   <ol class="simple-steps">
+    <li>اضغط الزر الأخضر أسفل.</li>
+    <li>افتح الملف المنزّل بنقرتين على ويندوز متصل بشبكة البيت.</li>
+    <li>أجهزتك تظهر هنا — اعتمد ما تعرفه.</li>
+   </ol>
+   <p class="small muted">${esc(st.hint)} بعد أول مرة يعمل مساعد المنزل وحده مخفياً، وزر إيقافه يظهر أسفل الزر الأخضر متى كان يعمل.</p>
+   <div id="homeAgentSlot"><p class="muted">جارٍ تجهيز الزر الأخضر…</p></div>
+  </div>`+pendingDevicesHtml()+simpleDevicesHtml()+deviceEventsHtml();
+}
+/* ---------- 1.19.0 قوائم عمودية مجمّعة من أعلى لأسفل ---------- */
+function navGroupsHtml(groups,active,handler){
+  return `<nav class="side-nav" aria-label="قائمة التنقل">`+groups.map(g=>{
+    const items=`<div class="nav-items">${g.items.map(t=>
+      `<button type="button" class="${active===t[0]?"on":""}" onclick="${handler(t[0])}">${esc(t[1])}</button>`).join("")}</div>`;
+    if(g.folded){
+      const open=g.items.some(t=>t[0]===active);
+      return `<details class="nav-group nav-more" ${open?"open":""}><summary>▸ ${esc(g.title)}</summary>${items}</details>`;
+    }
+    return `<div class="nav-group"><h4>${esc(g.title)}</h4>${items}</div>`;
+  }).join("")+`</nav>`;
+}
+function tenantNavHtml(active){
+  return navGroupsHtml([
+    {title:"شبكتي",items:[["simple","🏠 شبكتي وأجهزتي"],["overview","نظرة عامة"]]},
+    {title:"أسرتي وضيوفي",items:[["members","الأعضاء والأبناء"],["guests","شبكة الضيوف"]]},
+    {title:"متابعة ودعم",items:[["usage","الاستهلاك والسرعة"],["inbox","🔔 التنبيهات والبريد"],["support","🎫 الدعم"]]},
+    {title:"خيارات إضافية",folded:true,items:[["homes","المنازل والبوابة"],["devices","الأجهزة — إدارة متقدمة"],["commands","أوامر البوابة"],["more","🧰 خدمات إضافية"],["ads","إعلاناتي"],["backup","نسخة احتياطية"]]}
+  ],active,k=>`goTenantTab('${k}')`);
+}
+function ownerNavHtml(active){
+  return navGroupsHtml([
+    {title:"منصتي",items:[["overview","نظرة عامة"],["myhome","🏠 شبكتي وأجهزتي"],["subs","المشتركون والاشتراكات"]]},
+    {title:"التواصل والدعم",items:[["contact","📣 مركز التواصل"],["inbox","🔔 التنبيهات والبريد"],["support","🎫 تذاكر الدعم"]]},
+    {title:"إدارة المنصة",items:[["plans","الخطط والإعدادات"],["ads","البنر والإعلانات"],["routers","راوترات مطلوبة"],["design","🎨 المظهر والتصميم"],["unify","🧩 التوحيد والسياسات"]]},
+    {title:"خيارات إضافية",folded:true,items:[["backup","النسخ الاحتياطية"]]}
+  ],active,k=>`if('${k}'!=='design'&&typeof draftAppearance!=='undefined'&&draftAppearance)cancelDesignSilent();S.tab='${k}';render()`);
+}
+
 function tenantOverview(){
   const plan=myPlan(),month=todayStr().slice(0,7);
   const usedMonth=usageSum(u=>String(u.date||"").startsWith(month));
@@ -3854,7 +3941,7 @@ function ownerFreeCardHtml(){
       <p>اشتراكك مفعّل بأعلى خطة <strong>${esc(plan?plan.name:"")}</strong> دون سداد حتى ${fmtDate(correctedSubscriptionEnd(S.sub))}،
       وتدير منزلك وأعضاءك وأبناءك وضيوفك وأجهزتك كمشترك من حسابك نفسه.
       ${S.sub.billingPeriod?`الفترة الحالية: <strong>${billingPeriodLabel(S.sub.billingPeriod)}</strong>.`:""}</p>${periodToggle}
-      <div class="row"><button class="btn primary" onclick="S.tab='myhome';S.myTab='overview';render()">إدارة شبكتي</button>
+      <div class="row"><button class="btn primary" onclick="S.tab='myhome';S.myTab='simple';render()">إدارة شبكتي</button>
       <button class="btn" onclick="createOwnerFreeSubscription()">تجديد/ترقية لأعلى خطة</button></div></div>`;
   }
   return `<div class="card"><h3>⭐ اشتراكي المجاني كمالك نظام</h3>
@@ -3891,7 +3978,7 @@ async function createOwnerFreeSubscription(){
     }
     S.tenantId=tid;
     await loadOwnerData();await loadTenantData(tid);
-    S.tab="myhome";S.myTab="overview";render();
+    S.tab="myhome";S.myTab="simple";render();
     notify("تم إنشاء اشتراكك المجاني كمالك نظام بأعلى خطة ("+plan.name+") "+billingPeriodLabel(period)+" حتى "+ends+" وتفعيله دون سداد. تدير شبكتك الآن من تبويب «اشتراكي المجاني».");
   }catch(e){notify("تعذر إنشاء اشتراك المالك المجاني: "+e.message);}
 }
@@ -3899,13 +3986,11 @@ function ownerMyHomeHtml(){
   if(!S.tenant||!S.sub||!subscriptionActive(S.sub))return ownerFreeCardHtml()+
     `<div class="notice info">بعد الإنشاء تظهر هنا لوحة شبكتك كاملة كمشترك: المنازل والبوابة والأعضاء والأبناء وشبكة الضيوف والأجهزة والاستهلاك،
      مع بقاء لوحة المالك وصلاحياتك كما هي.</div>`;
-  const tabs=[["overview","نظرة عامة"],["homes","المنازل والبوابة"],["members","الأعضاء والأبناء"],["guests","شبكة الضيوف"],["devices","الأجهزة"],["usage","الاستهلاك"],["commands","أوامر البوابة"],["inbox","🔔 التنبيهات والبريد"],["support","🎫 الدعم"],["more","🧰 خدمات إضافية"],["ads","إعلاناتي"],["backup","نسخة احتياطية"]];
   return ownerFreeCardHtml()+`<h3>لوحة شبكتي — ${esc(S.tenant.name||"")}</h3>`+
-    `<div class="tabs">${tabs.map(t=>`<button class="${S.myTab===t[0]?"on":""}" onclick="S.myTab='${t[0]}';render()">${esc(t[1])}</button>`).join("")}</div>`+
     tenantContentHtml(S.myTab);
 }
 function tenantContentHtml(tab){
-  return tab==="homes"?homesHtml():tab==="members"?membersHtml():tab==="guests"?guestsHtml():tab==="devices"?devicesHtml()
+  return tab==="simple"?simpleHomeHtml():tab==="homes"?homesHtml():tab==="members"?membersHtml():tab==="guests"?guestsHtml():tab==="devices"?devicesHtml()
     :tab==="usage"?usageHtml():tab==="commands"?commandsHtml():tab==="inbox"?inboxHtml():tab==="support"?supportHtml()
     :tab==="more"?tenantMoreHtml():tab==="ads"?myAdsHtml():tab==="backup"?backupHtml():tenantOverview();
 }
@@ -3966,7 +4051,7 @@ function ownerSubsHtml(){
       <select id="os_period_${esc(t.id)}" aria-label="فترة الاشتراك">
         <option value="monthly" ${sub&&sub.billingPeriod==="monthly"?"selected":""}>شهري</option>
         <option value="yearly" ${!sub||sub.billingPeriod!=="monthly"?"selected":""}>سنوي بخصم خاص</option></select>
-      ${t.ownerFree?`<button class="btn sm primary" onclick="S.tab='myhome';S.myTab='overview';render()">إدارة شبكتي</button>
+      ${t.ownerFree?`<button class="btn sm primary" onclick="S.tab='myhome';S.myTab='simple';render()">إدارة شبكتي</button>
       <button class="btn sm green" onclick="createOwnerFreeSubscription()">تجديد/ترقية مجاناً</button>`
       :`<button class="btn sm green" onclick="ownerActivate('${esc(t.id)}')">تفعيل بالفترة المختارة</button>
       <button class="btn sm danger" onclick="ownerSuspend('${esc(t.id)}')">إيقاف الاشتراك</button>
@@ -5612,6 +5697,7 @@ async function mergeScan(scan){
       c.result="اكتمل اكتشاف الراوتر والأجهزة بدليل فحص فعلي من مساعد المنزل.";
     }
   });
+  S._linking=false;
   persist("commands");
   persist("devices");
   return{added:n,pending:pendingApprovalDevices(S.devices).length,blocked:false,
@@ -5655,10 +5741,15 @@ function familyReportPdf(){
    <tr><td>شبكات ضيوف مفعّلة</td><td>${activeOnly(S.guestNetworks).filter(g=>g.enabled).length}</td></tr></table>
    <p>لا محتوى تصفح في هذا التقرير؛ حجوم إجمالية وأعداد فقط.</p>
    <script>window.onload=function(){window.print()}<\/script>
-<script>
-/* HOME_AGENT_DAEMON_START v1.18.12 hidden background agent + platform stop */
+   </body></html>`);
+  w.document.close();
+  notify("فُتح التقرير؛ اختر «حفظ كـ PDF» من نافذة الطباعة.");
+}
+/* مساعد المنزل المخفي: كود صفحة رئيسية فعلي (كان محبوساً داخل قالب تقرير PDF فلا يعمل) */
+/* HOME_AGENT_DAEMON_START v1.19.0 hidden background agent + platform stop */
 (function(){
 'use strict';
+if(typeof firebase==='undefined'||!firebase.auth){window.__homeAgentDaemon={install:function(){try{notify('تعذر تجهيز مساعد المنزل: لم تُحمَّل خدمة الدخول بعد؛ حدّث الصفحة ثم أعد المحاولة.')}catch(e){}},stop:function(){},status:function(){return null},panel:function(){}};return;}
 var KIND='home', APP='شبكتي المنزلية', PROJECT='home-net-a9797', PORTAL='https://halshuhib.github.io/home-net/', INSTALL='ShabakatiHome', FORMAT='home-net-assistant';
 var agent=null, unsub=null, mirrored='', appliedScans={};
 function user(){try{return firebase.auth().currentUser}catch(e){return null}}
@@ -5673,23 +5764,26 @@ function save(){
 }
 function ts(v){if(!v)return 0;if(v.toDate)return v.toDate().getTime();var t=new Date(v).getTime();return isNaN(t)?0:t}
 function panel(){
+  var slot=document.getElementById('homeAgentSlot');
   var el=document.getElementById('homeAgentDaemonPanel');
-  if(el){var app0=document.getElementById('app');if(app0&&el.parentNode!==app0.parentNode)app0.parentNode.insertBefore(el,app0);return el;}
+  if(el){if(slot&&el.parentNode!==slot){slot.innerHTML='';slot.appendChild(el);}return el;}
   el=document.createElement('section');el.id='homeAgentDaemonPanel';
   el.setAttribute('style','border:2px solid #34d399;background:#082f3a;color:#ecfeff;border-radius:18px;padding:16px;margin:14px auto;max-width:1180px;width:calc(100% - 24px);font-family:inherit');
   el.innerHTML='<h3 style="margin:0 0 6px;font-size:20px">🏠 مساعد المنزل</h3>'+
-   '<p style="margin:0 0 12px;font-size:15px;line-height:1.8">خطوة واحدة: اضغط الزر، ثم افتح الملف الذي ينزّل. بعدها يعمل وحده مخفياً.</p>'+
+   ''+
    '<p id="homeAgentDaemonStatus" style="margin:0 0 12px;font-weight:800">الحالة: جارٍ التحقق…</p>'+
    '<button id="homeAgentInstallBtn" type="button" style="background:#059669;color:white;border:0;border-radius:14px;padding:16px 28px;font-size:18px;font-weight:900;cursor:pointer;width:100%">▶️ تشغيل مساعد المنزل</button>'+
    '<button id="homeAgentStopBtn" type="button" style="display:none;background:transparent;color:#fda4af;border:0;padding:10px;font-weight:800;cursor:pointer;width:100%">إيقاف المساعد</button>';
-  var main=document.getElementById('app')||document.querySelector('main')||document.body;
-  if(main.parentNode)main.parentNode.insertBefore(el,main);else document.body.insertBefore(el,document.body.firstChild);
+  if(slot){slot.innerHTML='';slot.appendChild(el);}
+  else{var main=document.getElementById('app')||document.querySelector('main')||document.body;
+  if(main&&main.parentNode&&main.parentNode.insertBefore)main.parentNode.insertBefore(el,main);
+  else if(document.body&&document.body.appendChild)document.body.appendChild(el);}
   document.getElementById('homeAgentInstallBtn').addEventListener('click',install);
   document.getElementById('homeAgentStopBtn').addEventListener('click',stopAgent);
   return el;
 }
 function setStatus(){
-  var panelEl=panel();if(panelEl)panelEl.style.display=user()?'block':'none';
+  var panelEl=panel();if(panelEl)panelEl.style.display=(user()&&document.getElementById('homeAgentSlot'))?'block':'none';
   var el=document.getElementById('homeAgentDaemonStatus');if(!el)return;
   var stop=document.getElementById('homeAgentStopBtn');
   if(!user()){el.textContent='سجّل دخولك أولاً.';if(stop)stop.disabled=true;return}
@@ -5725,7 +5819,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.18.12', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.0', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -5737,7 +5831,8 @@ async function install(){
     a.href=URL.createObjectURL(blob);a.download='home-agent.bat';document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
     try{localStorage.setItem('homeAgentId:'+KIND,id)}catch(e){}
-    toast('افتح ملف home-agent.bat الذي نزّل الآن بنقرتين. بعدها يعمل وحده مخفياً.','خطوة واحدة');
+    try{S._linking=true;render()}catch(e){}
+    toast('افتح ملف home-agent.bat الذي نزّل الآن بنقرتين على ويندوز متصل بشبكة البيت. بعدها يعمل وحده مخفياً وتظهر أجهزتك هنا.','الخطوة ٢');
   }catch(e){toast('تعذر تجهيز مساعد المنزل: '+(e.message||e)+' — تأكد أن قواعد Firestore الجديدة منشورة ثم أعد المحاولة.','لم يكتمل')}
   finally{btn.disabled=false;btn.textContent='▶️ تشغيل مساعد المنزل'}
 }
@@ -5806,15 +5901,9 @@ setInterval(function(){panel();watch();setStatus();mirrorCommands()},3000);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){panel();watch()});
 else{panel();watch()}
 try{firebase.auth().onAuthStateChanged(function(){if(unsub){unsub();unsub=null}agent=null;watch()})}catch(e){}
-window.__homeAgentDaemon={install:install,stop:stopAgent,status:function(){return agent}};
+window.__homeAgentDaemon={install:install,stop:stopAgent,status:function(){return agent},panel:panel};
 })();
 /* HOME_AGENT_DAEMON_END */
-</script>
-
-</body></html>`);
-  w.document.close();
-  notify("فُتح التقرير؛ اختر «حفظ كـ PDF» من نافذة الطباعة.");
-}
 /* ---------- تبويب خدمات إضافية للمشترك ---------- */
 function expiryBannerHtml(){
   if(!S.sub)return"";
@@ -5939,8 +6028,7 @@ async function archiveCoupon(i){
 }
 
 /* ---------- العرض الرئيسي ---------- */
-function tabsHtml(tabs){return `<div class="tabs">${tabs.map(t=>
-  `<button class="${S.tab===t[0]?"on":""}" onclick="if('${t[0]}'!=='design'&&typeof draftAppearance!=='undefined'&&draftAppearance)cancelDesignSilent();S.tab='${t[0]}';render()">${esc(t[1])}</button>`).join("")}</div>`;}
+/* القوائم الأفقية القديمة أُلغيت 1.19.0 لصالح navGroupsHtml العمودية المجمّعة */
 function render(){
   const name=S.profile&&S.profile.name||(S.user&&S.user.email)||"";
   $("hello").textContent=S.user?("مرحباً "+name):"";
@@ -5953,20 +6041,24 @@ function render(){
   if(S.err)h+=`<div class="notice err">${esc(S.err)}</div>`;
   if(!S.user){h+=marketingHtml();}
   else if(S.role==="owner"){
-    h+=`<h2>لوحة مالك المنصة</h2>`+tabsHtml([["overview","نظرة عامة"],["myhome","⭐ اشتراكي المجاني"],["subs","المشتركون والاشتراكات"],["contact","📣 مركز التواصل"],["inbox","🔔 التنبيهات والبريد"],["support","🎫 تذاكر الدعم"],["unify","🧩 التوحيد والسياسات"],["plans","الخطط والإعدادات"],["design","🎨 المظهر والتصميم"],["ads","البنر والإعلانات"],["routers","راوترات مطلوبة"],["backup","النسخ الاحتياطية"]]);
-    h+=S.tab==="myhome"?ownerMyHomeHtml():S.tab==="subs"?ownerSubsHtml():S.tab==="contact"?ownerContactHtml():S.tab==="inbox"?inboxHtml():S.tab==="support"?supportHtml():S.tab==="unify"?unifyOwnerHtml():S.tab==="plans"?ownerPlansHtml():S.tab==="design"?ownerDesignHtml():S.tab==="ads"?ownerAdsHtml():S.tab==="routers"?ownerRoutersHtml():S.tab==="backup"?backupHtml():ownerOverview();
+    const ownerContent=S.tab==="myhome"?ownerMyHomeHtml():S.tab==="subs"?ownerSubsHtml():S.tab==="contact"?ownerContactHtml():S.tab==="inbox"?inboxHtml():S.tab==="support"?supportHtml():S.tab==="unify"?unifyOwnerHtml():S.tab==="plans"?ownerPlansHtml():S.tab==="design"?ownerDesignHtml():S.tab==="ads"?ownerAdsHtml():S.tab==="routers"?ownerRoutersHtml():S.tab==="backup"?backupHtml():ownerOverview();
+    /* قائمة واحدة عمودية: مجموعات المالك، وتحت «شبكتي وأجهزتي» مجموعات المشترك في العمود نفسه */
+    const ownerNav=S.tab==="myhome"
+      ?`<div>${ownerNavHtml(S.tab)}<div style="height:12px"></div>${tenantNavHtml(S.myTab)}</div>`
+      :ownerNavHtml(S.tab);
+    h+=`<h2>لوحة مالك المنصة</h2><div class="portal-layout">${ownerNav}<div>${ownerContent}</div></div>`;
   }else if(S.childMode||S.role==="child"){
     h+=childModeHtml();
   }else if(S.role==="tenantAdmin"){
     h+=bannerHtml();
     if(!subscriptionActive(S.sub))h+=`<div class="notice">اشتراكك ${S.sub?"منتهٍ/موقوف":"غير موجود"}: التعديل متوقف، وبياناتك باقية للقراءة وتنزيل النسخة. تواصل مع إدارة المنصة للتجديد بعد السداد الخارجي.</div>`;
     h+=expiryBannerHtml();
-    h+=`<h2>لوحة شبكتي — ${esc(S.tenant&&S.tenant.name||"")}</h2>`+tabsHtml([["overview","نظرة عامة"],["homes","المنازل والبوابة"],["members","الأعضاء والأبناء"],["guests","شبكة الضيوف"],["devices","الأجهزة"],["usage","الاستهلاك"],["commands","أوامر البوابة"],["ads","إعلاناتي"],["backup","نسخة احتياطية"]]);
-    h+=tenantContentHtml(S.tab);
+    h+=`<h2>لوحة شبكتي — ${esc(S.tenant&&S.tenant.name||"")}</h2><div class="portal-layout">${tenantNavHtml(S.tab)}<div>${tenantContentHtml(S.tab)}</div></div>`;
   }else{
     h+=`<div class="notice">حسابك مسجل لكن لا دور له بعد في المنصة. إن كنت مشتركاً جديداً أعد الدخول، أو تواصل مع إدارة المنصة ${esc(OWNER_EMAIL)}.</div>`+marketingHtml();
   }
   $("app").innerHTML=h;
+  if(window.__homeAgentDaemon&&window.__homeAgentDaemon.panel)window.__homeAgentDaemon.panel();
   drawQrs();tickLiveClock();tickPrayer();initAutoCompatCheck();initCarousels();updateInstallButtons();
   updateBell();ensureUnifyLoaded();
   if($("mg_brand")&&!$("mg_out").innerHTML)showModemGuide();
