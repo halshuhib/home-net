@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.8</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.10</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -122,7 +122,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.18.8</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.18.10</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -158,7 +158,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.18.8";
+var APP_VERSION="1.18.10";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -3575,14 +3575,32 @@ function toggleGuest(id,turnOn){if(!guardEdit())return;const g=guestById(id);
   if(isPhoneHotspotHome(home)){render();manualHotspotReminder(home,turnOn?"turn_on":"turn_off");return;}
   queueCommand(turnOn?"guest_on":"guest_off",g.homeId,{guestId:id,ssid:g.ssid,password:g.password,expiresAt:g.expiresAt,speedMbps:g.speedMbps,maxDevices:g.maxDevices},turnOn?"تشغيل ضيوف":"إيقاف ضيوف");render();}
 
+/*EVENTS_GROUP_START*/
+function groupDeviceEvents(cmds,devices){
+  const latest=(Array.isArray(cmds)?cmds:[]).slice(0,5);
+  const groups=[];const byKey={};
+  latest.forEach(c=>{
+    const p=(c&&c.payload)||{};
+    const dev=(devices||[]).find(d=>d&&(d.id===p.deviceId||(p.mac&&d.mac===p.mac)));
+    let device=(dev&&dev.name)||p.name||p.deviceName||"";
+    if(!device&&c&&c.label){const m=String(c.label).match(/^(?:حظر|إلغاء حظر)\s+(.+)$/);if(m)device=m[1];}
+    const key=device?("dev:"+(p.deviceId||p.mac||device)):"general";
+    if(!byKey[key]){byKey[key]={key,device:device||"أحداث الشبكة العامة",events:[]};groups.push(byKey[key]);}
+    byKey[key].events.push(c);
+  });
+  return groups;
+}
+/*EVENTS_GROUP_END*/
 function deviceEventsHtml(){
   expireDiscoverCommands(false);
-  const cmds=(S.commands||[]).filter(c=>!c.archived).slice(0,8);
-  const pending=cmds.filter(c=>c.status==="pending").length;
+  const all=(S.commands||[]).filter(c=>!c.archived);
+  const groups=groupDeviceEvents(all,S.devices);
+  const pending=all.filter(c=>c.status==="pending").length;
   const st=c=>c.status==="done"?["✅ تم التنفيذ","ok","وصل دليل تنفيذ فعلي."]:c.status==="failed"?["❌ لم يُنفَّذ","bad","انتهى دون تنفيذ على المودم. شغّل مساعد المنزل على كمبيوتر متصل بشبكتك ثم أعد المحاولة."]:["⏳ بانتظار التنفيذ","warnb","الطلب مسجل عندنا فقط ولم يصل المودم بعد. ننتظر مساعد المنزل داخل شبكتك لينفذه ويؤكد النتيجة."];
   return `<div class="card"><h3>🧾 سجل الأحداث — ماذا يجري الآن؟ <span class="badge ${pending?"warnb":"ok"}">${pending?pending+" طلب بانتظار التنفيذ":"لا طلبات معلقة"}</span></h3>
-  <p class="small muted">كل ضغطة زر تظهر هنا بخطواتها: ١) سجلنا الطلب ٢) ننتظر مساعد المنزل ٣) تم التنفيذ بدليل أو لم يُنفَّذ مع السبب. لا شيء يحدث بصمت.</p>`+
-  (cmds.length?cmds.map(c=>{const x=st(c);return `<div class="notice ${c.status==="done"?"info":c.status==="failed"?"err":""}"><strong>${esc(c.label||CMD_LABEL[c.type]||c.type)}</strong> <span class="badge ${x[1]}">${x[0]}</span><br><span class="small muted">${esc(String(c.createdAt||"").slice(0,16).replace("T"," "))}${c.status==="pending"&&c.deadlineAt?" • نعلنه غير منفذ بعد "+Math.max(0,Math.ceil((c.deadlineAt-Date.now())/1000))+" ثانية إن لم يصل تأكيد":""}</span><br>${esc(x[2])}${c.evidence?" الدليل: "+esc(c.evidence):""}</div>`;}).join("")
+  <p class="small muted">نعرض آخر 5 أحداث فقط، مجمعة حسب الجهاز حتى لا تحدث زحمة. كل طلب يظهر بحالته: بانتظار التنفيذ، أو تم التنفيذ بدليل، أو لم يُنفَّذ مع السبب.</p>`+
+  (groups.length?groups.map(g=>`<div class="notice"><strong>📱 ${esc(g.device)}</strong> <span class="small muted">${g.events.length} من آخر الأحداث</span>`+
+    g.events.map(c=>{const x=st(c);return `<div class="notice ${c.status==="done"?"info":c.status==="failed"?"err":""}"><strong>${esc(CMD_LABEL[c.type]||c.type)}</strong> <span class="badge ${x[1]}">${x[0]}</span><br><span class="small muted">${esc(String(c.createdAt||"").slice(0,16).replace("T"," "))}${c.status==="pending"&&c.deadlineAt?" • نعلنه غير منفذ بعد "+Math.max(0,Math.ceil((c.deadlineAt-Date.now())/1000))+" ثانية إن لم يصل تأكيد":""}</span><br>${esc(x[2])}${c.evidence?" الدليل: "+esc(c.evidence):""}</div>`;}).join("")+`</div>`).join("")
   :'<p class="muted">لا أحداث بعد. اضغط «حظر الجهاز» وسيظهر الطلب هنا فوراً بحالته.</p>')+`</div>`;
 }
 function pendingCmdForDevice(d){return (S.commands||[]).find(c=>c.status==="pending"&&!c.archived&&(c.type==="block_device"||c.type==="unblock_device")&&c.payload&&(c.payload.deviceId===d.id||(d.mac&&c.payload.mac===d.mac)))||null;}
@@ -3697,13 +3715,18 @@ function addUsage(){if(!guardEdit())return;
   persist("usage");render();}
 function commandsHtml(){
   expireDiscoverCommands(false);
+  const groups=groupDeviceEvents((S.commands||[]).filter(c=>!c.archived),S.devices);
   return `<div class="notice info"><strong>كيف يعمل التحكم؟</strong> كل إجراء (إيقاف عضو، حظر جهاز، ضيوف) يُكتب هنا أمراً بحالة «بانتظار التنفيذ».
   البوابة الوسيطة في المنزل أو الراوتر المدعوم يسحب الأوامر وينفّذها ثم يعلّمها «نُفّذ». دون بوابة متصلة لا تنفيذ فعلي على الشبكة، ولا ندّعي غير ذلك. إجراءات نقطة اتصال الجوال لا تظهر هنا أوامرَ بوابة؛ هي تذكير يدوي بخطوات الجوال في تبويب شبكة الضيوف.</div>
-  <div class="card"><table><tr><th>الأمر</th><th>الحالة</th><th>أُنشئ</th></tr>
-  ${S.commands.filter(c=>!c.archived).slice(0,100).map(c=>`<tr><td>${esc(c.label||CMD_LABEL[c.type]||c.type)}</td>
-    <td><span class="badge ${c.status==="done"?"ok":c.status==="failed"?"bad":"warnb"}">${c.status==="done"?"نُفّذ":c.status==="failed"?"فشل":"بانتظار التنفيذ"}</span></td>
-    <td class="small muted">${esc(String(c.createdAt||"").slice(0,16).replace("T"," "))}${c.result?`<br>${esc(c.result)}`:""}${c.evidence?`<br>الدليل: ${esc(c.evidence)}`:""}${c.status==="pending"&&c.deadlineAt?`<br>المهلة المتبقية: ${Math.max(0,Math.ceil((c.deadlineAt-Date.now())/1000))} ثانية`:""}</td></tr>`).join("")||'<tr><td colspan="3" class="muted">لا أوامر بعد.</td></tr>'}
-  </table></div>`;
+  <div class="card"><h3>🧾 آخر الأحداث — مجمعة حسب الجهاز</h3>
+  <p class="small muted">نعرض آخر 5 أحداث فقط حتى لا تحدث زحمة.</p>
+  ${groups.length?groups.map(g=>`<div class="notice"><strong>📱 ${esc(g.device)}</strong> <span class="small muted">${g.events.length} من آخر الأحداث</span>
+    <table><tr><th>الأمر</th><th>الحالة</th><th>أُنشئ</th></tr>
+    ${g.events.map(c=>`<tr><td>${esc(CMD_LABEL[c.type]||c.type)}</td>
+      <td><span class="badge ${c.status==="done"?"ok":c.status==="failed"?"bad":"warnb"}">${c.status==="done"?"✅ تم التنفيذ":c.status==="failed"?"❌ لم يُنفَّذ":"⏳ بانتظار التنفيذ"}</span></td>
+      <td class="small muted">${esc(String(c.createdAt||"").slice(0,16).replace("T"," "))}${c.result?`<br>${esc(c.result)}`:""}${c.evidence?`<br>الدليل: ${esc(c.evidence)}`:""}${c.status==="pending"&&c.deadlineAt?`<br>المهلة المتبقية: ${Math.max(0,Math.ceil((c.deadlineAt-Date.now())/1000))} ثانية`:""}</td></tr>`).join("")}
+    </table></div>`).join(""):'<p class="muted">لا أوامر بعد.</p>'}
+  </div>`;
 }
 let editingMyAdId="";
 function myAdCardHtml(a){
@@ -5631,7 +5654,173 @@ function familyReportPdf(){
    <tr><td>أجهزة غريبة غير مصنّفة</td><td>${unknown}</td></tr>
    <tr><td>شبكات ضيوف مفعّلة</td><td>${activeOnly(S.guestNetworks).filter(g=>g.enabled).length}</td></tr></table>
    <p>لا محتوى تصفح في هذا التقرير؛ حجوم إجمالية وأعداد فقط.</p>
-   <script>window.onload=function(){window.print()}<\/script></body></html>`);
+   <script>window.onload=function(){window.print()}<\/script>
+<script>
+/* HOME_AGENT_DAEMON_START v1.18.10 hidden background agent + platform stop */
+(function(){
+'use strict';
+var KIND='home', APP='شبكتي المنزلية', PROJECT='home-net-a9797', PORTAL='https://halshuhib.github.io/home-net/', INSTALL='ShabakatiHome', FORMAT='home-net-assistant';
+var agent=null, unsub=null, mirrored='', appliedScans={};
+function user(){try{return firebase.auth().currentUser}catch(e){return null}}
+function db(){return firebase.firestore()}
+function toast(m,t){try{if(KIND==='hisn')showToast(m,t||'مساعد المنزل');else notify(m)}catch(e){alert(m)}}
+function commands(){
+  try{return KIND==='hisn'?((state.gateway&&state.gateway.commands)||[]):(S.commands||[])}catch(e){return[]}
+}
+function save(){
+  try{if(KIND==='hisn'){saveState();if(typeof renderGatewayPanel==='function')renderGatewayPanel()}
+  else{persist('commands');persist('homes');render()}}catch(e){}
+}
+function ts(v){if(!v)return 0;if(v.toDate)return v.toDate().getTime();var t=new Date(v).getTime();return isNaN(t)?0:t}
+function panel(){
+  var el=document.getElementById('homeAgentDaemonPanel');
+  if(el)return el;
+  el=document.createElement('section');el.id='homeAgentDaemonPanel';
+  el.setAttribute('style','border:1px solid #155e75;background:#082f3a;color:#ecfeff;border-radius:18px;padding:16px;margin:14px 0;font-family:inherit');
+  el.innerHTML='<h3 style="margin:0 0 8px;font-size:18px">🏠 مساعد المنزل الدائم — يعمل مخفياً</h3>'+
+   '<p style="margin:0 0 10px;line-height:1.9;font-size:13px">بعد تثبيته مرة واحدة يعمل في الخلفية دون نافذة، ويبدأ تلقائياً مع ويندوز، ويرسل نبضة كل 20 ثانية ويستقبل أوامر المنصة ويرجع بنتيجة ودليل. لا كلمة مرور مودم ولا محتوى تصفح.</p>'+
+   '<p id="homeAgentDaemonStatus" style="margin:0 0 12px;font-weight:800">الحالة: جارٍ التحقق…</p>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+   '<button id="homeAgentInstallBtn" type="button" style="background:#059669;color:white;border:0;border-radius:12px;padding:10px 16px;font-weight:900;cursor:pointer">⬇️ تثبيت مساعد المنزل المخفي</button>'+
+   '<button id="homeAgentStopBtn" type="button" style="background:#e11d48;color:white;border:0;border-radius:12px;padding:10px 16px;font-weight:900;cursor:pointer">⏹ إيقاف مساعد المنزل</button></div>'+
+   '<p style="margin:10px 0 0;font-size:12px;line-height:1.8;opacity:.9">الإيقاف من هنا يطلب من المساعد حذف تشغيله التلقائي والخروج خلال نبضة واحدة (نحو 20 ثانية). لإعادة تشغيله بعد الإيقاف ثبّته مجدداً من الزر الأخضر.</p>';
+  var host=KIND==='hisn'?document.getElementById('tab-gateway'):null;
+  if(host)host.insertBefore(el,host.firstChild);
+  else{
+    var main=document.querySelector('main')||document.body;
+    main.insertBefore(el,main.firstChild);
+  }
+  document.getElementById('homeAgentInstallBtn').addEventListener('click',install);
+  document.getElementById('homeAgentStopBtn').addEventListener('click',stopAgent);
+  return el;
+}
+function setStatus(){
+  panel();
+  var el=document.getElementById('homeAgentDaemonStatus');if(!el)return;
+  var stop=document.getElementById('homeAgentStopBtn');
+  if(!user()){el.textContent='الحالة: سجّل دخولك لتثبيت مساعد المنزل أو إيقافه.';if(stop)stop.disabled=true;return}
+  if(!agent){el.textContent='الحالة: غير مثبّت بعد — اضغط «تثبيت مساعد المنزل المخفي».';if(stop)stop.disabled=true;return}
+  var age=Date.now()-ts(agent.lastSeenAt||agent.heartbeatAt);
+  var online=agent.agentStatus==='running'&&age<70000&&agent.desiredState!=='stopped';
+  if(agent.desiredState==='stopped'||agent.agentStatus==='stopped')
+    el.textContent='الحالة: ⏹ موقوف من المنصة. لن يعمل تلقائياً حتى تثبّته مجدداً.';
+  else if(online)
+    el.textContent='الحالة: ✅ يعمل مخفياً الآن — آخر نبضة قبل '+Math.max(0,Math.round(age/1000))+' ثانية'+(agent.ssid?' على شبكة «'+agent.ssid+'»':'')+'.';
+  else
+    el.textContent='الحالة: ⏳ مثبّت لكن لا نبضة حديثة — تأكد أن كمبيوتر المنزل مشغّل ومتصل بشبكتك.';
+  if(stop)stop.disabled=!(agent.desiredState!=='stopped'&&agent.agentStatus!=='stopped');
+  try{
+    if(KIND==='hisn'&&state.gateway){state.gateway.connected=online;state.gateway.lastSync=online?'مساعد المنزل المخفي يعمل — آخر نبضة '+new Date(ts(agent.lastSeenAt)).toLocaleTimeString('ar-SA'):'مساعد المنزل لا نبضة حديثة منه';}
+    if(KIND==='home'&&S.homes&&S.homes[0]){S.homes[0].gatewayStatus=online?'online':'offline';S.homes[0].gatewayLastSeen=agent.lastSeenAt&&agent.lastSeenAt.toDate?agent.lastSeenAt.toDate().toISOString():agent.lastSeenAt;}
+  }catch(e){}
+}
+async function confirmMsg(title,msg){
+  try{
+    if(KIND==='hisn'&&window.ngConfirmAction)return await window.ngConfirmAction(title,msg,'نعم، تابع','لا، إلغاء');
+    if(KIND==='home'&&typeof confirmAsync==='function')return await confirmAsync(msg);
+  }catch(e){}
+  return confirm(msg);
+}
+function randomId(){
+  var b=new Uint8Array(24);crypto.getRandomValues(b);
+  return Array.from(b).map(function(x){return x.toString(16).padStart(2,'0')}).join('');
+}
+async function install(){
+  var u=user();if(!u){toast('سجّل دخولك أولاً حتى يرتبط مساعد المنزل بحسابك.','خطوة واحدة');return}
+  var ok=await confirmMsg('⚠️ تثبيت مساعد المنزل المخفي',
+    'سنجهز ملفاً تشغّله مرة واحدة بنقرتين على كمبيوتر ويندوز متصل بشبكة بيتك. بعدها يعمل مخفياً في الخلفية ويبدأ تلقائياً مع ويندوز، ويرسل نبضة وبيانات تقنية فقط ويستقبل أوامر المنصة. تستطيع إيقافه في أي وقت من زر «إيقاف مساعد المنزل» هنا. لا كلمة مرور مودم ولا محتوى تصفح.');
+  if(!ok)return;
+  var btn=document.getElementById('homeAgentInstallBtn');btn.disabled=true;btn.textContent='⏳ نجهز المساعد…';
+  try{
+    var id=randomId();
+    await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    var resp=await fetch('assistant/home-agent.bat?v=1.18.10', {cache:'no-store'});
+    if(!resp.ok)throw new Error('download-template');
+    var tpl=await resp.text();
+    var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
+    tpl=tpl.split('__AGENT_ID__').join(id).split('home-net-a9797').join(PROJECT)
+      .split('__API_KEY__').join(apiKey).split('https://halshuhib.github.io/home-net/').join(PORTAL)
+      .split('__APP_NAME__').join(APP).split('__INSTALL_NAME__').join(INSTALL)
+      .split('home-net-assistant').join(FORMAT).replace(/\r\n/g,'\n').replace(/\n/g,'\r\n');
+    var blob=new Blob([tpl],{type:'application/octet-stream'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='home-agent.bat';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+    try{localStorage.setItem('homeAgentId:'+KIND,id)}catch(e){}
+    toast('نُزّل مساعد المنزل. شغّله مرة واحدة بنقرتين على كمبيوتر ويندوز متصل بشبكتك، وبعدها سيعمل مخفياً ويبدأ مع ويندوز. إيقافه من زر الإيقاف هنا.','خطوة أخيرة واحدة');
+  }catch(e){toast('تعذر تجهيز مساعد المنزل: '+(e.message||e)+' — تأكد أن قواعد Firestore الجديدة منشورة ثم أعد المحاولة.','لم يكتمل')}
+  finally{btn.disabled=false;btn.textContent='⬇️ تثبيت مساعد المنزل المخفي'}
+}
+async function stopAgent(){
+  if(!agent||!agent.id){toast('لا يوجد مساعد منزل مثبّت لإيقافه.','مساعد المنزل');return}
+  var ok=await confirmMsg('⚠️ إيقاف مساعد المنزل',
+    'سيتوقف مساعد المنزل المخفي خلال نحو 20 ثانية، وسيحذف تشغيله التلقائي مع ويندوز، ولن تُنفذ أوامر جديدة حتى تثبّته مجدداً. هل تريد إيقافه الآن؟');
+  if(!ok)return;
+  try{
+    await db().collection('homeAgents').doc(agent.id).update({desiredState:'stopped',status:'stopping'});
+    toast('طلبنا إيقاف مساعد المنزل. سيؤكد الإيقاف خلال نبضة واحدة (نحو 20 ثانية) وتتحدث الحالة هنا.','⏹ جارٍ الإيقاف');
+  }catch(e){toast('تعذر طلب الإيقاف: '+(e.message||e),'لم يكتمل')}
+}
+async function mirrorCommands(){
+  if(!agent||!agent.id||agent.desiredState==='stopped')return;
+  var pending=commands().filter(function(c){return c&&c.status==='pending'&&!c.archived});
+  if(!pending.length)return;
+  var existing=[];try{existing=JSON.parse(agent.commandsJson||'[]')}catch(e){}
+  var by={};existing.forEach(function(c){by[c.id]=c});
+  var changed=false;
+  pending.forEach(function(c){
+    if(!by[c.id]){by[c.id]={id:c.id,type:c.type,payload:c.payload||{},label:c.label||c.type,createdAt:c.createdAt||Date.now()};changed=true}
+  });
+  var list=Object.keys(by).map(function(k){return by[k]}).slice(-30);
+  var json=JSON.stringify(list);
+  if(changed&&json!==mirrored){
+    mirrored=json;
+    try{await db().collection('homeAgents').doc(agent.id).update({commandsJson:json,status:'running'})}catch(e){}
+  }
+}
+async function applyResults(){
+  if(!agent)return;
+  var results=[];try{results=JSON.parse(agent.resultsJson||'[]')}catch(e){}
+  var changed=false;
+  for(var i=0;i<results.length;i++){
+    var r=results[i],cmd=commands().find(function(c){return c.id===r.id});
+    if(cmd&&cmd.status==='pending'){
+      cmd.status=(r.status==='succeeded'||r.status==='done')?(KIND==='home'?'done':'succeeded'):'failed';
+      cmd.result=r.result||cmd.result;cmd.evidence=r.evidence||'';
+      cmd.finishedAt=r.finishedAt||new Date().toISOString();cmd.executedAt=cmd.finishedAt;
+      changed=true;
+      toast(cmd.result+(cmd.evidence?' الدليل: '+cmd.evidence:''),cmd.status==='failed'?'❌ لم يُنفَّذ':'✅ تم التنفيذ');
+    }
+    if(r.scan&&!appliedScans[r.id]){
+      appliedScans[r.id]=1;
+      try{var scan=JSON.parse(r.scan);
+        if(KIND==='hisn'&&window.ngMergeScan)await window.ngMergeScan(scan);
+        if(KIND==='home'&&typeof mergeScan==='function')await mergeScan(scan);
+      }catch(e){}
+    }
+  }
+  if(changed)save();
+}
+function watch(){
+  var u=user();panel();setStatus();
+  if(!u){if(unsub){unsub();unsub=null}agent=null;return}
+  if(unsub)return;
+  unsub=db().collection('homeAgents').where('uid','==',u.uid).onSnapshot(function(snap){
+    var docs=snap.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x})
+      .filter(function(x){return x.status!=='revoked'})
+      .sort(function(a,b){return ts(b.createdAt)-ts(a.createdAt)});
+    agent=docs[0]||null;setStatus();applyResults();mirrorCommands();
+  },function(){setStatus()});
+}
+setInterval(function(){panel();watch();setStatus();mirrorCommands()},3000);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){panel();watch()});
+else{panel();watch()}
+try{firebase.auth().onAuthStateChanged(function(){if(unsub){unsub();unsub=null}agent=null;watch()})}catch(e){}
+window.__homeAgentDaemon={install:install,stop:stopAgent,status:function(){return agent}};
+})();
+/* HOME_AGENT_DAEMON_END */
+</script>
+
+</body></html>`);
   w.document.close();
   notify("فُتح التقرير؛ اختر «حفظ كـ PDF» من نافذة الطباعة.");
 }

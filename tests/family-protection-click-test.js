@@ -83,7 +83,7 @@ const scan1 = { format: "home-net-assistant", ssid: "HomeNet", gatewayIp: "192.1
 
 (async () => {
   await tick();
-  assert.strictEqual(vm.runInContext("APP_VERSION", sandbox), "1.18.7");
+  assert.strictEqual(vm.runInContext("APP_VERSION", sandbox), "1.18.9");
 
   // 1) حجز شبكة جديدة ببصمة MAC المودم + جهاز جديد pending والمودم معتمد
   asUser("owner1uid000", "dad@example.com");
