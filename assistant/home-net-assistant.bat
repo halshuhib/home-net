@@ -65,6 +65,106 @@ if($myIp -match '^(\d+\.\d+\.\d+)\.'){ $base=$Matches[1]; $pings=@()
     $role=''; if($ip -eq $gateway){$role='gateway'} elseif($ip -eq $myIp){$role='this-pc'}
     $devices+=@{ip=$ip;mac=($mac -replace '-',':');name=$name;role=$role} } } }
 if(-not $gateway){ Note-Problem 'No network gateway found. Connect this PC to your modem Wi-Fi or cable and turn off any VPN, then run the assistant again.' }
+# --- Device identity: only what devices/modem actually announce ---
+function Clean-DeviceName($v){
+  $v=([string]$v).Trim()
+  $v=$v -replace '\.(local|home|lan|home\.arpa)$',''
+  if(-not $v -or $v -match '^\d+\.\d+\.\d+\.\d+$' -or $v -match 'in-addr\.arpa$' -or $v -eq 'localhost'){ return '' }
+  if($v.Length -gt 80){ $v=$v.Substring(0,80) }
+  return $v
+}
+$script:OuiMap=@{'001B63'='Apple';'3C15C2'='Apple';'A483E7'='Apple';'F01898'='Apple';'001124'='Apple';'0017F2'='Apple';'D8BB2C'='Apple';'5C3C27'='Samsung';'8C7712'='Samsung';'001632'='Samsung';'00E0FC'='Huawei';'4846FB'='Huawei';'001E10'='Huawei';'640980'='Xiaomi';'7811DC'='Xiaomi';'50C7BF'='TP-Link';'001D0F'='TP-Link';'0019C6'='ZTE';'34E0CF'='ZTE';'0026CE'='LG';'001C62'='LG';'001A80'='Sony';'AC9B0A'='Sony';'001E8C'='ASUS';'2C56DC'='ASUS';'001E58'='D-Link';'C83A35'='Tenda';'0014BF'='Linksys';'002275'='Belkin'}
+function Get-DeviceType($name,$maker,$model,$role,$upnp){
+  $hay=(($name+' '+$maker+' '+$model+' '+$upnp).ToLower())
+  if($role -eq 'gateway'){ return 'مودم / بوابة شبكة' }
+  if($role -eq 'this-pc'){ return 'كمبيوتر' }
+  if($hay -match 'iphone'){ return 'آيفون' }
+  if($hay -match 'ipad'){ return 'آيباد' }
+  if($hay -match 'galaxy|android|redmi|poco|pixel|oneplus|honor'){ return 'جوال أندرويد' }
+  if($hay -match 'smart.?tv|bravia|webos|tizen|\btv\b|MediaRenderer|MediaServer'){ return 'تلفاز / مشغل وسائط' }
+  if($hay -match 'printer|laserjet|officejet'){ return 'طابعة' }
+  if($hay -match 'camera|\bcam\b|nvr|dvr'){ return 'كاميرا / مسجل' }
+  if($hay -match 'playstation|ps[45]\b|xbox|nintendo'){ return 'جهاز ألعاب' }
+  if($hay -match 'macbook|imac|desktop|laptop|notebook'){ return 'كمبيوتر' }
+  if($hay -match 'router|gateway|modem|InternetGatewayDevice'){ return 'راوتر / مودم' }
+  if($hay -match 'watch'){ return 'ساعة ذكية' }
+  return ''
+}
+# UPnP/SSDP: TVs, printers, routers and IoT often announce friendly name/model.
+$script:UpnpByIp=@{}
+try{
+  $udp=New-Object System.Net.Sockets.UdpClient
+  $udp.Client.ReceiveTimeout=700
+  $msg="M-SEARCH * HTTP/1.1`r`nHOST: 239.255.255.250:1900`r`nMAN: `"ssdp:discover`"`r`nMX: 2`r`nST: ssdp:all`r`n`r`n"
+  $bytes=[System.Text.Encoding]::ASCII.GetBytes($msg)
+  $ep=New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Parse('239.255.255.250'),1900)
+  [void]$udp.Send($bytes,$bytes.Length,$ep)
+  $deadline=(Get-Date).AddSeconds(3)
+  while((Get-Date) -lt $deadline){
+    try{
+      $remote=New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any,0)
+      $data=$udp.Receive([ref]$remote)
+      $text=[System.Text.Encoding]::ASCII.GetString($data)
+      $loc=''; if($text -match '(?im)^LOCATION:\s*(\S+)'){ $loc=$Matches[1] }
+      if($loc -and -not $script:UpnpByIp.ContainsKey($remote.Address.ToString())){
+        $info=@{name='';manufacturer='';model='';upnpType=''}
+        try{
+          $xml=(Invoke-WebRequest -Uri $loc -TimeoutSec 2 -UseBasicParsing).Content
+          if($xml -match '<friendlyName>([^<]+)</friendlyName>'){ $info.name=Clean-DeviceName $Matches[1] }
+          if($xml -match '<manufacturer>([^<]+)</manufacturer>'){ $info.manufacturer=([string]$Matches[1]).Trim() }
+          if($xml -match '<modelName>([^<]+)</modelName>'){ $info.model=([string]$Matches[1]).Trim() }
+          if($xml -match '<deviceType>([^<]+)</deviceType>'){ $info.upnpType=([string]$Matches[1]).Trim() }
+        }catch{}
+        $script:UpnpByIp[$remote.Address.ToString()]=$info
+      }
+    }catch{ break }
+  }
+  $udp.Close()
+}catch{}
+# Parallel reverse-DNS (modem DNS often knows DHCP hostnames), 1.5s budget.
+$dnsTasks=@{}
+foreach($d in $devices){
+  if(-not (Clean-DeviceName $d.name)){
+    try{ $dnsTasks[[string]$d.ip]=[System.Net.Dns]::GetHostEntryAsync([string]$d.ip) }catch{}
+  }
+}
+if($dnsTasks.Count -gt 0){
+  try{ [System.Threading.Tasks.Task]::WaitAll(@($dnsTasks.Values),1500) | Out-Null }catch{}
+}
+$enriched=@()
+foreach($d in $devices){
+  $name=Clean-DeviceName $d.name; $source=''
+  if($name){ $source='اسم أعلنه الجهاز أو المودم (DNS)' }
+  if(-not $name -and $dnsTasks.ContainsKey([string]$d.ip)){
+    try{ $t=$dnsTasks[[string]$d.ip]; if($t.IsCompleted -and -not $t.IsFaulted){ $name=Clean-DeviceName $t.Result.HostName; if($name){$source='اسم أعلنه الجهاز أو المودم (DNS)'} } }catch{}
+  }
+  if(-not $name){
+    try{
+      foreach($line in (nbtstat -A $d.ip 2>$null)){
+        if($line -match '^\s*(\S.*?)\s+<00>\s+UNIQUE'){ $cand=Clean-DeviceName $Matches[1]; if($cand -and $cand -ne 'WORKGROUP'){ $name=$cand; $source='اسم أعلنه الجهاز (NetBIOS)'; break } }
+      }
+    }catch{}
+  }
+  $maker=''; $model=''; $upnp=''
+  if($script:UpnpByIp.ContainsKey([string]$d.ip)){
+    $u=$script:UpnpByIp[[string]$d.ip]
+    if(-not $name -and $u.name){ $name=$u.name; $source='اسم أعلنه الجهاز (UPnP)' }
+    $maker=[string]$u.manufacturer; $model=[string]$u.model; $upnp=[string]$u.upnpType
+  }
+  $macNorm=([string]$d.mac).ToUpper() -replace '-',':'
+  $firstByte=0; try{ $firstByte=[Convert]::ToInt32($macNorm.Substring(0,2),16) }catch{}
+  $randomized=(($firstByte -band 2) -ne 0)
+  if(-not $maker -and -not $randomized){
+    $oui=($macNorm -replace ':','').Substring(0,6)
+    if($script:OuiMap.ContainsKey($oui)){ $maker=$script:OuiMap[$oui] }
+  }
+  $type=Get-DeviceType $name $maker $model ([string]$d.role) $upnp
+  if(-not $source){ $source=if($maker){'شركة محتملة من بصمة MAC (OUI)'}elseif($randomized){'عنوان MAC خاص/عشوائي؛ الشركة لا تُعرف منه'}else{'لم يعلن الجهاز اسمه'} }
+  $note=if($randomized -and -not $name){'يستخدم الجهاز عنوان MAC خاصاً للخصوصية، فلا يمكن معرفة شركته من العنوان.'}else{''}
+  $enriched += [PSCustomObject]@{ ip=[string]$d.ip; mac=$macNorm; name=$name; hostname=$name; manufacturer=$maker; deviceType=$type; deviceModel=$model; nameSource=$source; identityNote=$note; randomizedMac=$randomized; role=[string]$d.role }
+}
+$devices=@($enriched)
+
 Write-Host "  Found $($devices.Count) connected device(s)." -ForegroundColor Green
 $gatewayMac=''; foreach($d in $devices){ if($d.role -eq 'gateway'){$gatewayMac=$d.mac} }
 if($gatewayMac){ Write-Host "  Modem MAC    : $gatewayMac (your network fingerprint)" -ForegroundColor Green }
@@ -73,7 +173,7 @@ if($gateway){ try{ $r=Invoke-WebRequest -Uri "http://$gateway/" -TimeoutSec 4 -U
   if($body -match '(H1[0-9]{2}-[0-9]{3}|MC8[0-9]{2}[A-Z]?|Deco [A-Z0-9]+|Archer [A-Z0-9]+)'){$modemModel=$Matches[1]}
   if($body -match '(?i)huawei|brovi'){$modemBrand='Huawei/Brovi'} elseif($body -match '(?i)zte'){$modemBrand='ZTE'} elseif($body -match '(?i)tp-link|tplink'){$modemBrand='TP-Link'} elseif($body -match '(?i)nokia'){$modemBrand='Nokia'} }catch{} }
 $nowIso=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-$payload=@{format='home-net-assistant';version=1;scannedAt=$nowIso;ssid=$ssid;signal=$signal;gatewayIp=$gateway;gatewayMac=$gatewayMac;myIp=$myIp;modemBrand=$modemBrand;modemModel=$modemModel;devices=@($devices)}
+$payload=@{format='home-net-assistant';version=2;assistantVersion='1.18.6';scannedAt=$nowIso;ssid=$ssid;signal=$signal;gatewayIp=$gateway;gatewayMac=$gatewayMac;myIp=$myIp;modemBrand=$modemBrand;modemModel=$modemModel;devices=@($devices)}
 $desktop=[Environment]::GetFolderPath('Desktop')
 ($payload | ConvertTo-Json -Depth 6) | Out-File -FilePath (Join-Path $desktop 'home-net-network.json') -Encoding UTF8
 $linkCode='__HN_LINK_CODE__'
