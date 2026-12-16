@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.7</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.8</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -122,7 +122,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.18.7</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.18.8</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -158,7 +158,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.18.7";
+var APP_VERSION="1.18.8";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -3574,9 +3574,21 @@ function toggleGuest(id,turnOn){if(!guardEdit())return;const g=guestById(id);
   const home=homeById(g.homeId);
   if(isPhoneHotspotHome(home)){render();manualHotspotReminder(home,turnOn?"turn_on":"turn_off");return;}
   queueCommand(turnOn?"guest_on":"guest_off",g.homeId,{guestId:id,ssid:g.ssid,password:g.password,expiresAt:g.expiresAt,speedMbps:g.speedMbps,maxDevices:g.maxDevices},turnOn?"تشغيل ضيوف":"إيقاف ضيوف");render();}
+
+function deviceEventsHtml(){
+  expireDiscoverCommands(false);
+  const cmds=(S.commands||[]).filter(c=>!c.archived).slice(0,8);
+  const pending=cmds.filter(c=>c.status==="pending").length;
+  const st=c=>c.status==="done"?["✅ تم التنفيذ","ok","وصل دليل تنفيذ فعلي."]:c.status==="failed"?["❌ لم يُنفَّذ","bad","انتهى دون تنفيذ على المودم. شغّل مساعد المنزل على كمبيوتر متصل بشبكتك ثم أعد المحاولة."]:["⏳ بانتظار التنفيذ","warnb","الطلب مسجل عندنا فقط ولم يصل المودم بعد. ننتظر مساعد المنزل داخل شبكتك لينفذه ويؤكد النتيجة."];
+  return `<div class="card"><h3>🧾 سجل الأحداث — ماذا يجري الآن؟ <span class="badge ${pending?"warnb":"ok"}">${pending?pending+" طلب بانتظار التنفيذ":"لا طلبات معلقة"}</span></h3>
+  <p class="small muted">كل ضغطة زر تظهر هنا بخطواتها: ١) سجلنا الطلب ٢) ننتظر مساعد المنزل ٣) تم التنفيذ بدليل أو لم يُنفَّذ مع السبب. لا شيء يحدث بصمت.</p>`+
+  (cmds.length?cmds.map(c=>{const x=st(c);return `<div class="notice ${c.status==="done"?"info":c.status==="failed"?"err":""}"><strong>${esc(c.label||CMD_LABEL[c.type]||c.type)}</strong> <span class="badge ${x[1]}">${x[0]}</span><br><span class="small muted">${esc(String(c.createdAt||"").slice(0,16).replace("T"," "))}${c.status==="pending"&&c.deadlineAt?" • نعلنه غير منفذ بعد "+Math.max(0,Math.ceil((c.deadlineAt-Date.now())/1000))+" ثانية إن لم يصل تأكيد":""}</span><br>${esc(x[2])}${c.evidence?" الدليل: "+esc(c.evidence):""}</div>`;}).join("")
+  :'<p class="muted">لا أحداث بعد. اضغط «حظر الجهاز» وسيظهر الطلب هنا فوراً بحالته.</p>')+`</div>`;
+}
+function pendingCmdForDevice(d){return (S.commands||[]).find(c=>c.status==="pending"&&!c.archived&&(c.type==="block_device"||c.type==="unblock_device")&&c.payload&&(c.payload.deviceId===d.id||(d.mac&&c.payload.mac===d.mac)))||null;}
 function devicesHtml(){
   const unknown=activeOnly(S.devices).filter(d=>!d.memberId);
-  return pendingDevicesHtml()+`${unknown.length?`<div class="notice">⚠️ ${unknown.length} جهاز غريب غير مصنّف — راجعه: صنّفه لعضو أو احظره.</div>`:""}
+  return deviceEventsHtml()+pendingDevicesHtml()+`${unknown.length?`<div class="notice">⚠️ ${unknown.length} جهاز غريب غير مصنّف — راجعه: صنّفه لعضو أو احظره.</div>`:""}
   <div class="card"><h3>إضافة جهاز (يدوياً أو مما تبلّغه البوابة)</h3><div class="row">
     <input id="d_name" placeholder="اسم الجهاز"><input id="d_mac" placeholder="MAC (اختياري)">
     <select id="d_home">${homeOptions()}</select><select id="d_member">${memberOptions("")}</select>
@@ -3586,10 +3598,10 @@ function devicesHtml(){
     return `<tr><td><strong>${esc(d.name)}</strong><br><span class="small muted">${esc(d.mac||"")}</span></td>
     <td>${m?esc(m.name):'<span class="badge warnb">غريب غير مصنّف</span>'}
       <select onchange="transferDevice('${esc(d.id)}',this.value)">${memberOptions(d.memberId)}</select></td>
-    <td><span class="badge ${d.blocked?"bad":"ok"}">${d.blocked?"محظور":"مسموح"}</span>${d.approvalStatus==="pending"?` <span class="badge warnb">بانتظار الاعتماد</span>`:""}</td>
+    <td><span class="badge ${d.blocked?"bad":"ok"}">${d.blocked?"مطلوب حظره":"مسموح"}</span>${d.approvalStatus==="pending"?` <span class="badge warnb">بانتظار الاعتماد</span>`:""}${(()=>{const pc=pendingCmdForDevice(d);return pc?`<br><span class="badge warnb">⏳ ${pc.type==="block_device"?"طلب الحظر مسجل — لم يُحظر بعد":"طلب إلغاء الحظر مسجل — لم يُلغَ بعد"}</span><br><span class="small muted">يعني ضغطتك محفوظة ولم تصل المودم بعد؛ ننتظر مساعد المنزل. تابع «سجل الأحداث» أعلى الصفحة.</span>`:d.blocked?`<br><span class="small muted">الحظر غير مؤكد التنفيذ على المودم ما لم يظهر «تم التنفيذ» في سجل الأحداث.</span>`:"";})()}</td>
     <td>${d.approvalStatus==="pending"?`<button class="btn sm primary" onclick="approveDevice('${esc(d.id)}')">✓ اعتماد الجهاز</button>
     <button class="btn sm warn" onclick="rejectDevice('${esc(d.id)}')">✕ رفض وأرشفة</button><br>`:""}<button class="btn sm" onclick="renameDevice('${esc(d.id)}')">تسمية</button>
-    <button class="btn sm ${d.blocked?"":"danger"}" onclick="toggleBlock('${esc(d.id)}')">${d.blocked?"إلغاء الحظر":"حظر"}</button>
+    <button class="btn sm ${d.blocked?"":"danger"}" onclick="toggleBlock('${esc(d.id)}')">${d.blocked?"إلغاء الحظر":"🚫 حظر الجهاز"}</button>
     <button class="btn sm warn" onclick="archiveItem('devices','${esc(d.id)}')">أرشفة</button></td></tr>`;}).join("")}
   </table></div>`+archivedHtml("devices","الأجهزة المؤرشفة");
 }
@@ -3607,7 +3619,8 @@ function toggleBlock(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id==
   persist("devices");
   const home=homeById(d.homeId);
   if(isPhoneHotspotHome(home)){render();if(d.blocked)manualHotspotReminder(home,"block");return;}
-  queueCommand(d.blocked?"block_device":"unblock_device",d.homeId,{deviceId:id,mac:d.mac},(d.blocked?"حظر ":"إلغاء حظر ")+d.name);render();}
+  queueCommand(d.blocked?"block_device":"unblock_device",d.homeId,{deviceId:id,mac:d.mac},(d.blocked?"حظر ":"إلغاء حظر ")+d.name);render();
+  notify(d.blocked?"⏳ سجلنا طلب حظر «"+d.name+"». لم يُحظر بعد — ننتظر مساعد المنزل لينفذه على المودم. تابع «سجل الأحداث» أعلى صفحة الأجهزة.":"⏳ سجلنا طلب إلغاء حظر «"+d.name+"». لم يُلغَ بعد — ننتظر مساعد المنزل لينفذه. تابع «سجل الأحداث» أعلى صفحة الأجهزة.");}
 function hotspotUsageHtml(){
   const hots=activeOnly(S.homes).filter(isPhoneHotspotHome);
   if(!hots.length)return "";
