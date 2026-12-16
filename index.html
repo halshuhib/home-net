@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.4</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.6</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -122,7 +122,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.18.4</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.18.6</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -158,7 +158,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.18.4";
+var APP_VERSION="1.18.6";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -2131,7 +2131,7 @@ function pendingDevicesHtml(){
    <p class="small muted">اكتشفها مساعد الربط بعناوين MAC لم تُرَ من قبل، فلا تُعد موثوقة حتى تعتمدها بنفسك. الرفض يؤرشف الجهاز دون حذف.</p>
    ${list.map(d=>`<div class="row" style="align-items:center"><span><strong>${esc(d.name||"جهاز")}</strong>
      <span class="badge warnb">بانتظار الاعتماد</span>
-     <span class="small muted">${esc(d.mac||"")} ${esc(d.ip||"")}</span></span>
+     <span class="small muted">${esc([d.deviceType,d.manufacturer,d.deviceModel].filter(Boolean).join(' • ')||'النوع غير معلن')} ${esc(d.mac||"")} ${esc(d.ip||"")}${d.nameSource?' • المصدر: '+esc(d.nameSource):''}</span></span>
      <button class="btn sm primary" onclick="approveDevice('${esc(d.id)}')">اعتماد الجهاز</button>
      <button class="btn sm warn" onclick="rejectDevice('${esc(d.id)}')">رفض وأرشفة</button></div>`).join("")}
    </div>`;
@@ -3586,7 +3586,8 @@ function devicesHtml(){
     <td>${m?esc(m.name):'<span class="badge warnb">غريب غير مصنّف</span>'}
       <select onchange="transferDevice('${esc(d.id)}',this.value)">${memberOptions(d.memberId)}</select></td>
     <td><span class="badge ${d.blocked?"bad":"ok"}">${d.blocked?"محظور":"مسموح"}</span>${d.approvalStatus==="pending"?` <span class="badge warnb">بانتظار الاعتماد</span>`:""}</td>
-    <td><button class="btn sm" onclick="renameDevice('${esc(d.id)}')">تسمية</button>
+    <td>${d.approvalStatus==="pending"?`<button class="btn sm primary" onclick="approveDevice('${esc(d.id)}')">✓ اعتماد الجهاز</button>
+    <button class="btn sm warn" onclick="rejectDevice('${esc(d.id)}')">✕ رفض وأرشفة</button><br>`:""}<button class="btn sm" onclick="renameDevice('${esc(d.id)}')">تسمية</button>
     <button class="btn sm ${d.blocked?"":"danger"}" onclick="toggleBlock('${esc(d.id)}')">${d.blocked?"إلغاء الحظر":"حظر"}</button>
     <button class="btn sm warn" onclick="archiveItem('devices','${esc(d.id)}')">أرشفة</button></td></tr>`;}).join("")}
   </table></div>`+archivedHtml("devices","الأجهزة المؤرشفة");
@@ -5581,7 +5582,7 @@ async function createAssistantLink(){
       consent:true,createdAt:firebase.firestore.FieldValue.serverTimestamp(),
       expiresAt:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+30*60000))});
     S.assistantCode=code;
-    downloadText("home-net-assistant.bat",assistantBatText(code),"application/octet-stream");
+    const resp=await fetch("assistant/home-net-assistant.bat?v=1186",{cache:"no-store"});if(!resp.ok)throw new Error("download-template");let tpl=await resp.text();if(tpl.indexOf("__HN_LINK_CODE__")<0)throw new Error("download-template");tpl=tpl.split("__HN_LINK_CODE__").join(code).replace(/\r\n/g,"\n").replace(/\n/g,"\r\n");downloadText("home-net-assistant.bat",tpl,"application/octet-stream");
     $("as_out").innerHTML=`<div class="notice info">نُزّل <strong>home-net-assistant.bat</strong> مهيأً لحسابك برمز لمرة واحدة صالح 30 دقيقة.
      شغّله بنقرتين على كمبيوتر متصل بشبكتك؛ ستبقى نافذته مفتوحة في النهاية بنتيجة واضحة نجاحاً أو فشلاً مع السبب والخطوة التالية ولن تغلق إلا بضغطك مفتاحاً، ثم عد هنا واضغط «تحقق من وصول نتيجة المساعد».</div>`;
     btn.disabled=false;btn.textContent="⬇️ اربط شبكتي تلقائياً (تنزيل المساعد)";
@@ -5621,6 +5622,39 @@ async function checkAssistant(){
        "المساعد قرأ شبكتك فقط؛ التحكم بالمودم بانتظار مساعد المنزل/البوابة."]);
   }catch(e){out.innerHTML=`<div class="notice err">${esc(rulesHint(e))}</div>`;}
 }
+
+    /*DEVICE_IDENTITY_START*/
+    function deviceIdentity(d){
+      d=d||{};var mac=String(d.mac||'').toUpperCase().replace(/-/g,':');
+      var clean=function(v){v=String(v||'').trim().replace(/\.(local|home|lan|home\.arpa)$/i,'');
+        if(!v||/^\d+\.\d+\.\d+\.\d+$/.test(v)||/in-addr\.arpa$/i.test(v)||/^localhost$/i.test(v))return '';return v.slice(0,80);};
+      var hostname=clean(d.hostname)||clean(d.name);
+      var oui={'001B63':'Apple','3C15C2':'Apple','A483E7':'Apple','F01898':'Apple','001124':'Apple','5C3C27':'Samsung','8C7712':'Samsung','001632':'Samsung','00E0FC':'Huawei','4846FB':'Huawei','001E10':'Huawei','640980':'Xiaomi','7811DC':'Xiaomi','50C7BF':'TP-Link','001D0F':'TP-Link','0019C6':'ZTE','34E0CF':'ZTE','0026CE':'LG','001C62':'LG','001A80':'Sony','AC9B0A':'Sony','001E8C':'ASUS','2C56DC':'ASUS','001E58':'D-Link','C83A35':'Tenda','0014BF':'Linksys','002275':'Belkin','0017F2':'Apple','D8BB2C':'Apple'};
+      var first=parseInt(mac.slice(0,2),16),randomized=!isNaN(first)&&((first&2)!==0);
+      var manufacturer=String(d.manufacturer||d.vendor||'').trim()||(!randomized?(oui[mac.replace(/:/g,'').slice(0,6)]||''):'');
+      var model=String(d.deviceModel||d.model||'').trim(),hay=(hostname+' '+manufacturer+' '+model+' '+String(d.upnpType||'')).toLowerCase();
+      var type=String(d.deviceType||'').trim();
+      if(!type){
+        if(d.role==='gateway')type='مودم / بوابة شبكة';
+        else if(d.role==='this-pc')type='كمبيوتر';
+        else if(/iphone/.test(hay))type='آيفون';
+        else if(/ipad/.test(hay))type='آيباد';
+        else if(/galaxy|android|redmi|poco|pixel|oneplus|honor/.test(hay))type='جوال أندرويد';
+        else if(/smart.?tv|bravia|webos|tizen|\btv\b|تلفاز/.test(hay))type='تلفاز ذكي';
+        else if(/printer|laserjet|officejet|طابعة/.test(hay))type='طابعة';
+        else if(/camera|cam\b|كاميرا|nvr|dvr/.test(hay))type='كاميرا / مسجل';
+        else if(/playstation|ps[45]\b|xbox|nintendo/.test(hay))type='جهاز ألعاب';
+        else if(/macbook|imac|desktop|laptop|notebook|كمبيوتر|لابتوب/.test(hay))type='كمبيوتر';
+        else if(/router|gateway|modem|راوتر|مودم/.test(hay))type='راوتر / مودم';
+        else if(/watch|ساعة/.test(hay))type='ساعة ذكية';
+      }
+      var source=String(d.nameSource||'').trim()||(hostname?'اسم أعلنه الجهاز أو المودم (DNS/NetBIOS/UPnP)':manufacturer?'شركة محتملة من بصمة MAC (OUI)':randomized?'عنوان MAC خاص/عشوائي؛ الشركة لا تُعرف منه':'لم يعلن الجهاز اسمه');
+      var note=randomized&&!hostname?'يستخدم الجهاز عنوان MAC خاصاً للخصوصية، فلا يمكن معرفة شركته من العنوان.':'';
+      return {hostname:hostname,manufacturer:manufacturer,deviceType:type,deviceModel:model,nameSource:source,identityNote:note,randomizedMac:randomized,
+        displayName:hostname||((manufacturer||type)?((manufacturer?manufacturer+' ':'')+(type||'جهاز')).trim():'')};
+    }
+    /*DEVICE_IDENTITY_END*/
+
 async function mergeScan(scan){
   if(!guardEdit())return{added:0,pending:0,blocked:true};
   const gatewayMac=gatewayMacFromScan(scan);
@@ -5632,14 +5666,14 @@ async function mergeScan(scan){
     if(!d.mac)return;
     const mac=normalizeMac(d.mac)||d.mac;
     const ex=S.devices.find(x=>normalizeMac(x.mac)===normalizeMac(mac)&&!x.archived);
-    if(ex){ex.ip=d.ip||ex.ip;if(d.name&&!ex.name)ex.name=d.name;
+    if(ex){ex.ip=d.ip||ex.ip;const idn=deviceIdentity(d);ex.hostname=idn.hostname||ex.hostname||"";ex.manufacturer=idn.manufacturer||ex.manufacturer||"";ex.deviceType=idn.deviceType||ex.deviceType||"";ex.deviceModel=idn.deviceModel||ex.deviceModel||"";ex.nameSource=idn.nameSource;ex.identityNote=idn.identityNote;if(idn.displayName&&(!ex.name||/^جهاز \d+\.\d+\.\d+\.\d+$/.test(ex.name)))ex.name=idn.displayName;
       if(!ex.approvalStatus)ex.approvalStatus="approved";}
-    else S.devices.push({id:uid("dev"),name:d.name||("جهاز "+d.ip),mac:mac,ip:d.ip||"",
+    else {const idn2=deviceIdentity(d);S.devices.push({id:uid("dev"),name:idn2.displayName||("جهاز "+d.ip),hostname:idn2.hostname,manufacturer:idn2.manufacturer,deviceType:idn2.deviceType,deviceModel:idn2.deviceModel,nameSource:idn2.nameSource,identityNote:idn2.identityNote,mac:mac,ip:d.ip||"",
       memberId:"",blocked:false,archived:false,source:"assistant",seenAt:scan.scannedAt||"",
       // جهاز البوابة هو مودمك نفسه الذي حجزت شبكته للتو، وما عداه جديد
       // بMAC لم يُرَ من قبل ينتظر اعتمادك فلا يُعد موثوقاً
       approvalStatus:(d.role==="gateway"||(scan.gatewayIp&&d.ip===scan.gatewayIp))
-        ?"approved":deviceApprovalForScan(S.devices,mac)});
+        ?"approved":deviceApprovalForScan(S.devices,mac)});}
     n++;
   });
   const home=activeOnly(S.homes)[0];
