@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.10</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.11</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -122,7 +122,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.18.10</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.18.11</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -158,7 +158,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.18.10";
+var APP_VERSION="1.18.11";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -5656,14 +5656,14 @@ function familyReportPdf(){
    <p>لا محتوى تصفح في هذا التقرير؛ حجوم إجمالية وأعداد فقط.</p>
    <script>window.onload=function(){window.print()}<\/script>
 <script>
-/* HOME_AGENT_DAEMON_START v1.18.10 hidden background agent + platform stop */
+/* HOME_AGENT_DAEMON_START v1.18.11 hidden background agent + platform stop */
 (function(){
 'use strict';
 var KIND='home', APP='شبكتي المنزلية', PROJECT='home-net-a9797', PORTAL='https://halshuhib.github.io/home-net/', INSTALL='ShabakatiHome', FORMAT='home-net-assistant';
 var agent=null, unsub=null, mirrored='', appliedScans={};
 function user(){try{return firebase.auth().currentUser}catch(e){return null}}
 function db(){return firebase.firestore()}
-function toast(m,t){try{if(KIND==='hisn')showToast(m,t||'مساعد المنزل');else notify(m)}catch(e){alert(m)}}
+function toast(m,t){try{if(KIND==='hisn')showToast(m,t||'مساعد المنزل');else notify(m)}catch(e){try{notify(m)}catch(_){}}}
 function commands(){
   try{return KIND==='hisn'?((state.gateway&&state.gateway.commands)||[]):(S.commands||[])}catch(e){return[]}
 }
@@ -5674,28 +5674,24 @@ function save(){
 function ts(v){if(!v)return 0;if(v.toDate)return v.toDate().getTime();var t=new Date(v).getTime();return isNaN(t)?0:t}
 function panel(){
   var el=document.getElementById('homeAgentDaemonPanel');
-  if(el)return el;
+  if(el){var app0=document.getElementById('app');if(app0&&el.parentNode!==app0.parentNode)app0.parentNode.insertBefore(el,app0);return el;}
   el=document.createElement('section');el.id='homeAgentDaemonPanel';
-  el.setAttribute('style','border:1px solid #155e75;background:#082f3a;color:#ecfeff;border-radius:18px;padding:16px;margin:14px 0;font-family:inherit');
-  el.innerHTML='<h3 style="margin:0 0 8px;font-size:18px">🏠 مساعد المنزل الدائم — يعمل مخفياً</h3>'+
+  el.setAttribute('style','border:2px solid #34d399;background:#082f3a;color:#ecfeff;border-radius:18px;padding:16px;margin:14px auto;max-width:1180px;width:calc(100% - 24px);font-family:inherit');
+  el.innerHTML='<h3 style="margin:0 0 8px;font-size:20px">🏠 مساعد المنزل الدائم — يعمل مخفياً</h3>'+'<p style="margin:0 0 10px;font-weight:900;color:#6ee7b7">📍 أنت في المكان الصحيح: هذا الزر أعلى الصفحة بعد تسجيل الدخول.</p>'+
    '<p style="margin:0 0 10px;line-height:1.9;font-size:13px">بعد تثبيته مرة واحدة يعمل في الخلفية دون نافذة، ويبدأ تلقائياً مع ويندوز، ويرسل نبضة كل 20 ثانية ويستقبل أوامر المنصة ويرجع بنتيجة ودليل. لا كلمة مرور مودم ولا محتوى تصفح.</p>'+
    '<p id="homeAgentDaemonStatus" style="margin:0 0 12px;font-weight:800">الحالة: جارٍ التحقق…</p>'+
    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-   '<button id="homeAgentInstallBtn" type="button" style="background:#059669;color:white;border:0;border-radius:12px;padding:10px 16px;font-weight:900;cursor:pointer">⬇️ تثبيت مساعد المنزل المخفي</button>'+
+   '<button id="homeAgentInstallBtn" type="button" style="background:#059669;color:white;border:0;border-radius:12px;padding:14px 22px;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 0 0 3px rgba(110,231,183,.35)">⬇️ تثبيت مساعد المنزل المخفي</button>'+
    '<button id="homeAgentStopBtn" type="button" style="background:#e11d48;color:white;border:0;border-radius:12px;padding:10px 16px;font-weight:900;cursor:pointer">⏹ إيقاف مساعد المنزل</button></div>'+
    '<p style="margin:10px 0 0;font-size:12px;line-height:1.8;opacity:.9">الإيقاف من هنا يطلب من المساعد حذف تشغيله التلقائي والخروج خلال نبضة واحدة (نحو 20 ثانية). لإعادة تشغيله بعد الإيقاف ثبّته مجدداً من الزر الأخضر.</p>';
-  var host=KIND==='hisn'?document.getElementById('tab-gateway'):null;
-  if(host)host.insertBefore(el,host.firstChild);
-  else{
-    var main=document.querySelector('main')||document.body;
-    main.insertBefore(el,main.firstChild);
-  }
+  var main=document.getElementById('app')||document.querySelector('main')||document.body;
+  if(main.parentNode)main.parentNode.insertBefore(el,main);else document.body.insertBefore(el,document.body.firstChild);
   document.getElementById('homeAgentInstallBtn').addEventListener('click',install);
   document.getElementById('homeAgentStopBtn').addEventListener('click',stopAgent);
   return el;
 }
 function setStatus(){
-  panel();
+  var panelEl=panel();if(panelEl)panelEl.style.display=user()?'block':'none';
   var el=document.getElementById('homeAgentDaemonStatus');if(!el)return;
   var stop=document.getElementById('homeAgentStopBtn');
   if(!user()){el.textContent='الحالة: سجّل دخولك لتثبيت مساعد المنزل أو إيقافه.';if(stop)stop.disabled=true;return}
@@ -5719,7 +5715,7 @@ async function confirmMsg(title,msg){
     if(KIND==='hisn'&&window.ngConfirmAction)return await window.ngConfirmAction(title,msg,'نعم، تابع','لا، إلغاء');
     if(KIND==='home'&&typeof confirmAsync==='function')return await confirmAsync(msg);
   }catch(e){}
-  return confirm(msg);
+  return false;
 }
 function randomId(){
   var b=new Uint8Array(24);crypto.getRandomValues(b);
@@ -5734,7 +5730,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.18.10', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.18.11', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}

@@ -2,7 +2,7 @@ const fs=require('fs'),assert=require('assert');
 const s=fs.readFileSync(__dirname+'/../index.html','utf8');
 const b=fs.readFileSync(__dirname+'/../assistant/home-agent.bat','utf8');
 const r=fs.readFileSync(__dirname+'/../firestore.rules','utf8');
-assert(s.includes('1.18.10'));
+assert(s.includes('1.18.11'));
 assert(s.includes('مساعد المنزل الدائم — يعمل مخفياً'));
 assert(s.includes('⏹ إيقاف مساعد المنزل'));
 assert(b.includes('WindowStyle Hidden')&&b.includes('Startup')&&b.includes('Start-Sleep -Seconds 20'));
