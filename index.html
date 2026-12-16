@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.1</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -78,7 +78,7 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .tabs button{border:var(--border-width) solid var(--border);background:var(--surface);color:var(--text);border-radius:var(--btn-radius);padding:7px 16px;cursor:pointer;font-weight:600}
 .tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-/* 1.19.0 تبسيط: قوائم عمودية من أعلى لأسفل بمجموعات واضحة، لا أفقية */
+/* 1.19.1 تبسيط: قوائم عمودية من أعلى لأسفل بمجموعات واضحة، لا أفقية */
 .portal-layout{display:grid;grid-template-columns:232px minmax(0,1fr);gap:16px;align-items:start;margin-top:14px}
 .side-nav{position:sticky;top:76px;background:var(--surface);border:var(--border-width) solid var(--border);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)}
 .nav-group{margin:0 0 14px}.nav-group:last-child{margin-bottom:0}
@@ -136,7 +136,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.1</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -172,7 +172,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.0";
+var APP_VERSION="1.19.1";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -3078,7 +3078,7 @@ async function saveMyContact(){
   notify("حُفظت بيانات تواصلك.");render();
 }
 
-/* ---------- 1.19.0 تبسيط: صفحة واحدة «شبكتي وأجهزتي» ---------- */
+/* ---------- 1.19.1 تبسيط: صفحة واحدة «شبكتي وأجهزتي» ---------- */
 function simpleLinkState(){
   const homes=activeOnly(S.homes),devices=activeOnly(S.devices);
   const linking=!!S._linking||homes.some(h=>h.discoveryStatus==="pending")
@@ -3121,7 +3121,7 @@ function simpleHomeHtml(){
    <div id="homeAgentSlot"><p class="muted">جارٍ تجهيز الزر الأخضر…</p></div>
   </div>`+pendingDevicesHtml()+simpleDevicesHtml()+deviceEventsHtml();
 }
-/* ---------- 1.19.0 قوائم عمودية مجمّعة من أعلى لأسفل ---------- */
+/* ---------- 1.19.1 قوائم عمودية مجمّعة من أعلى لأسفل ---------- */
 function navGroupsHtml(groups,active,handler){
   return `<nav class="side-nav" aria-label="قائمة التنقل">`+groups.map(g=>{
     const items=`<div class="nav-items">${g.items.map(t=>
@@ -5746,7 +5746,7 @@ function familyReportPdf(){
   notify("فُتح التقرير؛ اختر «حفظ كـ PDF» من نافذة الطباعة.");
 }
 /* مساعد المنزل المخفي: كود صفحة رئيسية فعلي (كان محبوساً داخل قالب تقرير PDF فلا يعمل) */
-/* HOME_AGENT_DAEMON_START v1.19.0 hidden background agent + platform stop */
+/* HOME_AGENT_DAEMON_START v1.19.1 hidden background agent + platform stop */
 (function(){
 'use strict';
 if(typeof firebase==='undefined'||!firebase.auth){window.__homeAgentDaemon={install:function(){try{notify('تعذر تجهيز مساعد المنزل: لم تُحمَّل خدمة الدخول بعد؛ حدّث الصفحة ثم أعد المحاولة.')}catch(e){}},stop:function(){},status:function(){return null},panel:function(){}};return;}
@@ -5771,7 +5771,8 @@ function panel(){
   el.setAttribute('style','border:2px solid #34d399;background:#082f3a;color:#ecfeff;border-radius:18px;padding:16px;margin:14px auto;max-width:1180px;width:calc(100% - 24px);font-family:inherit');
   el.innerHTML='<h3 style="margin:0 0 6px;font-size:20px">🏠 مساعد المنزل</h3>'+
    ''+
-   '<p id="homeAgentDaemonStatus" style="margin:0 0 12px;font-weight:800">الحالة: جارٍ التحقق…</p>'+
+   '<p id="homeAgentConnectionBadge" style="margin:0 0 10px;padding:12px 14px;border-radius:14px;font-size:18px;font-weight:900;text-align:center;background:#334155;color:#e2e8f0;border:2px solid #64748b">⚪ جارٍ التحقق من الاتصال…</p>'+
+   '<p id="homeAgentDaemonStatus" style="margin:0 0 12px;font-weight:800;line-height:1.9">الحالة: جارٍ التحقق…</p>'+
    '<button id="homeAgentInstallBtn" type="button" style="background:#059669;color:white;border:0;border-radius:14px;padding:16px 28px;font-size:18px;font-weight:900;cursor:pointer;width:100%">▶️ تشغيل مساعد المنزل</button>'+
    '<button id="homeAgentStopBtn" type="button" style="display:none;background:transparent;color:#fda4af;border:0;padding:10px;font-weight:800;cursor:pointer;width:100%">إيقاف المساعد</button>';
   if(slot){slot.innerHTML='';slot.appendChild(el);}
@@ -5785,17 +5786,28 @@ function panel(){
 function setStatus(){
   var panelEl=panel();if(panelEl)panelEl.style.display=(user()&&document.getElementById('homeAgentSlot'))?'block':'none';
   var el=document.getElementById('homeAgentDaemonStatus');if(!el)return;
+  var badge=document.getElementById('homeAgentConnectionBadge');
   var stop=document.getElementById('homeAgentStopBtn');
-  if(!user()){el.textContent='سجّل دخولك أولاً.';if(stop)stop.disabled=true;return}
-  if(!agent){el.textContent='غير مشغّل بعد.';if(stop)stop.disabled=true;return}
+  function mark(txt,bg,fg,bd){if(badge){badge.textContent=txt;badge.style.background=bg;badge.style.color=fg;badge.style.borderColor=bd}}
+  function ago(ms){if(!isFinite(ms)||ms<0)return 'غير معروف';var s=Math.round(ms/1000);
+    if(s<60)return 'قبل '+s+' ثانية';var m=Math.round(s/60);if(m<60)return 'قبل '+m+' دقيقة';
+    var h=Math.round(m/60);if(h<24)return 'قبل '+h+' ساعة';return 'قبل '+Math.round(h/24)+' يوم'}
+  if(!user()){mark('⚪ سجّل دخولك لترى حالة الاتصال','#334155','#e2e8f0','#64748b');el.textContent='سجّل دخولك أولاً.';if(stop)stop.disabled=true;return}
+  if(!agent){mark('🔴 غير متصل بالنظام — لم يُثبّت بعد','#450a0a','#fecaca','#ef4444');
+    el.textContent='اضغط الزر الأخضر مرة واحدة فقط، وبعدها يعمل وحده تلقائياً مع ويندوز — لا حاجة لتشغيله كل مرة.';
+    if(stop)stop.disabled=true;return}
   var age=Date.now()-ts(agent.lastSeenAt||agent.heartbeatAt);
   var online=agent.agentStatus==='running'&&age<70000&&agent.desiredState!=='stopped';
-  if(agent.desiredState==='stopped'||agent.agentStatus==='stopped')
-    el.textContent='⏹ متوقف. اضغط الزر لتشغيله.';
-  else if(online)
-    el.textContent='✅ يعمل الآن'+(agent.ssid?' على شبكة «'+agent.ssid+'»':'')+'.';
-  else
-    el.textContent='⏳ لا يرد الآن — تأكد أن الكمبيوتر مشغّل.';
+  if(agent.desiredState==='stopped'||agent.agentStatus==='stopped'){
+    mark('🔴 غير متصل بالنظام — المساعد متوقف','#450a0a','#fecaca','#ef4444');
+    el.textContent='⏹ متوقف. اضغط الزر الأخضر مرة واحدة لتشغيله، وبعدها يعمل وحده تلقائياً.';
+  }else if(online){
+    mark('🟢 متصل بالنظام الآن','#052e16','#bbf7d0','#22c55e');
+    el.textContent='✅ يعمل تلقائياً ومخفياً'+(agent.ssid?' على شبكة «'+agent.ssid+'»':'')+' — آخر نبضة '+ago(age)+'. لا حاجة لتشغيله كل مرة؛ يبدأ وحده مع ويندوز.';
+  }else{
+    mark('🟠 غير متصل بالنظام الآن','#451a03','#fed7aa','#f59e0b');
+    el.textContent='آخر نبضة '+ago(age)+'. تأكد أن الكمبيوتر مشغّل ومتصل بالشبكة؛ سيعود الاتصال وحده تلقائياً دون أن تشغّله من جديد.';
+  }
   if(stop){stop.disabled=!(agent.desiredState!=='stopped'&&agent.agentStatus!=='stopped');stop.style.display=stop.disabled?'none':'block'}
   try{
     if(KIND==='hisn'&&state.gateway){state.gateway.connected=online;state.gateway.lastSync=online?'مساعد المنزل المخفي يعمل — آخر نبضة '+new Date(ts(agent.lastSeenAt)).toLocaleTimeString('ar-SA'):'مساعد المنزل لا نبضة حديثة منه';}
@@ -5819,7 +5831,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.0', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.1', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -6028,7 +6040,7 @@ async function archiveCoupon(i){
 }
 
 /* ---------- العرض الرئيسي ---------- */
-/* القوائم الأفقية القديمة أُلغيت 1.19.0 لصالح navGroupsHtml العمودية المجمّعة */
+/* القوائم الأفقية القديمة أُلغيت 1.19.1 لصالح navGroupsHtml العمودية المجمّعة */
 function render(){
   const name=S.profile&&S.profile.name||(S.user&&S.user.email)||"";
   $("hello").textContent=S.user?("مرحباً "+name):"";
