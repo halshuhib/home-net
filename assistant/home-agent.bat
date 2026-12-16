@@ -142,7 +142,7 @@ function Prompt-ModemCred{
     $eye=New-Object System.Windows.Forms.CheckBox; $eye.Text='إظهار'; $eye.Left=15; $eye.Top=160; $eye.Width=80
     $eye.Add_CheckedChanged({ $tp.UseSystemPasswordChar = -not $eye.Checked }); $f.Controls.Add($eye)
     $ok=New-Object System.Windows.Forms.Button; $ok.Text='حفظ وتفعيل الحظر'; $ok.Left=240; $ok.Top=205; $ok.Width=190; $ok.DialogResult='OK'; $f.Controls.Add($ok); $f.AcceptButton=$ok
-    $skip=New-Object System.Windows.Forms.Button; $skip.Text='تخطي الآن'; $skip.Left=15; $skip.Top=205; $skip.Width=110; $skip.DialogResult='Cancel'; $f.Controls.Add($skip); $f.CancelButton=$skip
+    $skip=New-Object System.Windows.Forms.Button; $skip.Text='إبقاء الحالي / تخطي'; $skip.Left=15; $skip.Top=205; $skip.Width=110; $skip.DialogResult='Cancel'; $f.Controls.Add($skip); $f.CancelButton=$skip
     if($f.ShowDialog() -eq 'OK' -and $tp.Text){ return Save-ModemCred $tu.Text $tp.Text }
     return $false
   }catch{ Log ('prompt modem cred error: '+$_.Exception.Message); return $false }
@@ -246,7 +246,7 @@ if($env:HOME_AGENT_MODE -ne 'hidden'){
     Stop-OldAgent
     Copy-Item -LiteralPath $env:HA_SELF -Destination $InstalledBat -Force
     Ensure-Autostart
-    if(-not (Get-ModemCred)){ Prompt-ModemCred | Out-Null }
+    Prompt-ModemCred | Out-Null
     $env:HOME_AGENT_MODE='hidden'; $env:HA_SELF=$InstalledBat
     Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-Command',"$env:HOME_AGENT_MODE='hidden'; & '$InstalledBat'") -WindowStyle Hidden | Out-Null
     Write-Host '[OK] Installed and started hidden. Checking connection...' -ForegroundColor Green
