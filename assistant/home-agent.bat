@@ -61,13 +61,13 @@ function DocUrl($mask){
 }
 function FsStr($v){ return @{stringValue=[string]$v} }
 function FsTs($v){ return @{timestampValue=([string]$v)} }
-function Patch-Agent($fields){
+function Patch-Agent($fields,[int]$TimeoutSec=8){
   $mask=@($fields.Keys)
   $body=@{fields=$fields} | ConvertTo-Json -Depth 8
-  Invoke-RestMethod -Method Patch -Uri (DocUrl $mask) -Body $body -ContentType 'application/json' -Headers @{Referer=$Portal} -TimeoutSec 20 -ErrorAction Stop | Out-Null
+  Invoke-RestMethod -Method Patch -Uri (DocUrl $mask) -Body $body -ContentType 'application/json' -Headers @{Referer=$Portal} -TimeoutSec $TimeoutSec -ErrorAction Stop | Out-Null
 }
-function Get-Agent{
-  $d=Invoke-RestMethod -Method Get -Uri (DocUrl $null) -Headers @{Referer=$Portal} -TimeoutSec 20 -ErrorAction Stop
+function Get-Agent([int]$TimeoutSec=8){
+  $d=Invoke-RestMethod -Method Get -Uri (DocUrl $null) -Headers @{Referer=$Portal} -TimeoutSec $TimeoutSec -ErrorAction Stop
   $o=@{}; if($d.fields){ foreach($p in $d.fields.PSObject.Properties){ $v=$p.Value; if($v.stringValue -ne $null){$o[$p.Name]=[string]$v.stringValue}elseif($v.timestampValue){$o[$p.Name]=[string]$v.timestampValue}elseif($v.booleanValue -ne $null){$o[$p.Name]=[bool]$v.booleanValue} } }
   return $o
 }
@@ -122,9 +122,13 @@ if($env:HOME_AGENT_MODE -ne 'hidden'){
     Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-Command',"$env:HOME_AGENT_MODE='hidden'; `$env:HA_SELF='$InstalledBat'; `$c=Get-Content -LiteralPath `$env:HA_SELF -Raw -Encoding UTF8; iex ((`$c -split ('#PS'+'START'),2)[1])") -WindowStyle Hidden | Out-Null
     Write-Host '[OK] Installed and started hidden. Checking connection...' -ForegroundColor Green
     $connected=$false
-    foreach($try in 1..15){
-      Start-Sleep -Seconds 2
-      try{ $d=Get-Agent; if($d.agentStatus -eq 'running' -and $d.heartbeatAt){ $connected=$true; break } }catch{}
+    $waitDeadline=(Get-Date).AddSeconds(25)
+    while((Get-Date) -lt $waitDeadline){
+      $remaining=[int][Math]::Ceiling(($waitDeadline-(Get-Date)).TotalSeconds)
+      Write-Host ("Checking connection... "+$remaining+"s") -ForegroundColor DarkGray
+      try{ $d=Get-Agent 3; if($d.agentStatus -eq 'running' -and $d.heartbeatAt){ $connected=$true; break } }catch{}
+      $left=($waitDeadline-(Get-Date)).TotalSeconds
+      if($left -gt 0){ Start-Sleep -Milliseconds ([int]([Math]::Min(2,$left)*1000)) }
     }
     if(-not $connected){
       Show-ArabicDialog "ثُبّت مساعد المنزل وسيعمل تلقائياً مع ويندوز ✅`n`nلكن لم يصل اتصاله بالنظام بعد. تأكد أن الكمبيوتر متصل بالإنترنت، وستظهر علامة «🟢 متصل بالنظام الآن» في المنصة عند وصول نبضته." 'Warning'
@@ -141,7 +145,9 @@ if(-not $created){ exit 0 }
 Log 'started hidden'
 while($true){
   try{
-    $doc=Get-Agent
+    $hbNow=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+    try{ Patch-Agent @{agentStatus=(FsStr 'running');heartbeatAt=(FsTs $hbNow);lastSeenAt=(FsTs $hbNow)} 5 }catch{}
+    $doc=Get-Agent 5
     if($doc.desiredState -eq 'stopped' -or $doc.status -eq 'revoked'){
       Remove-Autostart
       $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
