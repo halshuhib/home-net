@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.11</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.12</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -122,7 +122,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.18.11</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.18.12</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -158,7 +158,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.18.11";
+var APP_VERSION="1.18.12";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -5656,7 +5656,7 @@ function familyReportPdf(){
    <p>لا محتوى تصفح في هذا التقرير؛ حجوم إجمالية وأعداد فقط.</p>
    <script>window.onload=function(){window.print()}<\/script>
 <script>
-/* HOME_AGENT_DAEMON_START v1.18.11 hidden background agent + platform stop */
+/* HOME_AGENT_DAEMON_START v1.18.12 hidden background agent + platform stop */
 (function(){
 'use strict';
 var KIND='home', APP='شبكتي المنزلية', PROJECT='home-net-a9797', PORTAL='https://halshuhib.github.io/home-net/', INSTALL='ShabakatiHome', FORMAT='home-net-assistant';
@@ -5677,13 +5677,11 @@ function panel(){
   if(el){var app0=document.getElementById('app');if(app0&&el.parentNode!==app0.parentNode)app0.parentNode.insertBefore(el,app0);return el;}
   el=document.createElement('section');el.id='homeAgentDaemonPanel';
   el.setAttribute('style','border:2px solid #34d399;background:#082f3a;color:#ecfeff;border-radius:18px;padding:16px;margin:14px auto;max-width:1180px;width:calc(100% - 24px);font-family:inherit');
-  el.innerHTML='<h3 style="margin:0 0 8px;font-size:20px">🏠 مساعد المنزل الدائم — يعمل مخفياً</h3>'+'<p style="margin:0 0 10px;font-weight:900;color:#6ee7b7">📍 أنت في المكان الصحيح: هذا الزر أعلى الصفحة بعد تسجيل الدخول.</p>'+
-   '<p style="margin:0 0 10px;line-height:1.9;font-size:13px">بعد تثبيته مرة واحدة يعمل في الخلفية دون نافذة، ويبدأ تلقائياً مع ويندوز، ويرسل نبضة كل 20 ثانية ويستقبل أوامر المنصة ويرجع بنتيجة ودليل. لا كلمة مرور مودم ولا محتوى تصفح.</p>'+
+  el.innerHTML='<h3 style="margin:0 0 6px;font-size:20px">🏠 مساعد المنزل</h3>'+
+   '<p style="margin:0 0 12px;font-size:15px;line-height:1.8">خطوة واحدة: اضغط الزر، ثم افتح الملف الذي ينزّل. بعدها يعمل وحده مخفياً.</p>'+
    '<p id="homeAgentDaemonStatus" style="margin:0 0 12px;font-weight:800">الحالة: جارٍ التحقق…</p>'+
-   '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-   '<button id="homeAgentInstallBtn" type="button" style="background:#059669;color:white;border:0;border-radius:12px;padding:14px 22px;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 0 0 3px rgba(110,231,183,.35)">⬇️ تثبيت مساعد المنزل المخفي</button>'+
-   '<button id="homeAgentStopBtn" type="button" style="background:#e11d48;color:white;border:0;border-radius:12px;padding:10px 16px;font-weight:900;cursor:pointer">⏹ إيقاف مساعد المنزل</button></div>'+
-   '<p style="margin:10px 0 0;font-size:12px;line-height:1.8;opacity:.9">الإيقاف من هنا يطلب من المساعد حذف تشغيله التلقائي والخروج خلال نبضة واحدة (نحو 20 ثانية). لإعادة تشغيله بعد الإيقاف ثبّته مجدداً من الزر الأخضر.</p>';
+   '<button id="homeAgentInstallBtn" type="button" style="background:#059669;color:white;border:0;border-radius:14px;padding:16px 28px;font-size:18px;font-weight:900;cursor:pointer;width:100%">▶️ تشغيل مساعد المنزل</button>'+
+   '<button id="homeAgentStopBtn" type="button" style="display:none;background:transparent;color:#fda4af;border:0;padding:10px;font-weight:800;cursor:pointer;width:100%">إيقاف المساعد</button>';
   var main=document.getElementById('app')||document.querySelector('main')||document.body;
   if(main.parentNode)main.parentNode.insertBefore(el,main);else document.body.insertBefore(el,document.body.firstChild);
   document.getElementById('homeAgentInstallBtn').addEventListener('click',install);
@@ -5694,17 +5692,17 @@ function setStatus(){
   var panelEl=panel();if(panelEl)panelEl.style.display=user()?'block':'none';
   var el=document.getElementById('homeAgentDaemonStatus');if(!el)return;
   var stop=document.getElementById('homeAgentStopBtn');
-  if(!user()){el.textContent='الحالة: سجّل دخولك لتثبيت مساعد المنزل أو إيقافه.';if(stop)stop.disabled=true;return}
-  if(!agent){el.textContent='الحالة: غير مثبّت بعد — اضغط «تثبيت مساعد المنزل المخفي».';if(stop)stop.disabled=true;return}
+  if(!user()){el.textContent='سجّل دخولك أولاً.';if(stop)stop.disabled=true;return}
+  if(!agent){el.textContent='غير مشغّل بعد.';if(stop)stop.disabled=true;return}
   var age=Date.now()-ts(agent.lastSeenAt||agent.heartbeatAt);
   var online=agent.agentStatus==='running'&&age<70000&&agent.desiredState!=='stopped';
   if(agent.desiredState==='stopped'||agent.agentStatus==='stopped')
-    el.textContent='الحالة: ⏹ موقوف من المنصة. لن يعمل تلقائياً حتى تثبّته مجدداً.';
+    el.textContent='⏹ متوقف. اضغط الزر لتشغيله.';
   else if(online)
-    el.textContent='الحالة: ✅ يعمل مخفياً الآن — آخر نبضة قبل '+Math.max(0,Math.round(age/1000))+' ثانية'+(agent.ssid?' على شبكة «'+agent.ssid+'»':'')+'.';
+    el.textContent='✅ يعمل الآن'+(agent.ssid?' على شبكة «'+agent.ssid+'»':'')+'.';
   else
-    el.textContent='الحالة: ⏳ مثبّت لكن لا نبضة حديثة — تأكد أن كمبيوتر المنزل مشغّل ومتصل بشبكتك.';
-  if(stop)stop.disabled=!(agent.desiredState!=='stopped'&&agent.agentStatus!=='stopped');
+    el.textContent='⏳ لا يرد الآن — تأكد أن الكمبيوتر مشغّل.';
+  if(stop){stop.disabled=!(agent.desiredState!=='stopped'&&agent.agentStatus!=='stopped');stop.style.display=stop.disabled?'none':'block'}
   try{
     if(KIND==='hisn'&&state.gateway){state.gateway.connected=online;state.gateway.lastSync=online?'مساعد المنزل المخفي يعمل — آخر نبضة '+new Date(ts(agent.lastSeenAt)).toLocaleTimeString('ar-SA'):'مساعد المنزل لا نبضة حديثة منه';}
     if(KIND==='home'&&S.homes&&S.homes[0]){S.homes[0].gatewayStatus=online?'online':'offline';S.homes[0].gatewayLastSeen=agent.lastSeenAt&&agent.lastSeenAt.toDate?agent.lastSeenAt.toDate().toISOString():agent.lastSeenAt;}
@@ -5723,14 +5721,11 @@ function randomId(){
 }
 async function install(){
   var u=user();if(!u){toast('سجّل دخولك أولاً حتى يرتبط مساعد المنزل بحسابك.','خطوة واحدة');return}
-  var ok=await confirmMsg('⚠️ تثبيت مساعد المنزل المخفي',
-    'سنجهز ملفاً تشغّله مرة واحدة بنقرتين على كمبيوتر ويندوز متصل بشبكة بيتك. بعدها يعمل مخفياً في الخلفية ويبدأ تلقائياً مع ويندوز، ويرسل نبضة وبيانات تقنية فقط ويستقبل أوامر المنصة. تستطيع إيقافه في أي وقت من زر «إيقاف مساعد المنزل» هنا. لا كلمة مرور مودم ولا محتوى تصفح.');
-  if(!ok)return;
-  var btn=document.getElementById('homeAgentInstallBtn');btn.disabled=true;btn.textContent='⏳ نجهز المساعد…';
+  var btn=document.getElementById('homeAgentInstallBtn');btn.disabled=true;btn.textContent='⏳ لحظة…';
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.18.11', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.18.12', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -5742,9 +5737,9 @@ async function install(){
     a.href=URL.createObjectURL(blob);a.download='home-agent.bat';document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
     try{localStorage.setItem('homeAgentId:'+KIND,id)}catch(e){}
-    toast('نُزّل مساعد المنزل. شغّله مرة واحدة بنقرتين على كمبيوتر ويندوز متصل بشبكتك، وبعدها سيعمل مخفياً ويبدأ مع ويندوز. إيقافه من زر الإيقاف هنا.','خطوة أخيرة واحدة');
+    toast('افتح ملف home-agent.bat الذي نزّل الآن بنقرتين. بعدها يعمل وحده مخفياً.','خطوة واحدة');
   }catch(e){toast('تعذر تجهيز مساعد المنزل: '+(e.message||e)+' — تأكد أن قواعد Firestore الجديدة منشورة ثم أعد المحاولة.','لم يكتمل')}
-  finally{btn.disabled=false;btn.textContent='⬇️ تثبيت مساعد المنزل المخفي'}
+  finally{btn.disabled=false;btn.textContent='▶️ تشغيل مساعد المنزل'}
 }
 async function stopAgent(){
   if(!agent||!agent.id){toast('لا يوجد مساعد منزل مثبّت لإيقافه.','مساعد المنزل');return}
