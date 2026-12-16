@@ -1,11 +1,11 @@
 const fs=require('fs'),assert=require('assert');
 const bat=fs.readFileSync(__dirname+'/../assistant/home-agent.bat','utf8');
 const idx=fs.readFileSync(__dirname+'/../index.html','utf8');
-assert(idx.includes('APP_VERSION="1.19.6"'));
-assert(idx.includes('assistant/home-agent.bat?v=1.19.6'));
+assert(idx.includes('APP_VERSION="1.19.7"'));
+assert(idx.includes('assistant/home-agent.bat?v=1.19.7'));
 assert(idx.includes("typeof c.createdAt==='number'"),'stale commands not mirrored');
-for(const s of ['function Invoke-ModemBlock','function Invoke-HuaweiMacFilter','function Invoke-ZteMacFilter','function Prompt-ModemCred','ConvertFrom-SecureString','api/wlan/mac-filter','goform_set_cmd_process','block_device','unblock_device','home-agent-3','HomeAgent-v3']) assert(bat.includes(s),s);
+for(const s of ['function Invoke-ModemBlock','function Invoke-HuaweiMacFilter','function Invoke-ZteMacFilter','function Prompt-ModemCred','ConvertFrom-SecureString','api/wlan/mac-filter','goform_set_cmd_process','block_device','unblock_device','home-agent-4','HomeAgent-v4']) assert(bat.includes(s),s);
 assert(bat.includes('تُحفظ مشفرة على هذا الكمبيوتر فقط'));
 assert(!bat.includes('التحكم بالمودم غير مهيأ: لا توجد بيانات دخول مودم محفوظة محلياً لهذا الطراز'));
 assert(bat.includes('\r\n'));
-console.log('1.19.6 modem block adapter OK');
+console.log('1.19.7 modem block adapter OK');

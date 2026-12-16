@@ -76,7 +76,10 @@ function FsTs($v){ return @{timestampValue=([string]$v)} }
 function Patch-Agent($fields,[int]$TimeoutSec=8){
   $mask=@($fields.Keys)
   $body=@{fields=$fields} | ConvertTo-Json -Depth 8
-  Invoke-RestMethod -Method Patch -Uri (DocUrl $mask) -Body $body -ContentType 'application/json' -Headers @{Referer=$Portal} -TimeoutSec $TimeoutSec -ErrorAction Stop | Out-Null
+  # Send UTF-8 bytes explicitly: Windows PowerShell 5.1 encodes a string body
+  # as ASCII, turning every Arabic result character into '?' in Firestore.
+  $bodyBytes=[Text.Encoding]::UTF8.GetBytes($body)
+  Invoke-RestMethod -Method Patch -Uri (DocUrl $mask) -Body $bodyBytes -ContentType 'application/json; charset=utf-8' -Headers @{Referer=$Portal} -TimeoutSec $TimeoutSec -ErrorAction Stop | Out-Null
 }
 function Get-Agent([int]$TimeoutSec=8){
   $d=Invoke-RestMethod -Method Get -Uri (DocUrl $null) -Headers @{Referer=$Portal} -TimeoutSec $TimeoutSec -ErrorAction Stop
@@ -108,7 +111,7 @@ function Scan-Network{
     }
   }
   $gw=$devices|Where-Object{$_.role -eq 'gateway'}|Select-Object -First 1
-  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-3';scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
+  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-4';scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
 }
 
 $CredFile=Join-Path $InstallDir 'modem-cred.txt'
@@ -269,7 +272,7 @@ if($env:HOME_AGENT_MODE -ne 'hidden'){
 }
 # Hidden background loop. No window, no tray icon; stop only from platform.
 $created=$false
-$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v3'),[ref]$created)
+$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v4'),[ref]$created)
 if(-not $created){ Log 'another copy already running; exiting'; exit 0 }
 Log 'started hidden'
 while($true){
@@ -296,7 +299,7 @@ while($true){
     }
     if($results.Count -gt 30){ $results=@($results|Select-Object -Last 30) }
     $net=Get-NetInfo; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-3')}
+    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-4')}
     if($changed){ $fields.resultsJson=FsStr ($results|ConvertTo-Json -Depth 8 -Compress) }
     Patch-Agent $fields
   }catch{ Log ('loop error: '+$_.Exception.Message) }

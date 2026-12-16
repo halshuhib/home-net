@@ -1,6 +1,6 @@
 const fs=require('fs'),assert=require('assert');
 const h=fs.readFileSync(__dirname+'/../index.html','utf8');
-assert(h.includes('APP_VERSION="1.19.6"'));
+assert(h.includes('APP_VERSION="1.19.7"'));
 assert(h.includes("docs.find(function(x){return x.agentStatus==='running'"),'prefer online agent');
 assert(h.includes("typeof c.createdAt==='number'"),'ISO createdAt accepted');
 const bat=fs.readFileSync(__dirname+'/../assistant/home-agent.bat','utf8');
