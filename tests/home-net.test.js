@@ -565,8 +565,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.19.9");
-    assert(html.includes("الإصدار 1.19.9")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.19.10");
+    assert(html.includes("الإصدار 1.19.10")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -826,7 +826,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.19.9","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.19.10","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
