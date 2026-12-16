@@ -563,6 +563,44 @@ service cloud.firestore {
     }
 
     // رفض كل ما عداه.
+
+    // مساعد المنزل الدائم المخفي: معرف المستند سر طويل في ملف التثبيت.
+    // المالك يرسل الأوامر ويطلب الإيقاف؛ المساعد يرسل نبضة ونتائج فقط.
+    match /homeAgents/{agentId} {
+      allow get: if (signedIn() && (resource.data.uid == request.auth.uid || isOwner()))
+        || resource.data.status in ['pending','running','stopping'];
+      allow list: if signedIn() && (resource.data.uid == request.auth.uid || isOwner());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','email','status','desiredState','consent','commandsJson','resultsJson','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == myEmail()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.desiredState == 'running'
+        && request.resource.data.consent == true
+        && request.resource.data.commandsJson == '[]'
+        && request.resource.data.resultsJson == '[]'
+        && request.resource.data.createdAt == request.time;
+      allow update: if
+        (signedIn() && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['commandsJson','desiredState','status'])
+          && request.resource.data.commandsJson is string
+          && request.resource.data.commandsJson.size() <= 30000
+          && request.resource.data.desiredState in ['running','stopped']
+          && request.resource.data.status in ['pending','running','stopping','revoked'])
+        || (resource.data.status in ['pending','running','stopping']
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['agentStatus','lastSeenAt','heartbeatAt','ssid','gatewayIp','agentVersion','resultsJson','status'])
+          && request.resource.data.agentStatus in ['running','stopped']
+          && request.resource.data.lastSeenAt is timestamp
+          && request.resource.data.heartbeatAt is timestamp
+          && (!('resultsJson' in request.resource.data.diff(resource.data).affectedKeys())
+              || (request.resource.data.resultsJson is string
+                  && request.resource.data.resultsJson.size() <= 60000))
+          && request.resource.data.status in ['pending','running','stopping']);
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
