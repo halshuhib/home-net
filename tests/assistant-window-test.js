@@ -2,7 +2,7 @@ const fs=require('fs');
 const idx=fs.readFileSync(process.env.HOME+'/workspace/projects/home-net/index.html','utf8');
 const bat=fs.readFileSync(process.env.HOME+'/workspace/projects/home-net/assistant/home-net-assistant.bat','utf8');
 const a=(x,m)=>{if(!x)throw new Error(m)};
-a(idx.includes('APP_VERSION="1.18.4"'),'version');
+a(idx.includes('APP_VERSION="1.18.6"'),'version');
 // Generated assistant (what the user downloads) carries the same guarantees.
 for(const [label,text] of [['index-generated',idx],['standalone-bat',bat]]){
   a(text.includes('RESULT: SUCCESS')&&text.includes('RESULT: NOT COMPLETED'),label+' wrapper result');
