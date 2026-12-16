@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.1</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.2</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -158,7 +158,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.18.1";
+var APP_VERSION="1.18.2";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -2965,11 +2965,32 @@ function runQuotaCalc(){
 }
 
 /* ---------- أوامر البوابة ---------- */
+const DISCOVER_TIMEOUT_MS=90000;
+function expireDiscoverCommands(announce){
+  let changed=false;const now=Date.now();
+  (S.commands||[]).forEach(c=>{
+    if(c.type==="discover_router"&&c.status==="pending"&&c.deadlineAt&&now>c.deadlineAt){
+      c.status="failed";c.executedAt=new Date(now).toISOString();
+      c.result="انتهت مهلة 90 ثانية دون أي دليل تنفيذ: لم تصل نبضة بوابة/مساعد ولم تصل نتيجة فحص. لم يبدأ الاكتشاف فعلياً. الخطوة التالية: شغّل مساعد المنزل/البوابة على كمبيوتر متصل بشبكة المودم ثم أعد المحاولة.";
+      const h=(S.homes||[]).find(x=>x.id===c.homeId);
+      if(h&&h.discoveryStatus==="pending"){h.discoveryStatus="failed";h.discoveryError=c.result;}
+      changed=true;
+      if(announce)notify(c.result);
+    }
+  });
+  if(changed){persist("commands");persist("homes");}
+  return changed;
+}
 function queueCommand(type,homeId,payload,label){
-  if(S.childMode||S.role==="child"){guardEdit();return;}
-  S.commands.unshift({id:uid("cmd"),type,homeId:homeId||"",payload:payload||{},label:label||type,
-    status:"pending",createdAt:new Date().toISOString(),executedAt:null,archived:false});
+  if(S.childMode||S.role==="child"){guardEdit();return null;}
+  const cmd={id:uid("cmd"),type,homeId:homeId||"",payload:payload||{},label:label||type,
+    status:"pending",createdAt:new Date().toISOString(),executedAt:null,archived:false,
+    deadlineAt:type==="discover_router"?Date.now()+DISCOVER_TIMEOUT_MS:null,
+    result:type==="discover_router"?"سُجل طلب الاكتشاف فقط ولم يبدأ الفحص بعد؛ ننتظر دليل تنفيذ فعلياً خلال 90 ثانية.":"",evidence:""};
+  S.commands.unshift(cmd);
   persist("commands");
+  if(type==="discover_router")setTimeout(()=>{if(expireDiscoverCommands(true))render();},DISCOVER_TIMEOUT_MS+250);
+  return cmd;
 }
 const CMD_LABEL={pause_member:"إيقاف إنترنت عضو",resume_member:"استئناف عضو",block_device:"حظر جهاز",unblock_device:"إلغاء حظر جهاز",
   guest_on:"تشغيل شبكة الضيوف",guest_off:"إيقاف شبكة الضيوف",guest_password:"تغيير كلمة مرور الضيوف",apply_member_limits:"تطبيق حدود عضو",discover_router:"اكتشاف الراوتر والأجهزة تلقائياً عبر البوابة",revoke_consent:"إلغاء تصريح التحكم بالمودم"};
@@ -3146,7 +3167,7 @@ function homesHtml(){
       <option value="wifi" ${h.gatewayConnectionType==="wifi"?"selected":""}>واي فاي</option></select></span>
     <button class="btn" onclick="startGatewayDiscovery('${esc(h.id)}')">حفظ الربط وبدء الاكتشاف عبر البوابة</button></div>
     ${gatewayDiscoveryHtml(h)}
-    <p class="small muted">حالة الاكتشاف: ${h.discoveryStatus==="pending"?"بانتظار اتصال البوابة وتنفيذ الاكتشاف":h.discoveryStatus==="done"?"اكتمل عبر البوابة":"لم يبدأ بعد"}</p>
+    <p class="small muted">حالة الاكتشاف: ${(()=>{expireDiscoverCommands(false);const c=(S.commands||[]).find(x=>x.type==="discover_router"&&x.homeId===h.id&&!x.archived);if(h.discoveryStatus==="pending")return "سُجل الطلب ولم يبدأ الفحص بعد — بانتظار دليل تنفيذ فعلي"+(c&&c.deadlineAt?"، المهلة المتبقية "+Math.max(0,Math.ceil((c.deadlineAt-Date.now())/1000))+" ثانية":"")+". شغّل مساعد المنزل/البوابة داخل الشبكة.";if(h.discoveryStatus==="failed")return "فشل صريح: "+esc(h.discoveryError||(c&&c.result)||"لم يصل دليل تنفيذ")+" الخطوة التالية: شغّل المساعد/البوابة ثم أعد المحاولة.";if(h.discoveryStatus==="done")return "اكتمل بدليل فحص فعلي"+(c&&c.evidence?": "+esc(c.evidence):" عبر البوابة");return "لم يبدأ بعد";})()}</p>
     ${(()=>{const a=autoCompatFromGateway(h,S.settings.supportedRouters);
       return a.ready?`<div class="notice info"><strong>فحص توافق تلقائي من بيانات البوابة:</strong>
         ${esc(a.device.brand)} ${esc(a.device.model)}${a.device.firmware?" · إصدار "+esc(a.device.firmware):""}
@@ -3263,7 +3284,7 @@ function startGatewayDiscovery(id){
   queueCommand("discover_router",h.id,{connectionType:h.gatewayConnectionType},
     "اكتشاف راوتر وأجهزة "+h.name+" عبر البوابة ("+(h.gatewayConnectionType==="wifi"?"واي فاي":"كيبل")+")");
   render();
-  notify("حُفظت طريقة الربط وكُتب أمر اكتشاف للبوابة. صِل البوابة بالراوتر "+(h.gatewayConnectionType==="wifi"?"واي فاي":"بكيبل LAN")+" وأدخل رمز الربط فيها؛ عند اتصالها تتعرف تلقائياً على الراوتر والأجهزة وترسل بياناتها. صفحة الويب وحدها لا تكتشف شبكتك المحلية.");
+  notify("سُجل طلب الاكتشاف فقط، ولم يبدأ الفحص بعد. ننتظر دليل تنفيذ فعلياً من مساعد المنزل/البوابة خلال 90 ثانية؛ شغّله الآن على كمبيوتر متصل بشبكة المودم ("+(h.gatewayConnectionType==="wifi"?"واي فاي":"كيبل LAN")+"). إن لم يصل رد سنعلن الفشل صراحة مع خطوتك التالية، ولن ندّعي أن الفحص جارٍ.");
 }
 async function regenToken(id){if(!guardEdit())return;if(!await confirmAsync("توليد رمز ربط جديد؟ سيبطل الرمز القديم ويلزم إعادة إعداد البوابة."))return;
   const h=S.homes.find(x=>x.id===id);h.gatewayToken=uid("gw");persist("homes");render();}
@@ -3658,12 +3679,13 @@ function addUsage(){if(!guardEdit())return;
     gb:Number($("u_gb").value)||0,minutes:Number($("u_min").value)||0,archived:false});
   persist("usage");render();}
 function commandsHtml(){
+  expireDiscoverCommands(false);
   return `<div class="notice info"><strong>كيف يعمل التحكم؟</strong> كل إجراء (إيقاف عضو، حظر جهاز، ضيوف) يُكتب هنا أمراً بحالة «بانتظار التنفيذ».
   البوابة الوسيطة في المنزل أو الراوتر المدعوم يسحب الأوامر وينفّذها ثم يعلّمها «نُفّذ». دون بوابة متصلة لا تنفيذ فعلي على الشبكة، ولا ندّعي غير ذلك. إجراءات نقطة اتصال الجوال لا تظهر هنا أوامرَ بوابة؛ هي تذكير يدوي بخطوات الجوال في تبويب شبكة الضيوف.</div>
   <div class="card"><table><tr><th>الأمر</th><th>الحالة</th><th>أُنشئ</th></tr>
   ${S.commands.filter(c=>!c.archived).slice(0,100).map(c=>`<tr><td>${esc(c.label||CMD_LABEL[c.type]||c.type)}</td>
     <td><span class="badge ${c.status==="done"?"ok":c.status==="failed"?"bad":"warnb"}">${c.status==="done"?"نُفّذ":c.status==="failed"?"فشل":"بانتظار التنفيذ"}</span></td>
-    <td class="small muted">${esc(String(c.createdAt||"").slice(0,16).replace("T"," "))}</td></tr>`).join("")||'<tr><td colspan="3" class="muted">لا أوامر بعد.</td></tr>'}
+    <td class="small muted">${esc(String(c.createdAt||"").slice(0,16).replace("T"," "))}${c.result?`<br>${esc(c.result)}`:""}${c.evidence?`<br>الدليل: ${esc(c.evidence)}`:""}${c.type==="discover_router"&&c.status==="pending"&&c.deadlineAt?`<br>المهلة المتبقية: ${Math.max(0,Math.ceil((c.deadlineAt-Date.now())/1000))} ثانية`:""}</td></tr>`).join("")||'<tr><td colspan="3" class="muted">لا أوامر بعد.</td></tr>'}
   </table></div>`;
 }
 let editingMyAdId="";
@@ -5556,7 +5578,15 @@ async function mergeScan(scan){
     if(gatewayMac){home.gatewayMac=gatewayMac;home.verificationStatus="verified";home.verifiedAt=scan.scannedAt||new Date().toISOString();}
     if(fp.fingerprint){home.networkFingerprint=fp.fingerprint;home.fingerprintSource=fp.source;}
     if(scan.modemModel)home.routerModel=((scan.modemBrand||"")+" "+scan.modemModel).trim();
-    persist("homes");}
+    home.discoveryStatus="done";home.discoveryError="";persist("homes");}
+  (S.commands||[]).forEach(c=>{
+    if(c.type==="discover_router"&&c.status==="pending"){
+      c.status="done";c.executedAt=new Date().toISOString();
+      c.evidence="وصل فحص فعلي: شبكة «"+(scan.ssid||"--")+"»، "+(scan.devices||[]).length+" جهازاً، وقت الفحص "+(scan.scannedAt||"--")+".";
+      c.result="اكتمل اكتشاف الراوتر والأجهزة بدليل فحص فعلي من مساعد المنزل.";
+    }
+  });
+  persist("commands");
   persist("devices");
   return{added:n,pending:pendingApprovalDevices(S.devices).length,blocked:false,
     fingerprint:fp.fingerprint||"",source:fp.source||""};
