@@ -108,8 +108,115 @@ function Scan-Network{
     }
   }
   $gw=$devices|Where-Object{$_.role -eq 'gateway'}|Select-Object -First 1
-  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-2';scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
+  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-3';scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
 }
+
+$CredFile=Join-Path $InstallDir 'modem-cred.txt'
+function Save-ModemCred($user,$pass){
+  try{ New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+    $sec=ConvertTo-SecureString $pass -AsPlainText -Force
+    $enc=ConvertFrom-SecureString $sec
+    Set-Content -LiteralPath $CredFile -Encoding UTF8 -Value ($user+"`n"+$enc)
+    return $true }catch{ Log ('save modem cred error: '+$_.Exception.Message); return $false }
+}
+function Get-ModemCred{
+  try{ if(-not (Test-Path $CredFile)){return $null}
+    $lines=@(Get-Content -LiteralPath $CredFile -Encoding UTF8)
+    if($lines.Count -lt 2){return $null}
+    $sec=ConvertTo-SecureString $lines[1]
+    $plain=[Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+    return [PSCustomObject]@{user=$lines[0];pass=$plain} }catch{ return $null }
+}
+function Prompt-ModemCred{
+  # One-time local setup only. Password stays on this PC, DPAPI-encrypted,
+  # never sent to the cloud. Skipping is allowed; blocking then fails honestly.
+  try{
+    Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing
+    $f=New-Object System.Windows.Forms.Form
+    $f.Text='تهيئة التحكم بالمودم — مرة واحدة'; $f.Width=460; $f.Height=300; $f.RightToLeft='Yes'; $f.RightToLeftLayout=$true; $f.StartPosition='CenterScreen'; $f.TopMost=$true
+    $lbl=New-Object System.Windows.Forms.Label; $lbl.Text='لتنفيذ الحظر فعلياً على المودم، أدخل اسم مستخدم المودم وكلمة مروره مرة واحدة. تُحفظ مشفرة على هذا الكمبيوتر فقط ولا تُرسل للسحابة. يمكنك التخطي الآن وإدخالها لاحقاً بإعادة تشغيل الملف.'; $lbl.Width=420; $lbl.Height=70; $lbl.Left=15; $lbl.Top=10; $f.Controls.Add($lbl)
+    $lu=New-Object System.Windows.Forms.Label; $lu.Text='اسم المستخدم'; $lu.Left=320; $lu.Top=90; $lu.Width=110; $f.Controls.Add($lu)
+    $tu=New-Object System.Windows.Forms.TextBox; $tu.Text='admin'; $tu.Left=15; $tu.Top=88; $tu.Width=290; $f.Controls.Add($tu)
+    $lp=New-Object System.Windows.Forms.Label; $lp.Text='كلمة مرور المودم'; $lp.Left=320; $lp.Top=130; $lp.Width=110; $f.Controls.Add($lp)
+    $tp=New-Object System.Windows.Forms.TextBox; $tp.UseSystemPasswordChar=$true; $tp.Left=15; $tp.Top=128; $tp.Width=290; $f.Controls.Add($tp)
+    $eye=New-Object System.Windows.Forms.CheckBox; $eye.Text='إظهار'; $eye.Left=15; $eye.Top=160; $eye.Width=80
+    $eye.Add_CheckedChanged({ $tp.UseSystemPasswordChar = -not $eye.Checked }); $f.Controls.Add($eye)
+    $ok=New-Object System.Windows.Forms.Button; $ok.Text='حفظ وتفعيل الحظر'; $ok.Left=240; $ok.Top=205; $ok.Width=190; $ok.DialogResult='OK'; $f.Controls.Add($ok); $f.AcceptButton=$ok
+    $skip=New-Object System.Windows.Forms.Button; $skip.Text='تخطي الآن'; $skip.Left=15; $skip.Top=205; $skip.Width=110; $skip.DialogResult='Cancel'; $f.Controls.Add($skip); $f.CancelButton=$skip
+    if($f.ShowDialog() -eq 'OK' -and $tp.Text){ return Save-ModemCred $tu.Text $tp.Text }
+    return $false
+  }catch{ Log ('prompt modem cred error: '+$_.Exception.Message); return $false }
+}
+function Sha256Hex($s){ $h=[Security.Cryptography.SHA256]::Create(); $b=$h.ComputeHash([Text.Encoding]::UTF8.GetBytes($s)); return (($b|ForEach-Object{$_.ToString('x2')}) -join '') }
+function B64($s){ return [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($s)) }
+function Invoke-HuaweiMacFilter($gateway,$cred,$mac,$block){
+  $base='http://'+$gateway; $sess=New-Object Microsoft.PowerShell.Commands.WebRequestSession
+  $tokInfo=Invoke-RestMethod -Uri ($base+'/api/webserver/SesTokInfo') -WebSession $sess -TimeoutSec 6 -ErrorAction Stop
+  $token=[string]$tokInfo.response.TokInfo
+  $pwd=B64 (Sha256Hex ($cred.user + (B64 (Sha256Hex $cred.pass)) + $token))
+  $loginXml='<?xml version="1.0" encoding="UTF-8"?><request><Username>'+$cred.user+'</Username><Password>'+$pwd+'</Password><password_type>4</password_type></request>'
+  $lr=Invoke-RestMethod -Method Post -Uri ($base+'/api/user/login') -Body $loginXml -ContentType 'text/xml' -WebSession $sess -Headers @{'__RequestVerificationToken'=$token} -TimeoutSec 6 -ErrorAction Stop
+  if([string]$lr.response -ne 'OK'){ throw 'Huawei login rejected' }
+  $tokInfo=Invoke-RestMethod -Uri ($base+'/api/webserver/SesTokInfo') -WebSession $sess -TimeoutSec 6 -ErrorAction Stop
+  $token=[string]$tokInfo.response.TokInfo
+  $cur=Invoke-RestMethod -Uri ($base+'/api/wlan/mac-filter') -WebSession $sess -TimeoutSec 6 -ErrorAction Stop
+  $macs=@(); for($i=0;$i -lt 10;$i++){ $v=[string]$cur.response.('WifiMacFilterMac'+$i); if($v){$macs+=$v.ToUpper()} }
+  if($block){ if($macs -notcontains $mac){ if($macs.Count -ge 10){throw 'Huawei MAC filter list is full (10)'}; $macs+=$mac } }
+  else{ $macs=@($macs | Where-Object { $_ -ne $mac }) }
+  $status=if($macs.Count -gt 0){2}else{0}
+  $slots=''; for($i=0;$i -lt 10;$i++){ $v=if($i -lt $macs.Count){$macs[$i]}else{''}; $slots+='<WifiMacFilterMac'+$i+'>'+$v+'</WifiMacFilterMac'+$i+'>' }
+  $xml='<?xml version="1.0" encoding="UTF-8"?><request><WifiMacFilterStatus>'+$status+'</WifiMacFilterStatus>'+$slots+'</request>'
+  $pr=Invoke-RestMethod -Method Post -Uri ($base+'/api/wlan/mac-filter') -Body $xml -ContentType 'text/xml' -WebSession $sess -Headers @{'__RequestVerificationToken'=$token} -TimeoutSec 6 -ErrorAction Stop
+  if([string]$pr.response -ne 'OK'){ throw 'Huawei MAC filter update rejected' }
+  $chk=Invoke-RestMethod -Uri ($base+'/api/wlan/mac-filter') -WebSession $sess -TimeoutSec 6 -ErrorAction Stop
+  $after=@(); for($i=0;$i -lt 10;$i++){ $v=[string]$chk.response.('WifiMacFilterMac'+$i); if($v){$after+=$v.ToUpper()} }
+  $ok=if($block){ $after -contains $mac }else{ $after -notcontains $mac }
+  if(-not $ok){ throw 'Huawei verification failed: MAC list does not match' }
+  return 'Huawei HiLink MAC filter verified on modem; list now: '+($after -join ', ')
+}
+function Invoke-ZteMacFilter($gateway,$cred,$mac,$block){
+  $base='http://'+$gateway; $sess=New-Object Microsoft.PowerShell.Commands.WebRequestSession
+  $headers=@{Referer=($base+'/')}
+  $ld=''; try{ $g=Invoke-RestMethod -Uri ($base+'/goform/goform_get_cmd_process?isTest=false&cmd=LD') -WebSession $sess -Headers $headers -TimeoutSec 6 -ErrorAction Stop; $ld=[string]$g.LD }catch{}
+  $passEnc=if($ld){ Sha256Hex ((Sha256Hex $cred.pass)+$ld) }else{ B64 $cred.pass }
+  $login=Invoke-RestMethod -Method Post -Uri ($base+'/goform/goform_set_cmd_process') -Body @{isTest='false';goformId='LOGIN';password=$passEnc} -WebSession $sess -Headers $headers -TimeoutSec 6 -ErrorAction Stop
+  if([string]$login.result -ne '0' -and [string]$login.result -ne 'success'){ throw 'ZTE login rejected' }
+  $mode=if($block){'1'}else{'0'}
+  $attempts=@(
+    @{goformId='SET_WIFI_MAC_FILTER';wifi_mac_filter=$mode;mac_address=$mac},
+    @{goformId='WIFI_MAC_FILTER';enabled=$mode;mac=$mac},
+    @{goformId='SET_MAC_FILTER';mac_filter_enabled=$mode;mac_address=$mac}
+  )
+  $lastErr=''
+  foreach($a in $attempts){
+    try{
+      $body=@{isTest='false'}; foreach($k in $a.Keys){$body[$k]=$a[$k]}
+      $r=Invoke-RestMethod -Method Post -Uri ($base+'/goform/goform_set_cmd_process') -Body $body -WebSession $sess -Headers $headers -TimeoutSec 6 -ErrorAction Stop
+      $txt=$r|ConvertTo-Json -Compress
+      if($txt -match '"result"\s*:\s*"?(0|success)'){
+        $verify=Invoke-RestMethod -Uri ($base+'/goform/goform_get_cmd_process?isTest=false&multi_data=1&cmd=wifi_mac_filter,mac_filter_list,queryAccessPointInfo') -WebSession $sess -Headers $headers -TimeoutSec 6 -ErrorAction Stop
+        $vtxt=$verify|ConvertTo-Json -Depth 6 -Compress
+        if($block -and $vtxt.ToUpper().Contains($mac)){ return 'ZTE MAC filter verified on modem for '+$mac }
+        if(-not $block -and -not $vtxt.ToUpper().Contains($mac)){ return 'ZTE MAC filter removal verified on modem for '+$mac }
+        $lastErr='ZTE accepted command but verification did not confirm'
+      } else { $lastErr='ZTE rejected '+$a.goformId+': '+$txt }
+    }catch{ $lastErr=$_.Exception.Message }
+  }
+  throw $lastErr
+}
+function Invoke-ModemBlock($cmd,$block){
+  $mac=''; if($cmd.payload -and $cmd.payload.mac){ $mac=([string]$cmd.payload.mac).ToUpper().Replace('-',':') }
+  if($mac -notmatch '^([0-9A-F]{2}:){5}[0-9A-F]{2}$'){ throw 'عنوان MAC للجهاز غير صالح أو مفقود' }
+  $cred=Get-ModemCred
+  if(-not $cred){ throw 'بيانات دخول المودم غير مهيأة محلياً بعد. الخطوة التالية: شغّل ملف مساعد المنزل بنقرتين مرة واحدة وأدخل اسم مستخدم المودم وكلمة مروره في النافذة العربية؛ تُحفظ مشفرة على الكمبيوتر فقط ولا تُرسل للسحابة، ثم أعد ضغط الحظر' }
+  $net=Get-NetInfo; if(-not $net.gateway){ throw 'لم يُعرف عنوان بوابة المودم من الشبكة الحالية' }
+  $errors=@()
+  foreach($fn in @('Invoke-HuaweiMacFilter','Invoke-ZteMacFilter')){
+    try{ return (& $fn $net.gateway $cred $mac $block) }catch{ $errors += ($fn+': '+$_.Exception.Message); Log ('modem adapter '+$fn+' failed: '+$_.Exception.Message) }
+  }
+  throw ('تعذر تنفيذ الحظر على هذا المودم ('+$net.gateway+'). التفاصيل: '+($errors -join ' | ')+'. الخطوة التالية: تأكد من كلمة مرور المودم، وإن استمر الفشل فطراز المودم يحتاج محولاً خاصاً — أرسل اسم الطراز من ملصق المودم دون كلمة المرور')
+}
+
 function Execute-Command($cmd){
   $type=[string]$cmd.type; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
   if($type -eq 'discover_router'){
@@ -120,8 +227,16 @@ function Execute-Command($cmd){
     $net=Get-NetInfo
     return [PSCustomObject]@{id=[string]$cmd.id;status='succeeded';finishedAt=$now;result='مساعد المنزل يعمل مخفياً ووصلته الأوامر.';evidence=('نبضة من شبكة «'+$net.ssid+'» وبوابة '+$net.gateway+' في '+$now+'.')}
   }
-  # Honest modem-control boundary: no modem password is stored by this agent.
-  return [PSCustomObject]@{id=[string]$cmd.id;status='failed';finishedAt=$now;result='وصل الأمر إلى مساعد المنزل المخفي وهو يعمل، لكنه لم يُنفذ على المودم لأن التحكم بالمودم غير مهيأ: لا توجد بيانات دخول مودم محفوظة محلياً لهذا الطراز. الخطوة التالية: استعد كلمة مرور المودم أو أعد ضبطه، ثم هيئ محول التحكم؛ لن ندعي تنفيذاً لم يحدث.';evidence=('استلم المساعد الأمر ونبضته حية في '+$now+'.')}
+  if($type -eq 'block_device' -or $type -eq 'unblock_device'){
+    try{
+      $ev=Invoke-ModemBlock $cmd ($type -eq 'block_device')
+      $verb=if($type -eq 'block_device'){'حُظر الجهاز فعلياً على المودم'}else{'أُلغي حظر الجهاز فعلياً على المودم'}
+      return [PSCustomObject]@{id=[string]$cmd.id;status='succeeded';finishedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ');result=($verb+' وتم التحقق من قائمة المودم بعد التنفيذ.');evidence=$ev}
+    }catch{
+      return [PSCustomObject]@{id=[string]$cmd.id;status='failed';finishedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ');result=('وصل الأمر إلى مساعد المنزل وهو يعمل، لكن الحظر لم يُنفذ على المودم. السبب: '+$_.Exception.Message);evidence=('استلم المساعد الأمر ونبضته حية في '+$now+'.')}
+    }
+  }
+  return [PSCustomObject]@{id=[string]$cmd.id;status='failed';finishedAt=$now;result='وصل الأمر إلى مساعد المنزل المخفي وهو يعمل، لكن هذا النوع من الأوامر غير مدعوم بعد في محول المودم المحلي. لن ندعي تنفيذاً لم يحدث.';evidence=('استلم المساعد الأمر ونبضته حية في '+$now+'.')}
 }
 if($env:HOME_AGENT_MODE -ne 'hidden'){
   Write-Host 'Installing home assistant...' -ForegroundColor Cyan
@@ -131,6 +246,7 @@ if($env:HOME_AGENT_MODE -ne 'hidden'){
     Stop-OldAgent
     Copy-Item -LiteralPath $env:HA_SELF -Destination $InstalledBat -Force
     Ensure-Autostart
+    if(-not (Get-ModemCred)){ Prompt-ModemCred | Out-Null }
     $env:HOME_AGENT_MODE='hidden'; $env:HA_SELF=$InstalledBat
     Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-Command',"$env:HOME_AGENT_MODE='hidden'; & '$InstalledBat'") -WindowStyle Hidden | Out-Null
     Write-Host '[OK] Installed and started hidden. Checking connection...' -ForegroundColor Green
@@ -147,13 +263,13 @@ if($env:HOME_AGENT_MODE -ne 'hidden'){
       Show-ArabicDialog "ثُبّت مساعد المنزل وسيعمل تلقائياً مع ويندوز ✅`n`nلكن لم يصل اتصاله بالنظام بعد. تأكد أن الكمبيوتر متصل بالإنترنت، وستظهر علامة «🟢 متصل بالنظام الآن» في المنصة عند وصول نبضته." 'Warning'
       exit 0
     }
-    Show-ArabicDialog "تم تثبيت مساعد المنزل وهو متصل بالنظام الآن 🟢`n`nسيعمل وحده مخفياً، ويبدأ تلقائياً مع ويندوز كل مرة — لا حاجة لتشغيله من جديد.`nإيقافه يكون من زر «إيقاف المساعد» داخل المنصة.`nلا يطلب كلمة مرور المودم ولا يجمع محتوى تصفح." 'Information'
+    Show-ArabicDialog "تم تثبيت مساعد المنزل وهو متصل بالنظام الآن 🟢`n`nسيعمل وحده مخفياً، ويبدأ تلقائياً مع ويندوز كل مرة — لا حاجة لتشغيله من جديد.`nإيقافه يكون من زر «إيقاف المساعد» داخل المنصة.`nكلمة مرور المودم إن أدخلتها تُحفظ مشفرة على هذا الكمبيوتر فقط ولا تُرسل للسحابة، ولا يجمع محتوى تصفح." 'Information'
     exit 0
   }catch{ Write-Host ('Install failed: '+$_.Exception.Message) -ForegroundColor Red; Show-ArabicDialog ("لم يكتمل تثبيت مساعد المنزل ❌`n`nالسبب: "+$_.Exception.Message+"`n`nالخطوة التالية: نزّل نسخة جديدة من زر «تشغيل مساعد المنزل» داخل المنصة وافتحها بنقرتين.") 'Error'; exit 1 }
 }
 # Hidden background loop. No window, no tray icon; stop only from platform.
 $created=$false
-$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v2'),[ref]$created)
+$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v3'),[ref]$created)
 if(-not $created){ Log 'another copy already running; exiting'; exit 0 }
 Log 'started hidden'
 while($true){
@@ -180,7 +296,7 @@ while($true){
     }
     if($results.Count -gt 30){ $results=@($results|Select-Object -Last 30) }
     $net=Get-NetInfo; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-2')}
+    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-3')}
     if($changed){ $fields.resultsJson=FsStr ($results|ConvertTo-Json -Depth 8 -Compress) }
     Patch-Agent $fields
   }catch{ Log ('loop error: '+$_.Exception.Message) }
