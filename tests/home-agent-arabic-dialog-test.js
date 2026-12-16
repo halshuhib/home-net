@@ -1,12 +1,12 @@
-// 1.19.7: نتيجة عربية في نافذة ويندوز منبثقة RTL، لا معكوسة في النافذة السوداء.
+// 1.19.8: نتيجة عربية في نافذة ويندوز منبثقة RTL، لا معكوسة في النافذة السوداء.
 // node tests/home-agent-arabic-dialog-test.js
 "use strict";
 const fs=require("fs"),path=require("path"),assert=require("assert");
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
-assert(html.includes('var APP_VERSION="1.19.7"'),"version 1.19.7");
-assert(html.includes("assistant/home-agent.bat?v=1.19.7"),"fresh bat download url");
+assert(html.includes('var APP_VERSION="1.19.8"'),"version 1.19.8");
+assert(html.includes("assistant/home-agent.bat?v=1.19.8"),"fresh bat download url");
 const sw=fs.readFileSync(path.join(__dirname,"..","sw.js"),"utf8");
-assert(sw.includes("home-net-v1.19.7"),"service worker cache bumped");
+assert(sw.includes("home-net-v1.19.8"),"service worker cache bumped");
 const raw=fs.readFileSync(path.join(__dirname,"..","assistant","home-agent.bat"));
 assert(raw.every((b,i)=>b!==0x0a||raw[i-1]===0x0d),"CRLF line endings only");
 const bat=raw.toString("utf8");
