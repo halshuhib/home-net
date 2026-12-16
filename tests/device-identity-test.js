@@ -1,0 +1,13 @@
+const fs=require('fs'),assert=require('assert');
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+const bat=fs.readFileSync(__dirname+'/../assistant/home-net-assistant.bat','utf8');
+assert(html.includes('APP_VERSION="1.18.6"'));
+assert(html.includes('assistant/home-net-assistant.bat?v=1186'));
+const m=html.match(/\/\*DEVICE_IDENTITY_START\*\/([\s\S]*?)\/\*DEVICE_IDENTITY_END\*\//);assert(m);
+eval(m[1]);
+let a=deviceIdentity({mac:'DE:70:4E:21:81:33',name:'DESKTOP-ABC.home'});
+assert.strictEqual(a.hostname,'DESKTOP-ABC');assert.strictEqual(a.manufacturer,'');
+let b=deviceIdentity({mac:'5C:3C:27:11:22:33',name:'Galaxy-S24'});
+assert.strictEqual(b.manufacturer,'Samsung');assert.strictEqual(b.deviceType,'جوال أندرويد');
+for(const k of ['nbtstat -A','239.255.255.250','friendlyName','randomizedMac','nameSource','deviceType'])assert(bat.includes(k),k);
+console.log('home-net device identity OK');
