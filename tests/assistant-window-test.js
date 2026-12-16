@@ -4,7 +4,7 @@ const idx=fs.readFileSync(process.env.HOME+'/workspace/projects/home-net/index.h
 const batBuf=fs.readFileSync(process.env.HOME+'/workspace/projects/home-net/assistant/home-net-assistant.bat');
 const bat=batBuf.toString('utf8');
 const a=(x,m)=>{if(!x)throw new Error(m)};
-a(idx.includes('APP_VERSION="1.19.1"'),'version');
+a(idx.includes('APP_VERSION="1.19.2"'),'version');
 // مصدر واحد للمساعد: القالب المستقل يُجلب ويُهيأ، لا مولّد مضمّن ميت
 a(!idx.includes('assistantBatText'),'dead embedded generator removed');
 a(idx.includes('assistant/home-net-assistant.bat?v=1187'),'fetch template v1187');

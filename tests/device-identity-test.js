@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('assert');
 const html=fs.readFileSync(__dirname+'/../index.html','utf8');
 const bat=fs.readFileSync(__dirname+'/../assistant/home-net-assistant.bat','utf8');
-assert(html.includes('APP_VERSION="1.19.1"'));
+assert(html.includes('APP_VERSION="1.19.2"'));
 assert(html.includes('assistant/home-net-assistant.bat?v=1187'));
 const m=html.match(/\/\*DEVICE_IDENTITY_START\*\/([\s\S]*?)\/\*DEVICE_IDENTITY_END\*\//);assert(m);
 eval(m[1]);
