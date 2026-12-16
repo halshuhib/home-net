@@ -10,6 +10,8 @@ rules_version = '2';
 //   tenants/{tenantId}           بيانات المشترك (tenantId = uid حسابه)
 //   tenants/{tenantId}/homes|members|devices|guestNetworks|commands|usage|adsOwn/{docId}
 //   routerRequests/{reqId}       راوترات غير مدعومة بموافقة العميل: بيانات تقنية فقط
+//   platform/contact|coupons     تواصل عام وأكواد خصم (قراءة عامة، كتابة مالك)
+//   supportTickets|messages|notifications|assistantLinks|referralCodes|referrals (توحيد 1.17.0)
 // المالك: halshuhiyb@gmail.com (حسين يوسف الشهيب)
 // لا حذف إطلاقاً في أي موضع: الأرشفة archived=true فقط.
 // لا يُجمع محتوى تصفح إطلاقاً؛ الاستهلاك حجوم إجمالية فقط.
@@ -234,6 +236,211 @@ service cloud.firestore {
         && request.resource.data.interfaces.size() <= 8
         && (request.resource.data.brand.size() > 0
             || request.resource.data.model.size() > 0);
+      allow update: if isOwner();
+      allow delete: if false;
+    }
+
+
+    // ===== توحيد 1.17.0 مع حِصن الشبكة =====
+    // بيانات التواصل العامة: قراءة عامة، كتابة مالك بحقول بيضاء وتحقق صيغة.
+    match /platform/contact {
+      allow read: if true;
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['mobile','email','facebook','instagram','tiktok','snapchat','updatedAt'])
+        && request.resource.data.mobile is string
+        && request.resource.data.mobile.matches('[+][1-9][0-9]{7,14}')
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+        && request.resource.data.facebook is string && request.resource.data.facebook.size() <= 300
+        && (request.resource.data.facebook == '' || request.resource.data.facebook.matches('https://[^ ]+'))
+        && request.resource.data.instagram is string && request.resource.data.instagram.size() <= 300
+        && (request.resource.data.instagram == '' || request.resource.data.instagram.matches('https://[^ ]+'))
+        && request.resource.data.tiktok is string && request.resource.data.tiktok.size() <= 300
+        && (request.resource.data.tiktok == '' || request.resource.data.tiktok.matches('https://[^ ]+'))
+        && request.resource.data.snapchat is string && request.resource.data.snapchat.size() <= 300
+        && (request.resource.data.snapchat == '' || request.resource.data.snapchat.matches('https://[^ ]+'));
+      allow delete: if false;
+    }
+    // أكواد الخصم: قراءة عامة للتحقق عند الاشتراك، كتابة مالك فقط.
+    match /platform/coupons {
+      allow read: if true;
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['items','updatedAt'])
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 100;
+      allow delete: if false;
+    }
+    // تنبيهات داخل البوابة بجرس وشارة وسجل قراءة: إنشاء مالك، قراءة صاحبها.
+    match /notifications/{id} {
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(['uid','email','subscriptionNo','title','body','type','priority','audience','batchId','displayDays','expiresAt','status','archived','readAt','sentBy','createdAt'])
+        && request.resource.data.uid is string && request.resource.data.uid.size() > 0 && request.resource.data.uid.size() <= 128
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120
+        && request.resource.data.subscriptionNo is string && request.resource.data.subscriptionNo.size() <= 20
+        && request.resource.data.title is string && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() >= 3 && request.resource.data.body.size() <= 1000
+        && request.resource.data.type in ['general','service','billing','offer','security']
+        && request.resource.data.priority in ['normal','high','urgent']
+        && request.resource.data.audience in ['single','active','inactive','all']
+        && request.resource.data.batchId is string && request.resource.data.batchId.size() <= 40
+        && request.resource.data.displayDays is number && request.resource.data.displayDays >= 1 && request.resource.data.displayDays <= 90
+        && request.resource.data.expiresAt is string && request.resource.data.expiresAt.size() <= 40
+        && request.resource.data.status == 'unread'
+        && request.resource.data.archived == false
+        && request.resource.data.readAt == ''
+        && request.resource.data.sentBy == myEmail()
+        && request.resource.data.createdAt == request.time;
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isOwner());
+      allow update: if isOwner()
+        || (signedIn() && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','archived','readAt'])
+          && request.resource.data.status in ['unread','read','archived']
+          && request.resource.data.archived is bool
+          && request.resource.data.readAt is string && request.resource.data.readAt.size() <= 40);
+      allow delete: if false;
+    }
+    // بريد داخلي ثنائي: المشترك يراسل المالك فقط، والمالك يراسل أي مشترك.
+    match /messages/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['fromUid','fromEmail','fromName','toUid','toEmail','toName','subject','body','replyToId','status','readAt','archivedByFrom','archivedByTo','createdAt'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.fromEmail == myEmail()
+        && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 120
+        && request.resource.data.toUid is string && request.resource.data.toUid.size() > 0 && request.resource.data.toUid.size() <= 128
+        && request.resource.data.toEmail is string && request.resource.data.toEmail.size() <= 120
+        && request.resource.data.toName is string && request.resource.data.toName.size() <= 120
+        && (isOwner() || (request.resource.data.toUid == 'owner'
+             && request.resource.data.toEmail == 'halshuhiyb@gmail.com'))
+        && request.resource.data.subject is string && request.resource.data.subject.size() >= 3 && request.resource.data.subject.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() >= 3 && request.resource.data.body.size() <= 2000
+        && request.resource.data.replyToId is string && request.resource.data.replyToId.size() <= 64
+        && request.resource.data.status == 'unread'
+        && request.resource.data.readAt == ''
+        && request.resource.data.archivedByFrom == false
+        && request.resource.data.archivedByTo == false
+        && request.resource.data.createdAt == request.time;
+      allow read: if signedIn() && (isOwner()
+        || resource.data.fromUid == request.auth.uid
+        || resource.data.toUid == request.auth.uid);
+      allow update: if signedIn()
+        && (isOwner() || resource.data.fromUid == request.auth.uid
+            || resource.data.toUid == request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status','readAt','archivedByFrom','archivedByTo'])
+        && request.resource.data.status in ['unread','read']
+        && request.resource.data.readAt is string && request.resource.data.readAt.size() <= 40
+        && request.resource.data.archivedByFrom is bool
+        && request.resource.data.archivedByTo is bool
+        && (isOwner() || resource.data.toUid == request.auth.uid
+            || request.resource.data.status == resource.data.status)
+        && (isOwner() || resource.data.fromUid == request.auth.uid
+            || request.resource.data.archivedByFrom == resource.data.archivedByFrom)
+        && (isOwner() || resource.data.toUid == request.auth.uid
+            || request.resource.data.archivedByTo == resource.data.archivedByTo);
+      allow delete: if false;
+    }
+    // تذاكر دعم: العميل يفتح ويرد على تذاكره، والمالك يرد ويغير الحالة.
+    match /supportTickets/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == myEmail()
+        && request.resource.data.status == 'new'
+        && request.resource.data.keys().hasOnly(['no','uid','email','subject','category','priority','message','status','replies','createdAt','updatedAt'])
+        && request.resource.data.no is string && request.resource.data.no.size() <= 30
+        && request.resource.data.subject is string && request.resource.data.subject.size() >= 3 && request.resource.data.subject.size() <= 120
+        && request.resource.data.category in ['general','billing','technical','account']
+        && request.resource.data.priority in ['low','normal','high']
+        && request.resource.data.message is string && request.resource.data.message.size() >= 10 && request.resource.data.message.size() <= 2000
+        && request.resource.data.replies is list && request.resource.data.replies.size() == 0
+        && request.resource.data.createdAt == request.time;
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isOwner());
+      allow update: if signedIn()
+        && (resource.data.uid == request.auth.uid || isOwner())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies','status','updatedAt'])
+        && request.resource.data.status in ['new','processing','waiting','resolved','closed','archived']
+        && request.resource.data.replies is list && request.resource.data.replies.size() <= 100;
+      allow delete: if false;
+    }
+    // ربط مساعد الويندوز: رمز لمرة واحدة 30 دقيقة بموافقة بيانات تقنية فقط.
+    match /assistantLinks/{code} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','email','status','consent','createdAt','expiresAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == myEmail()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.consent == true
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(1, 'h');
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isOwner());
+      allow update: if
+        (resource.data.status == 'pending'
+          && request.time < resource.data.expiresAt
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status','scan','completedAt'])
+          && request.resource.data.status == 'done'
+          && request.resource.data.scan is string
+          && request.resource.data.scan.size() >= 10
+          && request.resource.data.scan.size() <= 60000
+          && request.resource.data.completedAt is timestamp
+          && request.resource.data.completedAt <= request.time + duration.value(5, 'm')
+          && request.resource.data.completedAt >= resource.data.createdAt)
+        || (signedIn() && resource.data.uid == request.auth.uid
+          && resource.data.status == 'done'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'consumed')
+        || isOwner();
+      allow delete: if false;
+    }
+    // إحالة بكود فقط: قراءة عامة للتحقق عند التسجيل (لا بريد هنا)،
+    // المشترك ينشئ كوده مجانياً، والمالك يزامن باقته المدفوعة، والجديد
+    // يزيد العدّاد والانتهاء 10 أيام داخل معاملة التسجيل مع referrals فقط.
+    match /referralCodes/{code} {
+      allow read: if true;
+      allow create: if isOwner()
+        || (signedIn()
+          && request.resource.data.keys().hasOnly(['uid','code','planId','paidExpiresAt','usedCount','createdAt','updatedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.code == code
+          && code.matches('REF-[A-Z0-9]{5}-[A-Z0-9]{5}')
+          && request.resource.data.planId == 'free'
+          && request.resource.data.paidExpiresAt == null
+          && request.resource.data.usedCount == 0
+          && request.resource.data.createdAt == request.time);
+      allow update: if isOwner()
+        || (signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['usedCount','paidExpiresAt','updatedAt'])
+          && resource.data.uid != request.auth.uid
+          && resource.data.planId in ['basic','family','smallbiz']
+          && resource.data.paidExpiresAt is timestamp
+          && resource.data.paidExpiresAt > request.time
+          && resource.data.usedCount < 5
+          && request.resource.data.usedCount == resource.data.usedCount + 1
+          && request.resource.data.usedCount <= 5
+          && request.resource.data.paidExpiresAt == resource.data.paidExpiresAt + duration.value(10, 'd')
+          && request.resource.data.updatedAt == request.time
+          && getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.referrerUid == resource.data.uid
+          && getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.referrerCode == code
+          && getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.status == 'pendingReward'
+          && getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.planId == resource.data.planId);
+      allow delete: if false;
+    }
+    match /referrals/{inviteeUid} {
+      allow read: if isOwner() || (signedIn() && request.auth.uid == inviteeUid);
+      allow create: if signedIn() && request.auth.uid == inviteeUid
+        && request.resource.data.keys().hasOnly(['inviteeUid','referrerUid','referrerCode','planId','status','createdAt'])
+        && request.resource.data.inviteeUid == inviteeUid
+        && request.resource.data.referrerUid is string
+        && request.resource.data.referrerUid != inviteeUid
+        && request.resource.data.referrerCode is string
+        && request.resource.data.referrerCode.matches('REF-[A-Z0-9]{5}-[A-Z0-9]{5}')
+        && request.resource.data.planId in ['basic','family','smallbiz']
+        && request.resource.data.status == 'pendingReward'
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/referralCodes/$(request.resource.data.referrerCode)).data.uid == request.resource.data.referrerUid;
       allow update: if isOwner();
       allow delete: if false;
     }

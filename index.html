@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.15.1</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.17.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -122,7 +122,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.15.1</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.17.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -130,7 +130,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
     <option value="sand">رملي</option><option value="violet">بنفسجي</option>
   </select>
   <button class="btn sm" id="btnInstallApp" type="button" onclick="installApp()">📲 ثبّت التطبيق</button>
-  <span id="authBtns"></span>
+  <span id="bellBtn"></span> <span id="authBtns"></span>
 </div></header>
 <div id="updateNotice" role="alert"><span id="updateNoticeText"></span><button id="btnApplyUpdate" type="button" class="btn sm primary">حدّث الآن 🔄</button><button id="btnDismissUpdate" type="button" class="btn sm" aria-label="إخفاء تنبيه النسخة الجديدة">✕ إخفاء</button></div>
 <main class="wrap" id="app"><p class="muted" style="text-align:center;padding:40px">جارٍ التحميل…</p></main>
@@ -158,7 +158,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.15.1";
+var APP_VERSION="1.17.0";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -1379,7 +1379,7 @@ function fillContactTemplate(tpl,tenant,sub,planName,promotion){
 }
 function contactRows(tenants,subs,plans,filter,query,promoOnly,today){
   var q=String(query||"").trim().toLowerCase(),qDigits=(normalizePhone(q).replace(/\D/g,"")||q.replace(/\D/g,"")).replace(/^0(?=5)/,"");
-  return (tenants||[]).filter(function(t){return t&&!t.archived;}).map(function(t){
+  return (tenants||[]).filter(function(t){return t&&!t.archived&&!t.ownerFree;}).map(function(t){
     var sub=(subs||[]).find(function(x){return x.tenantId===t.id&&!x.archived;})||null;
     var plan=(plans||[]).find(function(x){return sub&&x.id===sub.planId;})||null;
     return {tenant:t,sub:sub,plan:plan,active:subscriptionActive(sub,today),
@@ -1589,6 +1589,142 @@ function friendlySaveError(e){
     return "انتهت مهلة الاتصال قبل إتمام الحفظ: تحقق من الإنترنت وحاول مجدداً.";
   return "تعذر إتمام الحفظ"+(msg?": "+msg:"")+". حدّث الصفحة وحاول مجدداً، وإن تكرر أخبرنا بنص هذا السبب.";
 }
+
+/* ---------- توحيد 1.17.0 مع حِصن الشبكة: دوال نقية ---------- */
+// بيانات التواصل العامة الافتراضية: ظاهرة فوراً قبل أي حفظ، والمحرر للمالك
+// يحفظ في platform/contact (قراءة عامة، كتابة مالك بحقول بيضاء في القواعد).
+var DEFAULT_CONTACT={mobile:"+966564982296",email:"halshuhib@gmail.com",
+  instagram:"https://instagram.com/halshuhiyb",snapchat:"https://snapchat.com/add/halshuhiyb",
+  tiktok:"https://tiktok.com/@halshuhiyb",facebook:"https://facebook.com/halshuhiyb2"};
+var CONTACT_SERVICES=[
+  {name:"حِصن الشبكة",desc:"حماية وإدارة شبكة منزلك ومودمك",url:"https://halshuhib.github.io/netguard-pro/"},
+  {name:"شبكتي المنزلية",desc:"أعضاء وأبناء وضيوف وأجهزة واستهلاك",url:"https://halshuhib.github.io/home-net/"},
+  {name:"حافلتي الذكية",desc:"اشتراكات النقل المدرسي وتتبع الحافلات",url:"https://halshuhib.github.io/smart-bus/"},
+  {name:"التقويم السعودي",desc:"هجري وميلادي ورواتب وإجازات",url:"https://halshuhib.github.io/saudi-calendar/"}];
+function normalizeContact(c){
+  var d=DEFAULT_CONTACT,out={},k;
+  for(k in d)out[k]=d[k];
+  if(c&&typeof c==="object"){for(k in d){var v=String(c[k]==null?"":c[k]).trim();
+    if(v)out[k]=v;}}
+  if(!/^\+\d{8,15}$/.test(out.mobile))out.mobile=d.mobile;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(out.email))out.email=d.email;
+  ["instagram","snapchat","tiktok","facebook"].forEach(function(f){
+    if(out[f]&&!isHttpsUrl(out[f]))out[f]=d[f];});
+  return out;
+}
+function validateContactInput(c){
+  var errs=[];c=c||{};
+  if(!/^\+\d{8,15}$/.test(String(c.mobile||"").trim()))
+    errs.push("رقم الجوال بصيغة دولية مثل +9665xxxxxxxx");
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(c.email||"").trim()))
+    errs.push("بريد إلكتروني صحيح");
+  ["instagram","snapchat","tiktok","facebook"].forEach(function(f){
+    var v=String(c[f]||"").trim();
+    if(v&&!isHttpsUrl(v))errs.push("رابط "+f+" يجب أن يبدأ بـ https:// أو يُترك فارغاً");});
+  return errs;
+}
+// أكواد الخصم: مدة أيام أقلها 5 يحسب النظام انتهاءها، افتراضيها بلا خصم،
+// المخفي يعمل بالكتابة فقط، وكود باقة لا يُسجل في غيرها.
+function couponExpiryFromDays(days,today){return addDays(today||todayStr(),Math.max(5,Math.round(Number(days)||0)));}
+function validateCouponInput(c,today){
+  var errs=[];c=c||{};
+  if(!/^[A-Za-z0-9-]{3,24}$/.test(String(c.code||"").trim()))
+    errs.push("الكود حروف وأرقام وشرطة، من 3 إلى 24 رمزاً");
+  var pct=Number(c.pct);
+  if(!(pct>=1&&pct<=90))errs.push("نسبة الخصم من 1 إلى 90%");
+  if(!(Number(c.days)>=5))errs.push("مدة الكود بالأيام وأقلها 5 أيام");
+  return errs;
+}
+function couponLive(c,today){
+  if(!c||c.archived||c.active===false)return false;
+  var t=today||todayStr();
+  if(c.expiresAt&&String(c.expiresAt)<t)return false;
+  if(c.startsAt&&String(c.startsAt)>t)return false;
+  return true;
+}
+function findCoupon(coupons,code){
+  var q=String(code||"").trim().toUpperCase();if(!q)return null;
+  return (coupons||[]).find(function(c){return String(c.code||"").toUpperCase()===q;})||null;
+}
+// يعيد {ok,reason,coupon,price,discount} — يفرض نطاق الباقة قبل التسجيل لا بعده
+function applyCoupon(coupons,code,planId,basePrice,today,hasPromotion){
+  var c=findCoupon(coupons,code);
+  if(!c)return{ok:false,reason:"هذا الكود غير موجود؛ راجع كتابته أو اختر «بلا خصم»."};
+  if(!couponLive(c,today))return{ok:false,reason:"هذا الكود منتهٍ أو موقوف حالياً."};
+  if(c.planId&&c.planId!=="all"&&c.planId!==planId)
+    return{ok:false,reason:"هذا الكود خاص بباقة أخرى ولا يُسجل في هذه الباقة."};
+  if(hasPromotion)return{ok:false,reason:"عليك عرض موسمي فاعل الآن، فلا تُطبق أكواد الخصم معه حتى لا يتضاعف الخصم."};
+  var base=Math.max(0,Number(basePrice)||0);
+  var discount=Math.round(base*Number(c.pct||0))/100;
+  return{ok:true,coupon:c,discount:discount,price:Math.round((base-discount)*100)/100,
+    reason:"طُبّق كود "+String(c.code).toUpperCase()+" بخصم "+c.pct+"%"};
+}
+function visibleCoupons(coupons,planId,today){
+  return (coupons||[]).filter(function(c){return !c.hidden&&couponLive(c,today)
+    &&(!c.planId||c.planId==="all"||c.planId===planId);});
+}
+// الإحالة: كود فقط، نفس باقة صاحب الكود المدفوعة 10 أيام، صاحب الكود +10، حد 5
+var REFERRAL_DAYS=10,REFERRAL_MAX=5;
+function referralCodeFor(uidv){
+  var s=String(uidv||"").replace(/[^A-Za-z0-9]/g,"").toUpperCase();
+  while(s.length<10)s+="X";
+  return "REF-"+s.slice(0,5)+"-"+s.slice(5,10);
+}
+function referralEligible(rec,todayMs){
+  if(!rec)return{ok:false,reason:"كود الإحالة غير موجود؛ راجع كتابته أو اتركه فارغاً."};
+  if(!rec.planId||rec.planId==="free")
+    return{ok:false,reason:"صاحب هذا الكود ليس مشتركاً مدفوعاً سارياً، فلا تمنح الإحالة الآن."};
+  var exp=rec.paidExpiresAt&&rec.paidExpiresAt.toDate?rec.paidExpiresAt.toDate().getTime()
+    :(rec.paidExpiresAt?new Date(rec.paidExpiresAt).getTime():0);
+  if(!exp||exp<=(todayMs||Date.now()))
+    return{ok:false,reason:"اشتراك صاحب الكود غير سارٍ حالياً، فلا تمنح الإحالة الآن."};
+  if(Number(rec.usedCount||0)>=REFERRAL_MAX)
+    return{ok:false,reason:"بلغ هذا الكود حد استخدامه ("+REFERRAL_MAX+" مرات)."};
+  return{ok:true,planId:rec.planId,days:REFERRAL_DAYS,remaining:REFERRAL_MAX-Number(rec.usedCount||0)};
+}
+function subscriptionNoFor(tenantId){
+  var s=String(tenantId||"").replace(/[^A-Za-z0-9]/g,"").toUpperCase();
+  while(s.length<10)s+="0";
+  return "HN-"+s.slice(0,5)+"-"+s.slice(5,10);
+}
+function daysLeft(endsAt,today){
+  if(!endsAt)return null;
+  var a=new Date(String(endsAt).slice(0,10)+"T12:00:00"),b=new Date((today||todayStr())+"T12:00:00");
+  return Math.round((a-b)/86400000);
+}
+var TICKET_STATUS={new:"جديدة",processing:"قيد المعالجة",waiting:"بانتظار ردك",resolved:"تم الحل",closed:"مغلقة",archived:"مؤرشفة"};
+var MODEM_GUIDES={
+  huawei:{name:"هواوي / بروفي (Huawei / Brovi)",steps:["اتصل بشبكة المودم واي فاي أو بكيبل.","افتح المتصفح على عنوان البوابة المكتوب على ملصق المودم (غالباً 192.168.8.1 أو 192.168.1.1).","سجّل الدخول ببيانات الملصق، ثم غيّر كلمة مرور الإدارة وكلمة مرور الواي فاي.","فعّل التحديث التلقائي إن وجد، وأعد التشغيل مرة أسبوعياً."]},
+  zte:{name:"زد تي إي (ZTE)",steps:["اتصل بشبكة المودم، وافتح 192.168.0.1 أو عنوان الملصق.","سجّل الدخول ببيانات الملصق وغيّر كلمات المرور.","من إعدادات الواي فاي اختر قناة أقل ازدحاماً أو اتركها تلقائية.","احفظ نسخة من الإعدادات قبل أي تعديل كبير."]},
+  tplink:{name:"تي بي لينك (TP-Link)",steps:["اتصل بالراوتر وافتح tplinkwifi.net أو 192.168.0.1.","أنشئ كلمة مرور إدارة قوية عند أول دخول.","حدّث البرنامج الثابت من صفحة التحديث، ولا تفصل الكهرباء أثناءه.","فعّل شبكة الضيوف منفصلة عن شبكتك الأساسية."]},
+  nokia:{name:"نوكيا (Nokia)",steps:["اتصل بالمودم وافتح عنوان البوابة على الملصق.","سجّل الدخول وغيّر كلمة مرور الإدارة والواي فاي.","ضع المودم قرب نافذة وبعيداً عن المعادن لاستقبال أفضل.","أعد التشغيل إن ضعف الاتصال فجأة قبل أي خطوة أخرى."]},
+  generic:{name:"مودم آخر / عام",steps:["عنوان البوابة وبيانات الدخول على ملصق المودم أسفله.","غيّر كلمة مرور الإدارة وكلمة مرور الواي فاي فوراً.","لا تشارك كلمة شبكتك الأساسية؛ فعّل شبكة ضيوف للزوار.","إن نسيت كلمة الإدارة فزر إعادة الضبط بالمشبك 10 ثوانٍ يعيد بيانات الملصق."]}};
+var SETUP_HELP={
+  slow:{name:"الإنترنت بطيء",steps:["قس سرعتك من خدمة قياس السرعة في الصفحة الرئيسية وقارنها بباقتك.","قرّب من المودم وأعد القياس: إن تحسنت كثيراً فالمشكلة تغطية، وجرّب خريطة الغرف.","أعد تشغيل المودم 30 ثانية ثم جرّب.","راجع الأجهزة المتصلة: جهاز غريب قد يستهلك باقتك."]},
+  disconnect:{name:"ينقطع الاتصال",steps:["لاحظ: ينقطع عن كل الأجهزة أم جهاز واحد؟","إن كان الكل: أعد تشغيل المودم وتحقق من حرارة مكانه وتهويته.","إن كان جهازاً واحداً: انسَ الشبكة فيه وأعد الاتصال.","جرّب قناة واي فاي أخرى من إعدادات المودم."]},
+  kids:{name:"أريد ضبط أبنائي",steps:["أضف كل ابن عضواً من تبويب الأعضاء وحدد حداً يومياً وموعد نوم.","انقل أجهزة كل ابن إليه من تبويب الأجهزة.","فعّل وضع التركيز وقت المذاكرة، وسيعود كل شيء وحده بعد المدة.","تذكّر بصدق: التنفيذ الفعلي على الشبكة يحتاج بوابة المنزل أو مساعد الربط."]},
+  guests:{name:"ضيوف عندي",steps:["فعّل شبكة الضيوف من تبويبها وحدد مدة انتهاء.","شارك رمز QR بدل نطق كلمة المرور.","بعد مغادرتهم أوقف الشبكة أو جدّد كلمتها."]},
+  unknown:{name:"جهاز غريب متصل",steps:["من رادار الأجهزة راجع الجهاز غير المصنّف.","إن لم تعرفه: غيّر كلمة مرور الواي فاي فوراً.","أعد توصيل أجهزتك المعروفة، وصنّف كل جهاز باسمه."]}};
+function fiberVerdict(planMbps,measuredMbps){
+  var p=Number(planMbps)||0,m=Number(measuredMbps);
+  if(p<=0)return{ok:false,label:"أدخل سرعة باقتك التعاقدية أولاً"};
+  if(!(m>=0)||measuredMbps===""||measuredMbps==null)
+    return{ok:true,label:"المتوقع سلكياً قريب من "+p+" Mbps، وواي فاي أقل بحسب البعد والجدران — قس سرعتك ثم قارن"};
+  var ratio=m/p;
+  if(ratio>=0.85)return{ok:true,label:"ممتاز: قياسك "+m+" من "+p+" Mbps ضمن المتوقع"};
+  if(ratio>=0.5)return{ok:true,label:"متوسط: قياسك "+m+" من "+p+" Mbps — جرّب سلكياً وبقرب المودم قبل مراجعة المشغّل"};
+  return{ok:true,label:"منخفض: قياسك "+m+" من "+p+" Mbps — أعد التشغيل وقس سلكياً، وإن بقي كذلك راجع مشغّلك"};
+}
+var UNIFY_POLICIES=[
+  ["بياناتك وخصوصيتك","نجمع بيانات تقنية فقط وبموافقتك: إعدادات شبكتك وأسماء أجهزتك وحجوم استهلاك إجمالية. لا محتوى تصفح إطلاقاً: لا مواقع ولا صفحات ولا رسائل."],
+  ["الترويج","رسائل الإعلانات والترويج تصل فقط من وافق عليها عند التسجيل، ويمكنك سحب موافقتك من بطاقة بيانات التواصل في لوحتك. رسائل الخدمة (انتهاء اشتراك، رد دعم) تصلك دائماً."],
+  ["الدفع والتفعيل","الدفع بالتحويل البنكي أو المحافظ برقم الجوال خارج المنصة، وإرفاق إثبات التحويل اختياري (واتساب المنصة يكفي). يُفعَّل اشتراكك بعد استلام المبلغ واعتماد الإدارة، ويصلك تنبيه قبل انتهاء اشتراكك أو تجربتك."],
+  ["انتهاء الاشتراك","عند انتهاء التجربة أو الاشتراك ترجع للمجانية دون فقد بياناتك؛ تبقى بياناتك للقراءة والنسخة الاحتياطية حتى تجدد."],
+  ["الأرشفة لا الحذف","لا نحذف بياناتك إطلاقاً؛ ما لا تحتاجه يُؤرشف ويمكن استعادته."],
+  ["أكواد الخصم","الافتراضي دائماً بلا خصم حتى تختار كوداً وتضغط «تطبيق». الكود المخفي يعمل بالكتابة، وكود باقة معينة لا يُسجل في غيرها، ولا تُطبق الأكواد مع عرض موسمي فاعل."],
+  ["الإحالة","كود فقط عند إنشاء الحساب: إن كان صاحب الكود مشتركاً مدفوعاً سارياً أخذت نفس باقته 10 أيام ثم رجعت للمجانية، وأخذ صاحب الكود 10 أيام إضافية، بحد 5 استخدامات، ولا إحالة ذاتية أو مكررة."],
+  ["حدود التحكم بالمودم","المنصة تدير الإعدادات وتصدر الأوامر؛ تنفيذها فعلياً على مودمك بانتظار مساعد المنزل أو البوابة الوسيطة، ولا ندّعي تنفيذاً لم يحدث. بيانات دخول مودمك إن حفظتها فمشفرة على جهازك فقط بعبارة سرية تختارها وقابلة للحذف."]];
+
 /*PURE-END*/
 
 const firebaseReady = !String(FIREBASE_CONFIG.apiKey).includes("REPLACE_ME") && typeof firebase!=="undefined";
@@ -1599,7 +1735,8 @@ const S={user:null,profile:null,role:null,tenantId:null,tenant:null,sub:null,
   plans:JSON.parse(JSON.stringify(DEFAULT_PLANS)),ads:[],settings:Object.assign({},DEFAULT_SETTINGS),
   homes:[],members:[],devices:[],guestNetworks:[],commands:[],usage:[],adsOwn:[],
   allTenants:[],allSubs:[],allTenantAds:[],routerRequests:[],tab:"overview",myTab:"overview",billingPeriod:"yearly",ownerBillingPeriod:"yearly",msg:"",err:"",
-  contactFilter:"all",contactQuery:"",contactSelected:{},contactTemplate:"renewal",contactSubject:"",contactBody:"",editingPromoId:""};
+  contactFilter:"all",contactQuery:"",contactSelected:{},contactTemplate:"renewal",contactSubject:"",contactBody:"",editingPromoId:"",
+  contact:Object.assign({},DEFAULT_CONTACT),coupons:[],notifications:[],messages:[],tickets:[],myReferral:null,allReferrals:[],appliedCoupon:null,assistantCode:""};
 const COLLS=["homes","members","devices","guestNetworks","commands","usage","adsOwn"];
 const $=id=>document.getElementById(id);
 const planById=id=>S.plans.find(p=>p.id===id)||null;
@@ -1674,7 +1811,8 @@ function renderLogoFooter(appearance){
   if(footer){
     footer.innerHTML=(a.images.footer?`<img src="${esc(a.images.footer)}" alt="">`:"")
       +esc(a.texts.footerText)
-      +`<br>لا نجمع محتوى تصفحك إطلاقاً: لا مواقع ولا صفحات ولا رسائل؛ فقط إعدادات الشبكة وأسماء الأجهزة وحجوم استهلاك إجمالية إن أبلغتها البوابة.`;
+      +`<br>لا نجمع محتوى تصفحك إطلاقاً: لا مواقع ولا صفحات ولا رسائل؛ فقط إعدادات الشبكة وأسماء الأجهزة وحجوم استهلاك إجمالية إن أبلغتها البوابة.`
+      +(typeof contactFooterHtml==="function"?contactFooterHtml():"");
   }
 }
 function sectionImageHtml(key,cls){
@@ -1699,6 +1837,7 @@ async function loadPublic(){
     if(st.exists)S.settings=Object.assign({},DEFAULT_SETTINGS,st.data());
     applyAppearance(currentAppearance());cacheAppearance(currentAppearance());
   }catch(e){/* تبقى الخطط الافتراضية ظاهرة للزائر */}
+  await loadUnifyPublic();
 }
 async function loadTenantData(tid){
   const t=await db.doc("tenants/"+tid).get(); S.tenant=t.exists?Object.assign({id:t.id},t.data()):null;
@@ -1728,6 +1867,9 @@ async function seedIfEmpty(){
   if(pl.empty){const b=db.batch();DEFAULT_PLANS.forEach(p=>b.set(db.doc("plans/"+p.id),p));await b.commit();}
   const st=await db.doc("platform/settings").get();
   if(!st.exists)await db.doc("platform/settings").set(DEFAULT_SETTINGS);
+  try{const ct=await db.doc("platform/contact").get();
+    if(!ct.exists)await db.doc("platform/contact").set(Object.assign({},DEFAULT_CONTACT,
+      {updatedAt:firebase.firestore.FieldValue.serverTimestamp()}));}catch(e){/* قبل نشر القواعد: الافتراضيات ظاهرة */}
 }
 /* مزامنة فروق: كتابة الجديد/المتغير، وأرشفة المختفي — دون حذف أبداً */
 async function syncDiff(path,localItems){
@@ -1771,8 +1913,10 @@ async function onAuth(user){
       }
       if(prof.exists){S.profile=Object.assign({id:user.uid},prof.data());S.role=S.profile.role;S.tenantId=S.profile.tenantId||null;}
       if(isOwnerEmail)S.role="owner";
-      if(S.role==="owner"){await seedIfEmpty();await loadOwnerData();S.tenantId=user.uid;try{await loadTenantData(user.uid);}catch(e){S.tenant=null;S.sub=null;}}
+      if(S.role==="owner"){await seedIfEmpty();await loadOwnerData();S.tenantId=user.uid;try{await loadTenantData(user.uid);}catch(e){S.tenant=null;S.sub=null;}
+        await ownerSyncReferrals();}
       else if(S.role==="tenantAdmin"&&S.tenantId)await loadTenantData(S.tenantId);
+      await loadInbox();
     }catch(e){S.err="تعذر تحميل حسابك: "+e.message;}
   }
   S.tab="overview";render();
@@ -1800,21 +1944,55 @@ async function doSubscribe(planId,period){period=period==="monthly"?"monthly":"y
     const li=$("li_email");if(li)li.value=email;return;}
   if(!name||!email||pw.length<6){notify("أكمل الاسم والبريد وكلمة مرور من 6 أحرف فأكثر.");return;}
   if(!validPhone(phone)){notify("أدخل رقم جوال صحيحاً بصيغة سعودية مثل 05xxxxxxxx أو دولية مثل +9665xxxxxxxx، لنتمكن من التواصل معك بشأن اشتراكك.");return;}
+  if($("su_terms")&&!$("su_terms").checked){notify("وافق على الشروط والخصوصية وسياسات المنصة أولاً بتأشير مربع الموافقة.");return;}
+  const couponTyped=$("su_coupon")?$("su_coupon").value.trim():"";
+  if(couponTyped&&(!S.appliedCoupon||S.appliedCoupon.code!==couponTyped.toUpperCase()||S.appliedCoupon.planId!==planId)){
+    notify("كتبت كود خصم ولم تعتمده: اضغط «تطبيق» بجانبه أولاً، أو امسحه ليكون بلا خصم.");return;}
+  const referralCode=$("su_referral")?$("su_referral").value.trim().toUpperCase():"";
+  let referralRec=null,referralInfo=null;
+  if(referralCode){
+    try{const rd=await db.doc("referralCodes/"+referralCode).get();
+      referralRec=rd.exists?Object.assign({id:rd.id},rd.data()):null;}catch(e){referralRec=null;}
+    referralInfo=referralEligible(referralRec);
+    if(!referralInfo.ok){notify(referralInfo.reason+" صحّح الكود أو امسحه وتابع دون إحالة.");return;}
+    if(S.appliedCoupon){notify("مع الإحالة تأخذ باقة صاحب الكود مجاناً 10 أيام، فلا يُطبق كود خصم معها؛ امسح أحدهما.");return;}
+  }
   try{
     const cred=await auth.createUserWithEmailAndPassword(email,pw);
     const uidv=cred.user.uid,tid=uidv; // معرف المشترك = معرف حسابه: عزل صارم وبساطة
-    const ends=addDays(todayStr(),TRIAL_DAYS);
-    await db.doc("tenants/"+tid).set({name,contactEmail:email,contactPhone:phone,city,marketingConsent,lastContactAt:null,planId,billingPeriod:period,archived:false,simQuotaGB:0,quotaAlertPct:80,createdAt:new Date().toISOString()});
+    const effPlanId=referralInfo?referralInfo.planId:planId;
+    const ends=addDays(todayStr(),referralInfo?REFERRAL_DAYS:TRIAL_DAYS);
+    await db.doc("tenants/"+tid).set({name,contactEmail:email,contactPhone:phone,city,marketingConsent,lastContactAt:null,planId:effPlanId,chosenPlanId:planId,referralCodeUsed:referralCode||"",billingPeriod:period,archived:false,simQuotaGB:0,quotaAlertPct:80,createdAt:new Date().toISOString()});
     await db.doc("users/"+uidv).set({email,name,phone,city,marketingConsent,role:"tenantAdmin",tenantId:tid});
-    const _pr=planPricing(planById(planId)||{},S.settings);
-    const _pp=promoPricing(planById(planId)||{},period,S.settings,allPromotions());
-    await db.doc("subscriptions/"+tid).set({tenantId:tid,planId,billingPeriod:period,
-      price:_pp.price,priceBefore:_pp.basePrice,promotion:_pp.promotion,
+    const _pr=planPricing(planById(effPlanId)||{},S.settings);
+    const _pp=promoPricing(planById(effPlanId)||{},period,S.settings,allPromotions());
+    const _coupon=S.appliedCoupon||null;
+    await db.doc("subscriptions/"+tid).set({tenantId:tid,planId:effPlanId,billingPeriod:period,
+      price:referralInfo?0:(_coupon?_coupon.price:_pp.price),priceBefore:_pp.basePrice,promotion:_pp.promotion,
+      coupon:_coupon?{code:_coupon.code,pct:_coupon.pct,discount:_coupon.discount}:null,
+      referral:referralInfo?{code:referralCode,planId:effPlanId,days:REFERRAL_DAYS}:null,
       annualDiscountPct:_pr.discountPct,annualSaving:_pr.saving,
       status:"trial",startsAt:todayStr(),endsAt:ends,paymentLog:[],archived:false});
+    if(referralInfo&&referralRec){
+      const batch=db.batch();
+      const expDate=referralRec.paidExpiresAt&&referralRec.paidExpiresAt.toDate?referralRec.paidExpiresAt.toDate():new Date(referralRec.paidExpiresAt);
+      batch.update(db.doc("referralCodes/"+referralCode),{
+        usedCount:Number(referralRec.usedCount||0)+1,
+        paidExpiresAt:firebase.firestore.Timestamp.fromDate(new Date(expDate.getTime()+REFERRAL_DAYS*86400000)),
+        updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      batch.set(db.doc("referrals/"+uidv),{inviteeUid:uidv,referrerUid:referralRec.uid,
+        referrerCode:referralCode,planId:effPlanId,status:"pendingReward",
+        createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+      await batch.commit();
+    }
+    S.appliedCoupon=null;
     await db.doc("tenants/"+tid+"/homes/home_main").set({name:homeName,address:"",routerModel:"",gatewayToken:uid("gw"),gatewayStatus:"unknown",gatewayLastSeen:null,archived:false});
     closeModal();await onAuth(cred.user);
-    notify("مرحباً "+name+"! بدأت تجربتك المجانية "+TRIAL_DAYS+" يوماً حتى "+ends+"، وخطتك "+billingPeriodLabel(period)+" بعد التجربة والسداد."+(_pp.promotion?" طُبّق عليك عرض «"+_pp.promotion.name+"» بخصم "+_pp.discountPct+"%: السعر "+_pp.basePrice+" ← "+_pp.price+" ر.س، وحُفظ مع اشتراكك.":""));
+    notify(referralInfo
+      ?"مرحباً "+name+"! بكود الإحالة أخذت باقة «"+((planById(effPlanId)||{}).name||effPlanId)+"» "+REFERRAL_DAYS+" أيام حتى "+ends+" ثم ترجع للمجانية دون فقد بياناتك، وصاحب الكود أخذ +"+REFERRAL_DAYS+" أيام."
+      :"مرحباً "+name+"! بدأت تجربتك المجانية "+TRIAL_DAYS+" يوماً حتى "+ends+"، وخطتك "+billingPeriodLabel(period)+" بعد التجربة والسداد."
+       +(_coupon?" طُبّق كود خصمك "+_coupon.code+" بخصم "+_coupon.pct+"%: السعر "+_pp.basePrice+" ← "+_coupon.price+" ر.س، وحُفظ مع اشتراكك.":"")
+       +(_pp.promotion&&!_coupon?" طُبّق عليك عرض «"+_pp.promotion.name+"» بخصم "+_pp.discountPct+"%: السعر "+_pp.basePrice+" ← "+_pp.price+" ر.س، وحُفظ مع اشتراكك.":""));
   }catch(e){
     if(e.code==="auth/email-already-in-use"&&isOwnerEmailAddress(email,OWNER_EMAIL)){closeModal();openLogin();
       notify("هذا بريد مالك النظام ومسجل أصلاً كمالك. سجّل دخولك، ثم من لوحة المالك اضغط «اشتراكي المجاني».");
@@ -1946,6 +2124,7 @@ function openSubscribe(planId,period){
   ${pwField("su_pw","كلمة المرور (6 أحرف فأكثر)","",{autocomplete:"new-password",name:"hn-new-account-secret"})}
   <label>رقم الجوال (إلزامي للتواصل بشأن اشتراكك)</label><input id="su_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx">
   <label>المدينة (اختياري)</label><input id="su_city" autocomplete="address-level2" placeholder="الأحساء">
+  ${couponFieldHtml(planId)}
   <label style="display:flex;gap:8px;align-items:flex-start"><input id="su_marketing" type="checkbox" style="width:auto;margin-top:4px">
   أوافق على تلقي رسائل الإعلانات والترويج للخدمات بالبريد أو واتساب، ويمكنني إلغاء الموافقة من لوحتي في أي وقت.</label>
   <label>اسم المنزل الأول</label><input id="su_home" placeholder="منزلي">
@@ -2080,7 +2259,8 @@ function marketingHtml(){
   ${premiumServicesHtml()}
   ${freeToolsHtml()}
   ${plansHtml()}
-  <div class="notice info"><strong>حدّ صريح للتحكم الفعلي:</strong> المنصة تدير الإعدادات وتصدر الأوامر، لكن تنفيذها على الشبكة فعلياً (إيقاف عضو، حظر جهاز، تشغيل ضيوف) يتطلب <strong>بوابة وسيطة</strong> في المنزل أو راوتراً مدعوماً يتصل بالمنصة وينفّذ الأوامر المعلّقة. دون بوابة تبقى الأوامر بحالة «بانتظار التنفيذ» ولا ندّعي أنها نُفّذت. وإن كان مصدر اتصالك <strong>نقطة اتصال جوال</strong> بلا مودم، فالإدارة إعداد ومشاركة وتنبيهات واستهلاك باقة، والإيقاف والحظر وحد السرعة يدوياً من جوالك نفسه بخطوات هواوي وأندرويد وآيفون داخل النظام.</div>`;
+  <div class="notice info"><strong>حدّ صريح للتحكم الفعلي:</strong> المنصة تدير الإعدادات وتصدر الأوامر، لكن تنفيذها على الشبكة فعلياً (إيقاف عضو، حظر جهاز، تشغيل ضيوف) يتطلب <strong>بوابة وسيطة</strong> في المنزل أو راوتراً مدعوماً يتصل بالمنصة وينفّذ الأوامر المعلّقة. دون بوابة تبقى الأوامر بحالة «بانتظار التنفيذ» ولا ندّعي أنها نُفّذت. وإن كان مصدر اتصالك <strong>نقطة اتصال جوال</strong> بلا مودم، فالإدارة إعداد ومشاركة وتنبيهات واستهلاك باقة، والإيقاف والحظر وحد السرعة يدوياً من جوالك نفسه بخطوات هواوي وأندرويد وآيفون داخل النظام.</div>
+  ${unifyPublicHtml()}`;
 }
 
 
@@ -3271,14 +3451,15 @@ function ownerMyHomeHtml(){
   if(!S.tenant||!S.sub||!subscriptionActive(S.sub))return ownerFreeCardHtml()+
     `<div class="notice info">بعد الإنشاء تظهر هنا لوحة شبكتك كاملة كمشترك: المنازل والبوابة والأعضاء والأبناء وشبكة الضيوف والأجهزة والاستهلاك،
      مع بقاء لوحة المالك وصلاحياتك كما هي.</div>`;
-  const tabs=[["overview","نظرة عامة"],["homes","المنازل والبوابة"],["members","الأعضاء والأبناء"],["guests","شبكة الضيوف"],["devices","الأجهزة"],["usage","الاستهلاك"],["commands","أوامر البوابة"],["ads","إعلاناتي"],["backup","نسخة احتياطية"]];
+  const tabs=[["overview","نظرة عامة"],["homes","المنازل والبوابة"],["members","الأعضاء والأبناء"],["guests","شبكة الضيوف"],["devices","الأجهزة"],["usage","الاستهلاك"],["commands","أوامر البوابة"],["inbox","🔔 التنبيهات والبريد"],["support","🎫 الدعم"],["more","🧰 خدمات إضافية"],["ads","إعلاناتي"],["backup","نسخة احتياطية"]];
   return ownerFreeCardHtml()+`<h3>لوحة شبكتي — ${esc(S.tenant.name||"")}</h3>`+
     `<div class="tabs">${tabs.map(t=>`<button class="${S.myTab===t[0]?"on":""}" onclick="S.myTab='${t[0]}';render()">${esc(t[1])}</button>`).join("")}</div>`+
     tenantContentHtml(S.myTab);
 }
 function tenantContentHtml(tab){
   return tab==="homes"?homesHtml():tab==="members"?membersHtml():tab==="guests"?guestsHtml():tab==="devices"?devicesHtml()
-    :tab==="usage"?usageHtml():tab==="commands"?commandsHtml():tab==="ads"?myAdsHtml():tab==="backup"?backupHtml():tenantOverview();
+    :tab==="usage"?usageHtml():tab==="commands"?commandsHtml():tab==="inbox"?inboxHtml():tab==="support"?supportHtml()
+    :tab==="more"?tenantMoreHtml():tab==="ads"?myAdsHtml():tab==="backup"?backupHtml():tenantOverview();
 }
 function ownerChartsHtml(){
   const tenants=S.allTenants.filter(t=>!t.archived&&!t.ownerFree);
@@ -4326,6 +4507,806 @@ function backupHtml(){
   <div id="restore_preview"></div></div>`;
 }
 
+
+/* ============================================================
+   توحيد 1.17.0 مع حِصن الشبكة — بتصميم شبكتي وهويتها وماليتها كما هي
+   ============================================================ */
+function contactNow(){return normalizeContact(typeof S!=="undefined"?S.contact:null);}
+function rulesHint(e){
+  return (e&&(e.code==="permission-denied"||String(e.message||"").indexOf("permission")>=0))
+    ?"رفضت قاعدة البيانات الحفظ: غالباً قواعد الخدمات الجديدة لم تُنشر بعد في Firebase (مشروع home-net-a9797). بياناتك المكتوبة باقية، وحاول بعد نشر القواعد."
+    :friendlySaveError(e);
+}
+function downloadText(name,text,type){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:type||"text/plain;charset=utf-8"}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function contactFooterHtml(){
+  const c=contactNow();
+  const soc=[["إنستغرام",c.instagram],["سناب شات",c.snapchat],["تيك توك",c.tiktok],["فيسبوك",c.facebook]]
+    .filter(x=>x[1]).map(x=>`<a href="${esc(x[1])}" target="_blank" rel="noopener">${x[0]}</a>`).join(" · ");
+  return `<div style="text-align:right;max-width:1000px;margin:18px auto 0">
+   <div class="grid">
+    <div class="card"><h4>تواصل معنا</h4>
+     <p class="small">📱 واتساب/جوال: <a href="https://wa.me/${esc(c.mobile.replace(/\D/g,""))}" target="_blank" rel="noopener" dir="ltr">${esc(c.mobile)}</a><br>
+     ✉️ البريد: <a href="mailto:${esc(c.email)}">${esc(c.email)}</a><br>${soc}</p></div>
+    <div class="card"><h4>من خدماتنا</h4><p class="small">${CONTACT_SERVICES.map(s=>
+      `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> — ${esc(s.desc)}`).join("<br>")}</p></div>
+    <div class="card"><h4>مشاريعنا</h4><p class="small">${CONTACT_SERVICES.map(s=>
+      `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(" · ")}
+      <br><button class="btn sm" onclick="openPolicies()">📜 الشروط والخصوصية وسياساتنا</button></p></div>
+   </div></div>`;
+}
+function policiesHtml(){
+  return UNIFY_POLICIES.map(p=>`<h4>${esc(p[0])}</h4><p class="small">${esc(p[1])}</p>`).join("");
+}
+function openPolicies(){
+  $("modal").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal wide">
+   <h3>📜 الشروط والخصوصية وسياسات «شبكتي المنزلية»</h3>${policiesHtml()}
+   <div class="row"><button class="btn primary" onclick="closeModal()">حسناً، فهمت</button></div></div></div>`;
+}
+function modemGuideHtml(){
+  const opts=Object.keys(MODEM_GUIDES).map(k=>`<option value="${k}">${esc(MODEM_GUIDES[k].name)}</option>`).join("");
+  return `<div class="card"><h3>📖 أدلة المودمات خطوة بخطوة</h3>
+   <label>اختر شركة مودمك</label><select id="mg_brand" onchange="showModemGuide()">${opts}</select>
+   <div id="mg_out"></div></div>`;
+}
+function showModemGuide(){
+  const g=MODEM_GUIDES[$("mg_brand").value]||MODEM_GUIDES.generic;
+  $("mg_out").innerHTML=`<ol class="steps">${g.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+   <p class="small muted">بيانات دخول مودمك على ملصقه؛ إن حفظتها عندنا ففي خزنتك المشفرة على جهازك فقط.</p>`;
+}
+function fiberHtml(){
+  return `<div class="card"><h3>🧵 خدمات الألياف الضوئية</h3>
+   <ol class="steps"><li>قبل التركيب: حدد مكان المودم وسط البيت وقرب منفذ الألياف، بعيداً عن المعادن والخزائن المغلقة.</li>
+   <li>يوم التركيب: جرّب السرعة سلكياً أمام الفني وقارنها بباقتك قبل توقيع الاستلام.</li>
+   <li>بعد التركيب: غيّر كلمات المرور، فعّل شبكة ضيوف، وقس التغطية غرفة غرفة بخريطة الغرف.</li>
+   <li>إن ضعفت غرفة بعيدة فمقوّي إشارة أو نقطة وصول سلكية أفضل من تكرار الواي فاي.</li></ol>
+   <div class="row"><span>سرعة باقتك التعاقدية Mbps<input id="fb_plan" type="number" min="0" placeholder="مثال: 300"></span>
+   <span>قياسك الفعلي Mbps (اختياري)<input id="fb_meas" type="number" min="0" placeholder="من قياس السرعة"></span>
+   <button class="btn primary" onclick="fiberCalc()">احسب المتوقع</button></div><div id="fb_out"></div></div>`;
+}
+function fiberCalc(){
+  const v=fiberVerdict($("fb_plan").value,$("fb_meas").value);
+  $("fb_out").innerHTML=`<div class="notice ${v.ok?"info":"err"}">${esc(v.label)}</div>`;
+}
+function setupHelpHtml(){
+  const opts=Object.keys(SETUP_HELP).map(k=>`<option value="${k}">${esc(SETUP_HELP[k].name)}</option>`).join("");
+  return `<div class="card"><h3>🤖 مساعد الإعداد المحلي</h3>
+   <p class="small muted">مساعد بقواعد محلية داخل متصفحك يرتب لك الخطوات؛ ليس ذكاءً سحابياً ولا يرسل بياناتك لأي مكان.</p>
+   <label>ما مشكلتك؟</label><select id="sh_q" onchange="showSetupHelp()">${opts}</select><div id="sh_out"></div></div>`;
+}
+function showSetupHelp(){
+  const h=SETUP_HELP[$("sh_q").value];if(!h)return;
+  $("sh_out").innerHTML=`<ol class="steps">${h.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+   <p class="small">لم تُحل؟ <button class="btn sm" onclick="${S.user?"S.tab='support';render()":"openSubscribe('family')"}">${S.user?"افتح تذكرة دعم":"أنشئ حسابك وافتح تذكرة دعم"}</button>
+   أو راسلنا واتساب <a href="https://wa.me/${esc(contactNow().mobile.replace(/\D/g,""))}" target="_blank" rel="noopener" dir="ltr">${esc(contactNow().mobile)}</a></p>`;
+}
+function docsText(kind){
+  const c=contactNow();
+  if(kind==="developer")return "# وثائق مبرمج «شبكتي المنزلية» — إصدار "+APP_VERSION+"\n\n"+
+   "## البنية\n- صفحة واحدة index.html (عربي RTL) على GitHub Pages: https://halshuhib.github.io/home-net/\n"+
+   "- Firebase home-net-a9797 على Spark المجاني دون Blaze: Auth + Firestore.\n"+
+   "- المالك halshuhiyb@gmail.com بدور owner؛ المشترك tenantAdmin ومعرف مشتركه = uid حسابه (عزل صارم).\n\n"+
+   "## المجموعات\n- platform/settings وplatform/contact وplatform/coupons: قراءة عامة، كتابة مالك بحقول بيضاء.\n"+
+   "- plans وads: قراءة عامة للمفعّل، كتابة مالك؛ عدّ مشاهدات/نقرات بزيادة واحد فقط.\n"+
+   "- tenants/{uid} وفروعها homes/members/devices/guestNetworks/commands/usage/adsOwn: صاحبها أو المالك.\n"+
+   "- subscriptions/{uid}: المشترك ينشئ تجربته trial فقط؛ التفعيل والسداد للمالك.\n"+
+   "- supportTickets وmessages وnotifications وassistantLinks وreferralCodes وreferrals وrouterRequests: بحقول بيضاء وتحقق خادمي، ولا حذف إطلاقاً (أرشفة فقط).\n\n"+
+   "## قواعد لا تُكسر\n- لا قيمة وهمية: حقيقي أو «--» وحالة فارغة. كوبون افتراضيه بلا خصم. المالك ليس مشتركاً في العدّ والإيرادات والتواصل.\n"+
+   "- بيانات دخول المودم مشفرة محلياً على جهاز العميل فقط، لا سحابة ولا نص صريح. لا محتوى تصفح إطلاقاً.\n"+
+   "- المالية: مجانية/12/24/60 وتجربة 14 يوماً؛ السنوي محسوب من الشهري ونسبة الخصم.\n"+
+   "- النشر: فرع وطلب دمج ودمج ثم Pages؛ قواعد Firestore تُنشر من وحدة تحكم Firebase يدوياً.\n"+
+   "- الاختبارات: node tests/home-net.test.js (دوال نقية بين PURE-BEGIN وPURE-END).\n";
+  return "# دليل مالك ومستخدم «شبكتي المنزلية» — إصدار "+APP_VERSION+"\n\n"+
+   "## للمشترك\n- أنشئ حسابك وابدأ تجربة 14 يوماً؛ أضف منازلك وأعضاءك وأجهزتك وشبكة ضيوفك.\n"+
+   "- الدعم: تبويب «الدعم» لتذاكر الدعم، و«التنبيهات والبريد» لرسائل الإدارة وتنبيهاتها.\n"+
+   "- «خدمات إضافية»: كود إحالتك، خزنة مودمك المشفرة على جهازك، مساعد ربط الويندوز، أدلة المودمات والألياف، تقرير الأسرة PDF.\n"+
+   "- عند انتهاء اشتراكك ترجع للمجانية وبياناتك باقية.\n\n"+
+   "## للمالك\n- المشتركون والاشتراكات: تفعيل بعد استلام التحويل وتسجيل السداد؛ اشتراكك المجاني لا يدخل العدّ ولا الإيرادات ولا التواصل.\n"+
+   "- مركز التواصل: قوالب وواتساب فردي وبريد جماعي، والترويجي يستبعد غير الموافقين تلقائياً.\n"+
+   "- «التوحيد والسياسات»: بيانات التواصل العامة، أكواد الخصم، الإحالات، تنزيل الوثائق.\n"+
+   "- البنر والإعلانات بمشاهدات ونقرات حقيقية من صفر، والمسودة وغير المسدد لا يظهران.\n\n"+
+   "تواصل المنصة: "+c.mobile+" · "+c.email+"\n";
+}
+function downloadDocs(kind){
+  downloadText(kind==="developer"?"DEVELOPER-HANDOVER.md":"OWNER-USER-GUIDE.md",docsText(kind),"text/markdown;charset=utf-8");
+  notify("نُزّلت الوثائق؛ افتحها بأي محرر نصوص أو شاركها مع مبرمجك.");
+}
+function unifyPublicHtml(){
+  return `<h2 style="text-align:center">🧩 خدمات موحّدة مع «حِصن الشبكة»</h2>
+   <p class="muted" style="text-align:center">تذاكر دعم وبريد داخلي وتنبيهات بجرس وأكواد خصم وإحالة وخزنة مودم مشفرة ومساعد ربط ويندوز — بتصميم شبكتي وماليتها كما هي، وتظهر في لوحتك بعد إنشاء حسابك.</p>
+   ${modemGuideHtml()}${fiberHtml()}${setupHelpHtml()}
+   <div class="card"><h3>📚 وثائق وسياسات</h3><div class="row">
+    <button class="btn" onclick="downloadDocs('owner')">تنزيل دليل المالك والمستخدم</button>
+    <button class="btn" onclick="downloadDocs('developer')">تنزيل وثائق المبرمج</button>
+    <button class="btn" onclick="openPolicies()">📜 الشروط والخصوصية وسياساتنا</button></div></div>`;
+}
+/* ---------- تحميل بيانات التوحيد ---------- */
+async function loadUnifyPublic(){
+  if(!firebaseReady)return;
+  try{const d=await db.doc("platform/contact").get();
+    if(d.exists){S.contact=normalizeContact(d.data());renderLogoFooter();}}catch(e){/* الافتراضيات ظاهرة */}
+  try{const d=await db.doc("platform/coupons").get();
+    if(d.exists&&Array.isArray(d.data().items))S.coupons=d.data().items;}catch(e){S.coupons=S.coupons||[];}
+}
+async function loadInbox(){
+  if(!firebaseReady||!S.user)return;
+  const uidv=S.user.uid;
+  try{
+    const [nt,m1,m2]=await Promise.all([
+      db.collection("notifications").where("uid","==",uidv).get(),
+      db.collection("messages").where("toUid","==",uidv).get(),
+      db.collection("messages").where("fromUid","==",uidv).get()]);
+    S.notifications=nt.docs.map(d=>Object.assign({id:d.id},d.data()));
+    const seen={};S.messages=[];
+    m1.docs.concat(m2.docs).forEach(d=>{if(!seen[d.id]){seen[d.id]=1;S.messages.push(Object.assign({id:d.id},d.data()));}});
+    if(S.role==="owner"){
+      const om=await db.collection("messages").where("toUid","==","owner").get();
+      om.docs.forEach(d=>{if(!seen[d.id]){seen[d.id]=1;S.messages.push(Object.assign({id:d.id},d.data()));}});
+    }
+  }catch(e){S.inboxErr=rulesHint(e);}
+  updateBell();
+}
+function unreadCount(){
+  const uidv=S.user&&S.user.uid;if(!uidv)return 0;
+  const n=(S.notifications||[]).filter(x=>!x.archived&&x.status!=="read").length;
+  const m=(S.messages||[]).filter(x=>x.status!=="read"&&(x.toUid===uidv||(S.role==="owner"&&x.toUid==="owner"))
+    &&!(S.role==="owner"?x.archivedByTo:x.archivedByTo)).length;
+  return n+m;
+}
+function updateBell(){
+  const el=document.getElementById("bellBtn");if(!el)return;
+  if(!S.user){el.innerHTML="";return;}
+  const n=unreadCount();
+  el.innerHTML=`<button class="btn sm" onclick="S.tab='inbox';render()" title="التنبيهات والبريد الداخلي">🔔${n?` <span class="badge bad">${n}</span>`:""}</button>`;
+}
+async function loadTickets(){
+  if(!firebaseReady||!S.user)return;
+  try{
+    const q=S.role==="owner"?db.collection("supportTickets")
+      :db.collection("supportTickets").where("uid","==",S.user.uid);
+    const snap=await q.get();
+    S.tickets=snap.docs.map(d=>Object.assign({id:d.id},d.data()))
+      .sort((a,b)=>String(b.createdAt&&b.createdAt.toDate?b.createdAt.toDate().toISOString():b.createdAt||"")
+        .localeCompare(String(a.createdAt&&a.createdAt.toDate?a.createdAt.toDate().toISOString():a.createdAt||"")));
+  }catch(e){S.ticketsErr=rulesHint(e);}
+}
+function ensureUnifyLoaded(){
+  if(!S.user||!firebaseReady)return;
+  if(["inbox","support","more","unify"].indexOf(S.tab)<0)return;
+  if(S._unifyLoading)return;S._unifyLoading=true;
+  Promise.all([loadInbox(),loadTickets(),loadUnifyPublic(),
+    S.role!=="owner"?ensureReferralCode():Promise.resolve(),
+    S.role==="owner"?loadReferralsOwner():Promise.resolve()])
+    .then(()=>{S._unifyLoading=false;render();})
+    .catch(()=>{S._unifyLoading=false;});
+}
+/* ---------- التنبيهات والبريد الداخلي ---------- */
+function tsLabel(v){
+  if(!v)return"—";
+  const d=v.toDate?v.toDate():new Date(v);
+  return isNaN(d)?"—":d.toISOString().slice(0,16).replace("T"," ");
+}
+function inboxHtml(){
+  const uidv=S.user.uid;
+  const notifs=(S.notifications||[]).filter(x=>!x.archived);
+  const msgs=(S.messages||[]).filter(x=>!(x.fromUid===uidv?x.archivedByFrom:x.archivedByTo));
+  const tenantOpts=S.role==="owner"?S.allTenants.filter(t=>!t.archived&&!t.ownerFree)
+    .map(t=>`<option value="${esc(t.id)}">${esc(t.name)} — ${esc(t.contactEmail||"")}</option>`).join(""):"";
+  return `${S.inboxErr?`<div class="notice err">${esc(S.inboxErr)}</div>`:""}
+  <div class="card"><h3>🔔 تنبيهاتي ${unreadCount()?`<span class="badge bad">${unreadCount()} غير مقروء</span>`:""}</h3>
+   ${notifs.length?notifs.map(n=>`<div class="notice ${n.status==="read"?"info":""}">
+     <strong>${esc(n.title)}</strong> <span class="badge">${n.status==="read"?"مقروء":"جديد"}</span>
+     <div class="small">${esc(n.body)}</div><div class="small muted">${tsLabel(n.createdAt)}${n.readAt?" · قُرئ "+esc(String(n.readAt).slice(0,16).replace("T"," ")):""}</div>
+     <div class="row">${n.status!=="read"?`<button class="btn sm primary" onclick="markNotifRead('${esc(n.id)}')">تعليم كمقروء</button>`:""}
+     <button class="btn sm warn" onclick="archiveNotif('${esc(n.id)}')">أرشفة</button></div></div>`).join("")
+    :`<p class="muted">لا تنبيهات بعد؛ تنبيهات انتهاء الاشتراك وردود الدعم والعروض تظهر هنا.</p>`}</div>
+  <div class="card"><h3>✉️ بريدي الداخلي</h3>
+   ${msgs.length?msgs.map(m=>{const mine=m.fromUid===uidv;const toMe=!mine;
+     return `<div class="notice ${m.status==="read"||mine?"info":""}">
+     <strong>${esc(m.subject)}</strong> <span class="badge">${mine?"مني":"إليّ"}</span>
+     ${toMe&&m.status!=="read"?'<span class="badge bad">جديد</span>':""}
+     <div class="small muted">${esc(mine?("إلى: "+(m.toName||"إدارة المنصة")):("من: "+(m.fromName||m.fromEmail||"")))} · ${tsLabel(m.createdAt)}</div>
+     <div class="small">${esc(m.body)}</div>
+     <div class="row">${toMe&&m.status!=="read"?`<button class="btn sm primary" onclick="markMsgRead('${esc(m.id)}')">تعليم كمقروء</button>`:""}
+     <button class="btn sm warn" onclick="archiveMsg('${esc(m.id)}')">أرشفة نسختي</button></div></div>`;}).join("")
+    :`<p class="muted">لا رسائل بعد.</p>`}
+   <h4>${S.role==="owner"?"مراسلة مشترك":"مراسلة إدارة المنصة"}</h4>
+   ${S.role==="owner"?`<label>المشترك</label><select id="im_to">${tenantOpts||'<option value="">لا مشتركون بعد</option>'}</select>`:""}
+   <label>الموضوع</label><input id="im_subject" maxlength="120" placeholder="موضوع قصير واضح">
+   <label>الرسالة</label><textarea id="im_body" rows="3" maxlength="2000"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn primary" id="im_send" onclick="sendInternalMail()">إرسال</button></div></div>
+  ${S.role==="owner"?`<div class="card"><h3>📣 إرسال تنبيه داخلي للمشتركين</h3>
+   <p class="small muted">يصل لجرس المشترك داخل المنصة دون أي خدمة مدفوعة. التنبيه الترويجي يستبعد غير الموافقين على الترويج تلقائياً، واشتراكك المجاني لا يدخل أبداً.</p>
+   <div class="row"><span>الجمهور<select id="nt_aud"><option value="active">الفاعلون</option>
+    <option value="inactive">غير الفاعلين</option><option value="all">الجميع</option></select></span>
+   <span>النوع<select id="nt_type"><option value="service">خدمة</option><option value="billing">اشتراك وسداد</option>
+    <option value="offer">عرض ترويجي</option><option value="general">عام</option><option value="security">أمان</option></select></span></div>
+   <label>العنوان</label><input id="nt_title" maxlength="120">
+   <label>النص</label><textarea id="nt_body" rows="3" maxlength="1000"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn primary" id="nt_send" onclick="sendNotification()">إرسال التنبيه</button></div></div>`:""}`;
+}
+async function markNotifRead(id){
+  try{await db.doc("notifications/"+id).update({status:"read",readAt:new Date().toISOString()});
+    const n=S.notifications.find(x=>x.id===id);if(n){n.status="read";n.readAt=new Date().toISOString();}
+    render();}catch(e){showResultModal(false,"تعذر التعليم كمقروء",[rulesHint(e)]);}
+}
+async function archiveNotif(id){
+  if(!await confirmAsync("أرشفة هذا التنبيه؟ يختفي من قائمتك ولا يُحذف من النظام."))return;
+  try{await db.doc("notifications/"+id).update({status:"archived",archived:true});
+    S.notifications=S.notifications.filter(x=>x.id!==id);render();notify("أُرشف التنبيه.");}
+  catch(e){showResultModal(false,"تعذرت الأرشفة",[rulesHint(e)]);}
+}
+async function markMsgRead(id){
+  try{await db.doc("messages/"+id).update({status:"read",readAt:new Date().toISOString()});
+    const m=S.messages.find(x=>x.id===id);if(m)m.status="read";render();}
+  catch(e){showResultModal(false,"تعذر التعليم كمقروء",[rulesHint(e)]);}
+}
+async function archiveMsg(id){
+  if(!await confirmAsync("أرشفة نسختك من هذه الرسالة؟ تبقى نسخة الطرف الآخر كما هي."))return;
+  const m=S.messages.find(x=>x.id===id);const mine=m&&m.fromUid===S.user.uid;
+  try{await db.doc("messages/"+id).update(mine?{archivedByFrom:true}:{archivedByTo:true});
+    if(m){if(mine)m.archivedByFrom=true;else m.archivedByTo=true;}render();notify("أُرشفت نسختك.");}
+  catch(e){showResultModal(false,"تعذرت الأرشفة",[rulesHint(e)]);}
+}
+async function sendInternalMail(){
+  const subject=$("im_subject").value.trim(),body=$("im_body").value.trim();
+  if(subject.length<3||body.length<3)return notify("اكتب موضوعاً ورسالة من 3 أحرف فأكثر.");
+  let toUid="owner",toEmail=OWNER_EMAIL,toName="إدارة المنصة";
+  if(S.role==="owner"){
+    const t=S.allTenants.find(x=>x.id===$("im_to").value);
+    if(!t)return notify("اختر مشتركاً أولاً؛ لا مشتركون بعد إن فرغت القائمة.");
+    toUid=t.id;toEmail=t.contactEmail||"";toName=t.name||"";
+  }
+  const btn=$("im_send");btn.disabled=true;btn.textContent="جارٍ الإرسال…";
+  try{
+    await db.collection("messages").add({fromUid:S.user.uid,fromEmail:S.user.email,
+      fromName:(S.profile&&S.profile.name)||S.user.email,toUid,toEmail,toName,subject,body,
+      replyToId:"",status:"unread",readAt:"",archivedByFrom:false,archivedByTo:false,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await loadInbox();render();notify("أُرسلت رسالتك؛ يراها الطرف الآخر في بريده الداخلي وجرسه.");
+  }catch(e){btn.disabled=false;btn.textContent="إرسال";showResultModal(false,"تعذر الإرسال",[rulesHint(e)]);}
+}
+async function sendNotification(){
+  const title=$("nt_title").value.trim(),body=$("nt_body").value.trim();
+  const aud=$("nt_aud").value,type=$("nt_type").value;
+  if(title.length<3||body.length<3)return notify("اكتب عنواناً ونصاً من 3 أحرف فأكثر.");
+  const rows=contactRows(S.allTenants,S.allSubs,S.plans,aud,"",type==="offer");
+  if(!rows.length)return notify("لا مشتركون في هذا الجمهور"+(type==="offer"?" بعد استبعاد غير الموافقين على الترويج":"")+"؛ لم يُرسل شيء.");
+  if(!await confirmAsync("إرسال تنبيه «"+title+"» إلى "+rows.length+" مشتركاً؟"))return;
+  const btn=$("nt_send");btn.disabled=true;btn.textContent="جارٍ الإرسال…";
+  try{
+    const batch=db.batch(),batchId=uid("nt");
+    rows.forEach(r=>{batch.set(db.collection("notifications").doc(),{
+      uid:r.tenant.id,email:r.email||"",subscriptionNo:subscriptionNoFor(r.tenant.id),
+      title,body,type,priority:"normal",audience:aud,batchId,displayDays:30,
+      expiresAt:addDays(todayStr(),30),status:"unread",archived:false,readAt:"",
+      sentBy:S.user.email,createdAt:firebase.firestore.FieldValue.serverTimestamp()});});
+    await batch.commit();render();
+    showResultModal(true,"أُرسل التنبيه",["وصل إلى جرس "+rows.length+" مشتركاً داخل المنصة.",
+      type==="offer"?"استُبعد غير الموافقين على الترويج تلقائياً.":""]);
+  }catch(e){btn.disabled=false;btn.textContent="إرسال التنبيه";
+    showResultModal(false,"تعذر إرسال التنبيه",[rulesHint(e)]);}
+}
+/* ---------- تذاكر الدعم ---------- */
+function supportHtml(){
+  const list=(S.tickets||[]).filter(t=>t.status!=="archived");
+  return `${S.ticketsErr?`<div class="notice err">${esc(S.ticketsErr)}</div>`:""}
+  ${S.role!=="owner"?`<div class="card"><h3>🎫 تذكرة دعم جديدة</h3>
+   <p class="small muted">اشرح مشكلتك بلغة عادية؛ يرد عليك الدعم هنا ويصلك تنبيه بالجرس. للعاجل واتساب
+   <a href="https://wa.me/${esc(contactNow().mobile.replace(/\D/g,""))}" target="_blank" rel="noopener" dir="ltr">${esc(contactNow().mobile)}</a></p>
+   <div class="row"><span>التصنيف<select id="tk_cat"><option value="general">عام</option>
+    <option value="technical">تقني</option><option value="billing">اشتراك وسداد</option><option value="account">حساب</option></select></span>
+   <span>الأولوية<select id="tk_pri"><option value="normal">عادية</option><option value="low">منخفضة</option>
+    <option value="high">عالية</option></select></span></div>
+   <label>الموضوع</label><input id="tk_subject" maxlength="120" placeholder="مثال: لا تصلني أوامر البوابة">
+   <label>تفاصيل المشكلة</label><textarea id="tk_msg" rows="4" maxlength="2000"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn primary" id="tk_send" onclick="createTicket()">فتح التذكرة</button></div></div>`:""}
+  <div class="card"><h3>🎫 ${S.role==="owner"?"تذاكر دعم المشتركين":"تذاكري"}</h3>
+   ${list.length?list.map(t=>`<div class="notice ${t.status==="resolved"||t.status==="closed"?"info":""}">
+     <strong>${esc(t.no||"")} — ${esc(t.subject)}</strong>
+     <span class="badge">${esc(TICKET_STATUS[t.status]||t.status)}</span>
+     <div class="small muted">${S.role==="owner"?esc(t.email||"")+" · ":""}${tsLabel(t.createdAt)}</div>
+     <div class="small">${esc(t.message)}</div>
+     ${(t.replies||[]).map(r=>`<div class="small" style="margin:6px 0;padding-inline-start:10px;border-inline-start:3px solid var(--accent)">
+       <strong>${esc(r.fromName||"")}</strong> <span class="muted">${esc(String(r.at||"").slice(0,16).replace("T"," "))}</span><br>${esc(r.body)}</div>`).join("")}
+     <label>ردّك</label><textarea id="tk_reply_${esc(t.id)}" rows="2" maxlength="2000"></textarea>
+     <div class="row" style="margin-top:6px">
+      <button class="btn sm primary" onclick="replyTicket('${esc(t.id)}')">إرسال الرد</button>
+      ${S.role==="owner"?`<select id="tk_status_${esc(t.id)}" style="width:auto">${Object.keys(TICKET_STATUS).map(k=>
+        `<option value="${k}" ${t.status===k?"selected":""}>${TICKET_STATUS[k]}</option>`).join("")}</select>
+      <button class="btn sm" onclick="setTicketStatus('${esc(t.id)}')">حفظ الحالة</button>`:""}
+      <button class="btn sm warn" onclick="archiveTicket('${esc(t.id)}')">أرشفة</button></div></div>`).join("")
+    :`<p class="muted">لا تذاكر بعد؛ أول تذكرة تفتحها تظهر هنا بردّها وحالتها.</p>`}</div>`;
+}
+async function createTicket(){
+  const subject=$("tk_subject").value.trim(),message=$("tk_msg").value.trim();
+  if(subject.length<3)return notify("اكتب موضوعاً واضحاً من 3 أحرف فأكثر.");
+  if(message.length<10)return notify("اشرح المشكلة في 10 أحرف فأكثر حتى نساعدك من أول مرة.");
+  const btn=$("tk_send");btn.disabled=true;btn.textContent="جارٍ الفتح…";
+  try{
+    await db.collection("supportTickets").add({no:"HN-T-"+Date.now().toString(36).toUpperCase(),
+      uid:S.user.uid,email:S.user.email,subject,category:$("tk_cat").value,priority:$("tk_pri").value,
+      message,status:"new",replies:[],createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await loadTickets();render();notify("فُتحت تذكرتك؛ سنرد عليك هنا ويصلك تنبيه بالجرس.");
+  }catch(e){btn.disabled=false;btn.textContent="فتح التذكرة";
+    showResultModal(false,"تعذر فتح التذكرة",[rulesHint(e)]);}
+}
+async function replyTicket(id){
+  const body=$("tk_reply_"+id).value.trim();
+  if(body.length<2)return notify("اكتب ردّك أولاً.");
+  const t=S.tickets.find(x=>x.id===id);if(!t)return;
+  const replies=(t.replies||[]).concat([{fromUid:S.user.uid,
+    fromName:S.role==="owner"?"إدارة المنصة":((S.profile&&S.profile.name)||S.user.email),
+    body,at:new Date().toISOString()}]);
+  try{
+    await db.doc("supportTickets/"+id).update({replies,
+      status:S.role==="owner"?"waiting":"processing",
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    if(S.role==="owner"&&t.uid!==S.user.uid){
+      try{await db.collection("notifications").add({uid:t.uid,email:t.email||"",
+        subscriptionNo:subscriptionNoFor(t.uid),title:"رد جديد على تذكرتك",
+        body:"ردّ الدعم على تذكرة «"+t.subject+"»؛ افتح تبويب الدعم لقراءته.",
+        type:"service",priority:"normal",audience:"single",batchId:uid("nt"),displayDays:30,
+        expiresAt:addDays(todayStr(),30),status:"unread",archived:false,readAt:"",
+        sentBy:S.user.email,createdAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){}
+    }
+    await loadTickets();render();notify("أُرسل ردّك.");
+  }catch(e){showResultModal(false,"تعذر إرسال الرد",[rulesHint(e)]);}
+}
+async function setTicketStatus(id){
+  const status=$("tk_status_"+id).value;
+  try{await db.doc("supportTickets/"+id).update({status,
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await loadTickets();render();notify("حُفظت حالة التذكرة: "+(TICKET_STATUS[status]||status));}
+  catch(e){showResultModal(false,"تعذر حفظ الحالة",[rulesHint(e)]);}
+}
+async function archiveTicket(id){
+  if(!await confirmAsync("أرشفة هذه التذكرة؟ تختفي من القائمة ولا تُحذف."))return;
+  try{await db.doc("supportTickets/"+id).update({status:"archived",
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await loadTickets();render();notify("أُرشفت التذكرة.");}
+  catch(e){showResultModal(false,"تعذرت الأرشفة",[rulesHint(e)]);}
+}
+/* ---------- الإحالة ---------- */
+async function ensureReferralCode(){
+  if(!firebaseReady||!S.user||S.role==="owner")return;
+  const code=referralCodeFor(S.user.uid);
+  try{
+    const d=await db.doc("referralCodes/"+code).get();
+    if(d.exists){S.myReferral=Object.assign({id:d.id},d.data());return;}
+    const rec={uid:S.user.uid,code,planId:"free",paidExpiresAt:null,usedCount:0,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+    await db.doc("referralCodes/"+code).set(rec);
+    S.myReferral={id:code,uid:S.user.uid,code,planId:"free",paidExpiresAt:null,usedCount:0};
+  }catch(e){S.myReferralErr=rulesHint(e);}
+}
+async function loadReferralsOwner(){
+  if(!firebaseReady||S.role!=="owner")return;
+  try{const snap=await db.collection("referrals").get();
+    S.allReferrals=snap.docs.map(d=>Object.assign({id:d.id},d.data()));}
+  catch(e){S.allReferrals=[];}
+}
+/* مزامنة باقة صاحب الكود ومكافآته المعلقة عند دخول المالك:
+   قواعد الأمان تمنع المشترك من كتابة اشتراك غيره، فالمالك يطبق +10 تلقائياً */
+async function ownerSyncReferrals(){
+  if(!firebaseReady||S.role!=="owner")return;
+  try{
+    for(const t of S.allTenants.filter(x=>!x.archived&&!x.ownerFree)){
+      const sub=S.allSubs.find(x=>x.tenantId===t.id&&!x.archived);
+      const code=referralCodeFor(t.id);
+      const paid=sub&&sub.status==="active"&&sub.planId&&sub.planId!=="free"&&subscriptionActive(sub);
+      const ref=db.doc("referralCodes/"+code);
+      const d=await ref.get();
+      const want={uid:t.id,code,planId:paid?sub.planId:"free",
+        paidExpiresAt:paid?firebase.firestore.Timestamp.fromDate(new Date(sub.endsAt+"T23:59:59")):null};
+      if(!d.exists)await ref.set(Object.assign({},want,{usedCount:0,
+        createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt:firebase.firestore.FieldValue.serverTimestamp()}));
+      else if(d.data().planId!==want.planId||String(d.data().paidExpiresAt&&d.data().paidExpiresAt.toDate?d.data().paidExpiresAt.toDate().toISOString():"")!==String(paid?new Date(sub.endsAt+"T23:59:59").toISOString():""))
+        await ref.update(Object.assign({},want,{updatedAt:firebase.firestore.FieldValue.serverTimestamp()}));
+    }
+    const snap=await db.collection("referrals").where("status","==","pendingReward").get();
+    for(const doc of snap.docs){
+      const r=doc.data();
+      const sub=S.allSubs.find(x=>x.tenantId===r.referrerUid&&!x.archived);
+      if(sub){
+        const newEnd=addDays(String(sub.endsAt||todayStr()),REFERRAL_DAYS);
+        await db.doc("subscriptions/"+sub.id).update({endsAt:newEnd});
+        sub.endsAt=newEnd;
+        try{await db.collection("notifications").add({uid:r.referrerUid,email:"",
+          subscriptionNo:subscriptionNoFor(r.referrerUid),title:"مكافأة إحالة +10 أيام",
+          body:"استخدم مشترك جديد كود إحالتك، فأضفنا 10 أيام لاشتراكك حتى "+newEnd+". شكراً لك!",
+          type:"service",priority:"normal",audience:"single",batchId:uid("nt"),displayDays:30,
+          expiresAt:addDays(todayStr(),30),status:"unread",archived:false,readAt:"",
+          sentBy:S.user.email,createdAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){}
+      }
+      await db.doc("referrals/"+doc.id).update({status:"rewarded",
+        rewardedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    }
+  }catch(e){/* تُستأنف المزامنة عند دخول المالك التالي */}
+}
+function referralCardHtml(){
+  const r=S.myReferral,code=referralCodeFor(S.user.uid);
+  const used=r?Number(r.usedCount||0):0;
+  const paid=r&&r.planId&&r.planId!=="free";
+  return `<div class="card"><h3>🎁 كود إحالتك</h3>
+   ${S.myReferralErr?`<div class="notice err">${esc(S.myReferralErr)}</div>`:""}
+   <p>كودك: <code style="font-size:1.15rem">${esc(code)}</code>
+   <button class="btn sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(code)}');notify('نُسخ كود إحالتك')">نسخ</button></p>
+   <p class="small muted">شاركه كوداً فقط دون رابط: من يسجل به وأنت مشترك مدفوع سارٍ يأخذ نفس باقتك 10 أيام ثم يرجع للمجانية،
+   وتأخذ أنت +10 أيام. ${paid?"باقتك المدفوعة سارية وكودك يمنح الآن.":"كودك لا يمنح الآن لأنك لست مشتركاً مدفوعاً سارياً (تُزامَن حالته عند دخول الإدارة)."}</p>
+   <p class="small">مرات الاستخدام: <strong>${used}</strong> · أيام اكتسبتها: <strong>${used*REFERRAL_DAYS}</strong>
+   · المتبقي من ${REFERRAL_MAX}: <strong>${Math.max(0,REFERRAL_MAX-used)}</strong></p></div>`;
+}
+/* ---------- أكواد الخصم عند الاشتراك ---------- */
+function couponFieldHtml(planId){
+  const vis=visibleCoupons(S.coupons||[],planId);
+  return `<label>كود خصم (اختياري — الافتراضي بلا خصم)</label>
+   <select id="su_coupon_sel" onchange="pickCoupon(this.value)">
+    <option value="">بلا خصم</option>
+    ${vis.map(c=>`<option value="${esc(String(c.code).toUpperCase())}">${esc(String(c.code).toUpperCase())} — خصم ${esc(c.pct)}%${c.planId&&c.planId!=="all"?" (باقة محددة)":""} حتى ${esc(c.expiresAt||"")}</option>`).join("")}
+   </select>
+   <div class="row" style="margin-top:6px"><input id="su_coupon" autocomplete="off" autocapitalize="characters"
+     placeholder="اختر من القائمة أو اكتب كوداً مخفياً هنا" style="flex:1">
+   <button type="button" class="btn" onclick="applyCouponUi()">تطبيق</button></div>
+   <div id="su_coupon_out" class="small"></div>
+   <label>كود إحالة (اختياري — عند إنشاء الحساب فقط)</label>
+   <input id="su_referral" autocomplete="off" autocapitalize="characters" placeholder="REF-XXXXX-XXXXX">
+   <label style="display:flex;gap:8px;align-items:flex-start"><input id="su_terms" type="checkbox" style="width:auto;margin-top:4px">
+   أوافق على <a href="#" onclick="event.preventDefault();openPolicies()">الشروط والخصوصية وسياسات المنصة</a></label>`;
+}
+function pickCoupon(v){const i=$("su_coupon");if(i)i.value=v;
+  $("su_coupon_out").textContent=v?"اضغط «تطبيق» لاعتماد الكود قبل إنشاء الحساب.":"بلا خصم — لن يُطبق أي كود.";
+  S.appliedCoupon=null;}
+function applyCouponUi(){
+  const code=$("su_coupon").value.trim(),planId=$("su_plan")?$("su_plan").value:"family";
+  const period=S.billingPeriod||"yearly";
+  if(!code){S.appliedCoupon=null;$("su_coupon_out").textContent="بلا خصم — لن يُطبق أي كود.";return;}
+  const pp=promoPricing(planById(planId)||{},period,S.settings,allPromotions());
+  const r=applyCoupon(S.coupons||[],code,planId,pp.basePrice,todayStr(),!!pp.promotion);
+  if(!r.ok){S.appliedCoupon=null;$("su_coupon_out").innerHTML=`<span class="badge bad">${esc(r.reason)}</span>`;return;}
+  S.appliedCoupon={code:String(r.coupon.code).toUpperCase(),pct:r.coupon.pct,planId,discount:r.discount,price:r.price};
+  $("su_coupon_out").innerHTML=`<span class="badge ok">${esc(r.reason)}: ${pp.basePrice} ← ${r.price} ر.س</span>`;
+}
+/* ---------- خزنة المودم المشفرة محلياً ---------- */
+const VAULT_KEY="hn_modem_vault";
+function vaultHtml(){
+  let has=false;try{has=!!localStorage.getItem(VAULT_KEY);}catch(e){}
+  return `<div class="card"><h3>🔐 خزنة بيانات مودمك</h3>
+   <p class="small muted">بيانات دخول مودمك بحسابك وموافقتك: تُشفَّر بعبارة سرية تختارها وتُحفظ على <strong>هذا الجهاز فقط</strong> —
+   لا سحابة ولا نص صريح، ولا يراها أحد غيرك. إن نسيت العبارة السرية فلا يمكن استرجاعها.</p>
+   <p class="small">الحالة: ${has?'<span class="badge ok">يوجد حفظ مشفر على هذا الجهاز</span>':'<span class="badge">لا حفظ بعد — القيم --</span>'}</p>
+   <label>اسم مستخدم المودم</label><input id="vt_user" autocomplete="off">
+   ${pwField("vt_pass","كلمة مرور المودم","",{autocomplete:"off",noFill:true})}
+   ${pwField("vt_phrase","عبارة سرية للتشفير (8 أحرف فأكثر)","",{autocomplete:"off",noFill:true})}
+   <label style="display:flex;gap:8px;align-items:flex-start"><input id="vt_consent" type="checkbox" style="width:auto;margin-top:4px">
+   أوافق على حفظ بيانات دخول مودمي مشفرة على هذا الجهاز فقط</label>
+   <div class="row" style="margin-top:8px">
+    <button class="btn primary" id="vt_save" onclick="saveVault()">حفظ مشفراً</button>
+    <button class="btn" onclick="showVault()">عرض المحفوظ بعبارة سرية</button>
+    ${has?`<button class="btn danger" onclick="deleteVault()">حذف الحفظ من هذا الجهاز</button>`:""}</div>
+   <div id="vt_out"></div></div>`;
+}
+async function saveVault(){
+  if(!$("vt_consent").checked)return notify("يلزم موافقتك الصريحة أولاً بتأشير مربع الموافقة.");
+  const user=$("vt_user").value.trim(),pass=$("vt_pass").value,phrase=$("vt_phrase").value;
+  if(!user||!pass)return notify("أدخل اسم مستخدم المودم وكلمة مروره.");
+  if(phrase.length<8)return notify("العبارة السرية 8 أحرف فأكثر حتى يكون التشفير قوياً.");
+  const btn=$("vt_save");btn.disabled=true;btn.textContent="جارٍ التشفير…";
+  try{
+    const box=await encryptPayload({user,pass,savedAt:new Date().toISOString()},phrase);
+    localStorage.setItem(VAULT_KEY,JSON.stringify(box));
+    render();notify("حُفظت بيانات مودمك مشفرة على هذا الجهاز فقط.");
+  }catch(e){btn.disabled=false;btn.textContent="حفظ مشفراً";
+    showResultModal(false,"تعذر الحفظ المشفر",["متصفحك لا يدعم التشفير المحلي أو رفض التخزين؛ لم يُحفظ شيء."]);}
+}
+async function showVault(){
+  const phrase=$("vt_phrase").value;
+  if(!phrase)return notify("أدخل عبارتك السرية في حقلها ثم اضغط العرض.");
+  let box=null;try{box=JSON.parse(localStorage.getItem(VAULT_KEY)||"null");}catch(e){}
+  if(!box)return notify("لا حفظ مشفر على هذا الجهاز بعد.");
+  try{
+    const data=await decryptPayload(box,phrase);
+    $("vt_out").innerHTML=`<div class="notice info">اسم المستخدم: <code>${esc(data.user)}</code><br>
+     كلمة المرور: <code>${esc(data.pass)}</code><br>
+     <span class="small muted">حُفظت ${esc(String(data.savedAt||"").slice(0,16).replace("T"," "))} على هذا الجهاز فقط.</span></div>`;
+  }catch(e){$("vt_out").innerHTML=`<div class="notice err">العبارة السرية غير صحيحة؛ لم يُعرض شيء.</div>`;}
+}
+async function deleteVault(){
+  if(!await confirmAsync("حذف بيانات مودمك المشفرة من هذا الجهاز نهائياً؟ لا نسخة في السحابة لاسترجاعها."))return;
+  try{localStorage.removeItem(VAULT_KEY);}catch(e){}
+  render();notify("حُذف الحفظ المشفر من هذا الجهاز.");
+}
+/* ---------- مساعد ربط الويندوز ---------- */
+function assistantHtml(){
+  return `<div class="card"><h3>🪟 مساعد ربط الويندوز — اربط شبكتي تلقائياً</h3>
+   <p class="small muted">نزّل ملفاً واحداً وشغّله بنقرتين على كمبيوتر متصل بشبكتك: يقرأ اسم شبكتك وأجهزتها المتصلة
+   ويرسلها لحسابك برمز ربط لمرة واحدة صالح 30 دقيقة، فتظهر في لوحتك تلقائياً.
+   <strong>صدق الحدود:</strong> المساعد يقرأ شبكتك ولا يتحكم بالمودم بعد؛ التحكم بانتظار مساعد المنزل/البوابة.
+   لا محتوى تصفح، ولا يُرسل شيء دون موافقتك.</p>
+   <label style="display:flex;gap:8px;align-items:flex-start"><input id="as_consent" type="checkbox" style="width:auto;margin-top:4px">
+   أوافق على إرسال بيانات تقنية فقط (اسم الشبكة، البوابة، الأجهزة المتصلة) إلى حسابي</label>
+   <div class="row" style="margin-top:8px">
+    <button class="btn primary" id="as_dl" onclick="createAssistantLink()">⬇️ اربط شبكتي تلقائياً (تنزيل المساعد)</button>
+    <button class="btn" onclick="checkAssistant()">🔄 تحقق من وصول نتيجة المساعد</button></div>
+   <div id="as_out" class="small"></div>
+   <label>أو استورد ملف نتيجة المساعد (home-net-network.json)</label>
+   <input type="file" accept="application/json" onchange="importAssistantFile(this)"></div>`;
+}
+function assistantBatText(code){
+  const apiKey=FIREBASE_CONFIG.apiKey;
+  return "@echo off\r\nchcp 65001 >nul\r\ntitle Home-Net Assistant\r\n"+
+  "set \"HN_SELF=%~f0\"\r\n"+
+  "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$c=Get-Content -LiteralPath $env:HN_SELF -Raw -Encoding UTF8; iex (($c -split ('#PS'+'START'),2)[1])\"\r\n"+
+  "if errorlevel 1 ( echo. & echo Something went wrong - window stays open so you can read the reason. & pause )\r\n"+
+  "exit /b\r\n#PSSTART\r\n"+
+  "$ErrorActionPreference='SilentlyContinue'\r\n"+
+  "Write-Host ''\r\nWrite-Host '  Home-Net Assistant - reading your real network from this PC.' -ForegroundColor Cyan\r\n"+
+  "Write-Host '  No install. No browsing content. Technical data only, with your OK in the platform.'\r\nWrite-Host ''\r\n"+
+  "$ssid=''; $signal=''\r\n"+
+  "foreach($line in (netsh wlan show interfaces)){ if($line -match '^\\s*SSID\\s*:\\s*(.+)$' -and $line -notmatch 'BSSID'){$ssid=$Matches[1].Trim()}; if($line -match '^\\s*Signal\\s*:\\s*(.+)$'){$signal=$Matches[1].Trim()} }\r\n"+
+  "$cfg=Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1\r\n"+
+  "$myIp=''; $gateway=''\r\n"+
+  "if($cfg){ $myIp=($cfg.IPv4Address | Select-Object -First 1).IPAddress; $gateway=($cfg.IPv4DefaultGateway | Select-Object -First 1).NextHop }\r\n"+
+  "if(-not $ssid){$ssid='(wired / no Wi-Fi)'}\r\n"+
+  "Write-Host \"  Your network : $ssid\" -ForegroundColor Green\r\nWrite-Host \"  Gateway      : $gateway\"\r\n"+
+  "Write-Host '  Looking for connected devices (about 10 seconds)...'\r\n"+
+  "$devices=@()\r\n"+
+  "if($myIp -match '^(\\d+\\.\\d+\\.\\d+)\\.'){ $base=$Matches[1]; $pings=@()\r\n"+
+  "  foreach($i in 1..254){ $p=New-Object System.Net.NetworkInformation.Ping; $pings+=$p.SendPingAsync(\"$base.$i\",700) }\r\n"+
+  "  [System.Threading.Tasks.Task]::WaitAll($pings,6000) | Out-Null\r\n  $seen=@{}\r\n"+
+  "  foreach($line in (arp -a)){ if($line -match '^\\s*(\\d+\\.\\d+\\.\\d+\\.\\d+)\\s+([0-9a-fA-F-]{17})\\s+(\\w+)'){\r\n"+
+  "    $ip=$Matches[1]; $mac=$Matches[2].ToUpper()\r\n"+
+  "    if($ip -notlike \"$base.*\" -or $ip -like '*.255' -or $mac -eq 'FF-FF-FF-FF-FF-FF'){continue}\r\n"+
+  "    if($seen.ContainsKey($mac)){continue}; $seen[$mac]=$true; $name=''\r\n"+
+  "    try{ $t=[System.Net.Dns]::GetHostEntryAsync($ip); if($t.Wait(600)){$name=$t.Result.HostName} }catch{}\r\n"+
+  "    $role=''; if($ip -eq $gateway){$role='gateway'} elseif($ip -eq $myIp){$role='this-pc'}\r\n"+
+  "    $devices+=@{ip=$ip;mac=($mac -replace '-',':');name=$name;role=$role} } } }\r\n"+
+  "Write-Host \"  Found $($devices.Count) connected device(s).\" -ForegroundColor Green\r\n"+
+  "$modemBrand=''; $modemModel=''\r\n"+
+  "if($gateway){ try{ $r=Invoke-WebRequest -Uri \"http://$gateway/\" -TimeoutSec 4 -UseBasicParsing; $body=[string]$r.Content\r\n"+
+  "  if($body -match '(H1[0-9]{2}-[0-9]{3}|MC8[0-9]{2}[A-Z]?|Deco [A-Z0-9]+|Archer [A-Z0-9]+)'){$modemModel=$Matches[1]}\r\n"+
+  "  if($body -match '(?i)huawei|brovi'){$modemBrand='Huawei/Brovi'} elseif($body -match '(?i)zte'){$modemBrand='ZTE'} elseif($body -match '(?i)tp-link|tplink'){$modemBrand='TP-Link'} elseif($body -match '(?i)nokia'){$modemBrand='Nokia'} }catch{} }\r\n"+
+  "$nowIso=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')\r\n"+
+  "$payload=@{format='home-net-assistant';version=1;scannedAt=$nowIso;ssid=$ssid;signal=$signal;gatewayIp=$gateway;myIp=$myIp;modemBrand=$modemBrand;modemModel=$modemModel;devices=@($devices)}\r\n"+
+  "$desktop=[Environment]::GetFolderPath('Desktop')\r\n"+
+  "($payload | ConvertTo-Json -Depth 6) | Out-File -FilePath (Join-Path $desktop 'home-net-network.json') -Encoding UTF8\r\n"+
+  "$linkCode='"+code+"'\r\n$sentOk=$false\r\n"+
+  "try{ $scanJson=$payload | ConvertTo-Json -Depth 6 -Compress\r\n"+
+  "  if($scanJson.Length -gt 59000){throw 'scan-too-large'}\r\n"+
+  "  $completedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')\r\n"+
+  "  $patch=@{fields=@{status=@{stringValue='done'};scan=@{stringValue=$scanJson};completedAt=@{timestampValue=$completedAt}}} | ConvertTo-Json -Depth 6\r\n"+
+  "  $uri='https://firestore.googleapis.com/v1/projects/home-net-a9797/databases/(default)/documents/assistantLinks/'+$linkCode+'?updateMask.fieldPaths=status&updateMask.fieldPaths=scan&updateMask.fieldPaths=completedAt&key="+apiKey+"'\r\n"+
+  "  Invoke-RestMethod -Method Patch -Uri $uri -Body $patch -ContentType 'application/json' -Headers @{Referer='https://halshuhib.github.io/home-net/'} -ErrorAction Stop | Out-Null\r\n"+
+  "  $sentOk=$true; Write-Host '  [OK] Sent to your Home-Net account.' -ForegroundColor Green\r\n"+
+  "}catch{ Write-Host '  [i] Direct send did not work (code may have expired after 30 minutes).' -ForegroundColor Yellow\r\n"+
+  "  Write-Host '      Import home-net-network.json from your Desktop in the platform instead.' }\r\n"+
+  "Start-Process 'https://halshuhib.github.io/home-net/'\r\n"+
+  "Write-Host ''\r\n"+
+  "if($sentOk){ Write-Host '  All done - open your platform tab: devices appear after pressing check.' -ForegroundColor Green }\r\n"+
+  "[void](Read-Host '  Press Enter to close this window')\r\n";
+}
+async function createAssistantLink(){
+  if(!$("as_consent").checked)return notify("يلزم موافقتك على البيانات التقنية أولاً بتأشير المربع.");
+  const btn=$("as_dl");btn.disabled=true;btn.textContent="جارٍ تجهيز المساعد…";
+  const code=uid("HN").replace(/[^A-Za-z0-9]/g,"").slice(0,20).toUpperCase();
+  try{
+    await db.doc("assistantLinks/"+code).set({uid:S.user.uid,email:S.user.email,status:"pending",
+      consent:true,createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      expiresAt:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+30*60000))});
+    S.assistantCode=code;
+    downloadText("home-net-assistant.bat",assistantBatText(code),"application/octet-stream");
+    $("as_out").innerHTML=`<div class="notice info">نُزّل <strong>home-net-assistant.bat</strong> مهيأً لحسابك برمز لمرة واحدة صالح 30 دقيقة.
+     شغّله بنقرتين على كمبيوتر متصل بشبكتك، ثم عد هنا واضغط «تحقق من وصول نتيجة المساعد».</div>`;
+    btn.disabled=false;btn.textContent="⬇️ اربط شبكتي تلقائياً (تنزيل المساعد)";
+  }catch(e){btn.disabled=false;btn.textContent="⬇️ اربط شبكتي تلقائياً (تنزيل المساعد)";
+    showResultModal(false,"تعذر تجهيز المساعد",[rulesHint(e),
+      "يمكنك تنزيل نسخة غير مهيأة من الوثائق واستيراد ملف نتيجتها يدوياً."]);}
+}
+async function checkAssistant(){
+  const out=$("as_out");out.innerHTML="جارٍ التحقق…";
+  try{
+    let doc=null;
+    if(S.assistantCode){const d=await db.doc("assistantLinks/"+S.assistantCode).get();
+      if(d.exists)doc=Object.assign({id:d.id},d.data());}
+    if(!doc||doc.status!=="done"){
+      const snap=await db.collection("assistantLinks").where("uid","==",S.user.uid).get();
+      const done=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x.status==="done");
+      doc=done[0]||doc;
+    }
+    if(!doc||doc.status!=="done"){
+      out.innerHTML=`<div class="notice">لم تصل نتيجة بعد؛ شغّل المساعد على كمبيوترك ثم تحقق مجدداً، أو استورد ملف home-net-network.json من سطح مكتبك.</div>`;return;
+    }
+    const scan=JSON.parse(doc.scan);
+    const n=mergeScan(scan);
+    await db.doc("assistantLinks/"+doc.id).update({status:"consumed"});
+    render();showResultModal(true,"وصلت شبكتك الحقيقية",
+      ["الشبكة: "+(scan.ssid||"--"),"أُضيف/حُدّث "+n+" جهازاً في تبويب الأجهزة.",
+       "المساعد قرأ شبكتك فقط؛ التحكم بالمودم بانتظار مساعد المنزل/البوابة."]);
+  }catch(e){out.innerHTML=`<div class="notice err">${esc(rulesHint(e))}</div>`;}
+}
+function mergeScan(scan){
+  let n=0;
+  (scan.devices||[]).forEach(d=>{
+    if(!d.mac)return;
+    const ex=S.devices.find(x=>String(x.mac||"").toUpperCase()===String(d.mac).toUpperCase()&&!x.archived);
+    if(ex){ex.ip=d.ip||ex.ip;if(d.name&&!ex.name)ex.name=d.name;}
+    else S.devices.push({id:uid("dev"),name:d.name||("جهاز "+d.ip),mac:d.mac,ip:d.ip||"",
+      memberId:"",blocked:false,archived:false,source:"assistant",seenAt:scan.scannedAt||""});
+    n++;
+  });
+  const home=activeOnly(S.homes)[0];
+  if(home){if(scan.ssid)home.ssid=scan.ssid;
+    if(scan.modemModel)home.routerModel=((scan.modemBrand||"")+" "+scan.modemModel).trim();
+    persist("homes");}
+  persist("devices");
+  return n;
+}
+function importAssistantFile(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+      const scan=JSON.parse(r.result);
+      if(scan.format!=="home-net-assistant"&&scan.format!=="hisn-assistant")
+        return notify("هذا الملف ليس نتيجة مساعد ربط؛ اختر home-net-network.json من سطح مكتبك.");
+      const n=mergeScan(scan);render();
+      showResultModal(true,"استُوردت نتيجة المساعد",["الشبكة: "+(scan.ssid||"--"),
+        "أُضيف/حُدّث "+n+" جهازاً في تبويب الأجهزة."]);
+    }catch(e){notify("تعذر قراءة الملف؛ تأكد أنه home-net-network.json دون تعديل.");}};
+  r.readAsText(f);
+}
+/* ---------- تقرير الأسرة PDF ---------- */
+function familyReportPdf(){
+  const weekAgo=addDays(todayStr(),-6);
+  const weekGB=usageSum(u=>u.date>=weekAgo);
+  const unknown=activeOnly(S.devices).filter(d=>!d.memberId).length;
+  const w=window.open("","_blank");
+  if(!w)return notify("حظر متصفحك النافذة؛ اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مجدداً.");
+  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+   <title>تقرير الأسرة الأسبوعي — شبكتي المنزلية</title>
+   <style>body{font-family:Tahoma,sans-serif;max-width:700px;margin:30px auto;padding:0 16px;color:#14263f}
+   table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #d7e1ef;text-align:right}</style></head>
+   <body><h2>👨‍👩‍👧‍👦 تقرير أسرتنا الأسبوعي — شبكتي المنزلية</h2>
+   <p>رقم الاشتراك: ${esc(subscriptionNoFor(S.tenantId||S.user.uid))} · ${todayStr()}</p>
+   <table><tr><th>البند</th><th>القيمة الحقيقية</th></tr>
+   <tr><td>استهلاك هذا الأسبوع</td><td>${weekGB.toFixed(2)} GB</td></tr>
+   <tr><td>الأعضاء</td><td>${activeOnly(S.members).length}</td></tr>
+   <tr><td>الأجهزة</td><td>${activeOnly(S.devices).length}</td></tr>
+   <tr><td>أجهزة غريبة غير مصنّفة</td><td>${unknown}</td></tr>
+   <tr><td>شبكات ضيوف مفعّلة</td><td>${activeOnly(S.guestNetworks).filter(g=>g.enabled).length}</td></tr></table>
+   <p>لا محتوى تصفح في هذا التقرير؛ حجوم إجمالية وأعداد فقط.</p>
+   <script>window.onload=function(){window.print()}<\/script></body></html>`);
+  w.document.close();
+  notify("فُتح التقرير؛ اختر «حفظ كـ PDF» من نافذة الطباعة.");
+}
+/* ---------- تبويب خدمات إضافية للمشترك ---------- */
+function expiryBannerHtml(){
+  if(!S.sub)return"";
+  const left=daysLeft(correctedSubscriptionEnd(S.sub));
+  if(left==null)return"";
+  if(subscriptionActive(S.sub)&&left<=7)
+    return `<div class="notice"><strong>⏰ ${S.sub.status==="trial"?"تجربتك":"اشتراكك"} ينتهي بعد ${left} ${left===1?"يوم":"أيام"} (${fmtDate(correctedSubscriptionEnd(S.sub))}).</strong>
+     جدّد بالتحويل ثم أخبرنا واتساب <a href="https://wa.me/${esc(contactNow().mobile.replace(/\D/g,""))}" target="_blank" rel="noopener" dir="ltr">${esc(contactNow().mobile)}</a>
+     ليُفعَّل بعد الاستلام. إن انتهى ترجع للمجانية وبياناتك باقية دون فقد.</div>`;
+  if(!subscriptionActive(S.sub))
+    return `<div class="notice">أنت الآن على <strong>المجانية</strong> بعد انتهاء اشتراكك/تجربتك، وبياناتك باقية للقراءة والنسخة الاحتياطية. جدّد متى شئت بالتحويل والاعتماد بعد الاستلام.</div>`;
+  return"";
+}
+function tenantMoreHtml(){
+  return `<p class="small muted">رقم اشتراكك الثابت: <code>${esc(subscriptionNoFor(S.tenantId||S.user.uid))}</code></p>
+   ${referralCardHtml()}${vaultHtml()}${assistantHtml()}
+   ${modemGuideHtml()}${fiberHtml()}${setupHelpHtml()}
+   <div class="card"><h3>👨‍👩‍👧‍👦 تقرير الأسرة الأسبوعي</h3>
+    <div class="row"><button class="btn primary" onclick="shareWeeklyReport()">مشاركة واتساب</button>
+    <button class="btn" onclick="familyReportPdf()">طباعة / حفظ PDF</button></div></div>
+   <div class="card"><h3>📚 وثائق وسياسات</h3><div class="row">
+    <button class="btn" onclick="downloadDocs('owner')">تنزيل دليل المالك والمستخدم</button>
+    <button class="btn" onclick="downloadDocs('developer')">تنزيل وثائق المبرمج</button>
+    <button class="btn" onclick="openPolicies()">📜 الشروط والخصوصية وسياساتنا</button></div></div>`;
+}
+/* ---------- تبويب التوحيد والسياسات للمالك ---------- */
+function unifyOwnerHtml(){
+  const c=contactNow();
+  const coupons=S.coupons||[];
+  const refs=S.allReferrals||[];
+  return `<div class="card"><h3>📞 بيانات التواصل والروابط العامة</h3>
+   <p class="small muted">مصدر واحد platform/contact يظهر في تذييل كل الصفحات فوراً؛ الافتراضيات ظاهرة حتى قبل أول حفظ.</p>
+   <div class="row"><span>واتساب/جوال<input id="ct_mobile" value="${esc(c.mobile)}" dir="ltr"></span>
+   <span>البريد العام<input id="ct_email" value="${esc(c.email)}" dir="ltr"></span></div>
+   <div class="row"><span>إنستغرام<input id="ct_instagram" value="${esc(c.instagram)}" dir="ltr"></span>
+   <span>سناب شات<input id="ct_snapchat" value="${esc(c.snapchat)}" dir="ltr"></span></div>
+   <div class="row"><span>تيك توك<input id="ct_tiktok" value="${esc(c.tiktok)}" dir="ltr"></span>
+   <span>فيسبوك<input id="ct_facebook" value="${esc(c.facebook)}" dir="ltr"></span></div>
+   <div class="row" style="margin-top:8px"><button class="btn primary" id="ct_save" onclick="saveContact()">حفظ بيانات التواصل</button></div></div>
+  <div class="card"><h3>🎟️ أكواد الخصم</h3>
+   <p class="small muted">مدة بالأيام أقلها 5 ويحسب النظام الانتهاء. الافتراضي عند العميل بلا خصم حتى يختار ويضغط «تطبيق».
+   المخفي يعمل بالكتابة فقط، وكود باقة لا يُسجل في غيرها، ولا تُطبق مع عرض موسمي فاعل.</p>
+   <div class="row"><span>الكود<input id="cp_code" autocomplete="off" placeholder="AHLAN20"></span>
+   <span>الخصم %<input id="cp_pct" type="number" min="1" max="90" value="20"></span>
+   <span>المدة بالأيام (≥5)<input id="cp_days" type="number" min="5" value="30"></span>
+   <span>الباقة<select id="cp_plan"><option value="all">كل الباقات</option>
+    ${S.plans.filter(p=>!p.archived&&p.priceMonth>0).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} فقط</option>`).join("")}</select></span>
+   <span><label style="font-weight:400"><input type="checkbox" id="cp_hidden" style="width:auto"> مخفي (بالكتابة فقط)</label></span></div>
+   <div class="row" style="margin-top:8px"><button class="btn primary" id="cp_add" onclick="addCoupon()">إنشاء الكود</button></div>
+   ${coupons.length?`<div class="table-scroll"><table><tr><th>الكود</th><th>الخصم</th><th>الباقة</th><th>ينتهي</th><th>الحالة</th><th></th></tr>
+    ${coupons.map((x,i)=>`<tr><td><code>${esc(String(x.code).toUpperCase())}</code>${x.hidden?' <span class="badge">مخفي</span>':""}</td>
+     <td>${esc(x.pct)}%</td><td>${esc(x.planId==="all"||!x.planId?"الكل":((planById(x.planId)||{}).name||x.planId))}</td>
+     <td>${esc(x.expiresAt||"—")}</td><td>${x.archived?'<span class="badge bad">مؤرشف</span>':couponLive(x)?'<span class="badge ok">سارٍ</span>':'<span class="badge warnb">موقوف/منتهٍ</span>'}</td>
+     <td><button class="btn sm" onclick="toggleCoupon(${i})">${x.active===false?"تفعيل":"إيقاف"}</button>
+     <button class="btn sm warn" onclick="archiveCoupon(${i})">${x.archived?"استعادة":"أرشفة"}</button></td></tr>`).join("")}</table></div>`
+    :`<p class="muted">لا أكواد بعد؛ أنشئ أول كود أعلاه وسيظهر للعميل في قائمة الاشتراك (والمخفي بالكتابة فقط).</p>`}</div>
+  <div class="card"><h3>🎁 الإحالات</h3>
+   <p class="small muted">كود فقط عند التسجيل: الجديد يأخذ نفس باقة صاحب الكود المدفوعة 10 أيام ثم يرجع للمجانية،
+   وصاحب الكود +10 تُطبق على اشتراكه تلقائياً عند دخولك، بحد 5 ومنع ذاتي ومكرر. كودك كمالك لا يمنح لأنك لست مشتركاً مدفوعاً.</p>
+   ${refs.length?`<div class="table-scroll"><table><tr><th>الكود</th><th>الباقة</th><th>الحالة</th><th>التاريخ</th></tr>
+    ${refs.map(r=>`<tr><td><code>${esc(r.referrerCode||"")}</code></td>
+     <td>${esc((planById(r.planId)||{}).name||r.planId||"—")}</td>
+     <td>${r.status==="rewarded"?'<span class="badge ok">طُبقت مكافأة صاحب الكود</span>':'<span class="badge warnb">بانتظار التطبيق</span>'}</td>
+     <td>${tsLabel(r.createdAt)}</td></tr>`).join("")}</table></div>`
+    :`<p class="muted">لا إحالات بعد — العدد الحقيقي صفر.</p>`}
+   <div class="row"><button class="btn" onclick="ownerSyncReferrals().then(()=>loadReferralsOwner()).then(()=>{render();notify('زُومنت أكواد الإحالة وطُبقت المكافآت المعلقة.')})">مزامنة الأكواد وتطبيق المكافآت الآن</button></div></div>
+  <div class="card"><h3>📚 وثائق وسياسات موحدة</h3><div class="row">
+   <button class="btn" onclick="downloadDocs('owner')">تنزيل دليل المالك والمستخدم</button>
+   <button class="btn" onclick="downloadDocs('developer')">تنزيل وثائق المبرمج</button>
+   <button class="btn" onclick="openPolicies()">📜 الشروط والخصوصية وسياساتنا</button></div>
+   ${policiesHtml()}</div>`;
+}
+async function saveContact(){
+  const data={mobile:$("ct_mobile").value.trim(),email:$("ct_email").value.trim(),
+    instagram:$("ct_instagram").value.trim(),snapchat:$("ct_snapchat").value.trim(),
+    tiktok:$("ct_tiktok").value.trim(),facebook:$("ct_facebook").value.trim()};
+  const errs=validateContactInput(data);
+  if(errs.length)return showResultModal(false,"راجع بيانات التواصل",errs);
+  const btn=$("ct_save");btn.disabled=true;btn.textContent="جارٍ الحفظ…";
+  try{
+    await db.doc("platform/contact").set(Object.assign({},data,
+      {updatedAt:firebase.firestore.FieldValue.serverTimestamp()}));
+    S.contact=normalizeContact(data);renderLogoFooter();render();
+    notify("حُفظت بيانات التواصل وتظهر الآن في تذييل كل الصفحات.");
+  }catch(e){btn.disabled=false;btn.textContent="حفظ بيانات التواصل";
+    showResultModal(false,"تعذر حفظ بيانات التواصل",[rulesHint(e),
+      "الافتراضيات العامة ما زالت ظاهرة للزوار رغم ذلك."]);}
+}
+async function saveCoupons(){
+  await db.doc("platform/coupons").set({items:S.coupons||[],
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+}
+async function addCoupon(){
+  const data={code:$("cp_code").value.trim().toUpperCase(),pct:Number($("cp_pct").value),
+    days:Number($("cp_days").value),planId:$("cp_plan").value,hidden:$("cp_hidden").checked};
+  const errs=validateCouponInput(data);
+  if(findCoupon(S.coupons||[],data.code)&&!findCoupon(S.coupons||[],data.code).archived)
+    errs.push("هذا الكود موجود أصلاً؛ اختر كوداً آخر أو أرشف القديم");
+  if(errs.length)return showResultModal(false,"راجع الكود",errs);
+  const item={code:data.code,pct:data.pct,planId:data.planId,hidden:data.hidden,active:true,
+    archived:false,startsAt:todayStr(),expiresAt:couponExpiryFromDays(data.days),days:data.days};
+  const btn=$("cp_add");btn.disabled=true;btn.textContent="جارٍ الإنشاء…";
+  S.coupons=(S.coupons||[]).concat([item]);
+  try{await saveCoupons();render();
+    notify("أُنشئ كود "+item.code+" بخصم "+item.pct+"% حتى "+item.expiresAt+(item.hidden?" (مخفي: بالكتابة فقط)":"")+ ".");}
+  catch(e){S.coupons=S.coupons.filter(x=>x!==item);btn.disabled=false;btn.textContent="إنشاء الكود";
+    showResultModal(false,"تعذر إنشاء الكود",[rulesHint(e)]);}
+}
+async function toggleCoupon(i){
+  const c=(S.coupons||[])[i];if(!c)return;
+  if(c.active!==false&&!await confirmAsync("إيقاف كود "+String(c.code).toUpperCase()+"؟ لن يقبله الاشتراك الجديد حتى تفعّله."))return;
+  c.active=c.active===false?true:false;
+  try{await saveCoupons();render();notify(c.active?"فُعّل الكود.":"أُوقف الكود.");}
+  catch(e){c.active=!c.active;showResultModal(false,"تعذر تغيير الكود",[rulesHint(e)]);}
+}
+async function archiveCoupon(i){
+  const c=(S.coupons||[])[i];if(!c)return;
+  if(!c.archived&&!await confirmAsync("أرشفة كود "+String(c.code).toUpperCase()+"؟ يختفي من القوائم ولا يُحذف."))return;
+  c.archived=!c.archived;
+  try{await saveCoupons();render();notify(c.archived?"أُرشف الكود.":"استُعيد الكود.");}
+  catch(e){c.archived=!c.archived;showResultModal(false,"تعذرت الأرشفة",[rulesHint(e)]);}
+}
+
 /* ---------- العرض الرئيسي ---------- */
 function tabsHtml(tabs){return `<div class="tabs">${tabs.map(t=>
   `<button class="${S.tab===t[0]?"on":""}" onclick="if('${t[0]}'!=='design'&&typeof draftAppearance!=='undefined'&&draftAppearance)cancelDesignSilent();S.tab='${t[0]}';render()">${esc(t[1])}</button>`).join("")}</div>`;}
@@ -4341,11 +5322,12 @@ function render(){
   if(S.err)h+=`<div class="notice err">${esc(S.err)}</div>`;
   if(!S.user){h+=marketingHtml();}
   else if(S.role==="owner"){
-    h+=`<h2>لوحة مالك المنصة</h2>`+tabsHtml([["overview","نظرة عامة"],["myhome","⭐ اشتراكي المجاني"],["subs","المشتركون والاشتراكات"],["contact","📣 مركز التواصل"],["plans","الخطط والإعدادات"],["design","🎨 المظهر والتصميم"],["ads","البنر والإعلانات"],["routers","راوترات مطلوبة"],["backup","النسخ الاحتياطية"]]);
-    h+=S.tab==="myhome"?ownerMyHomeHtml():S.tab==="subs"?ownerSubsHtml():S.tab==="contact"?ownerContactHtml():S.tab==="plans"?ownerPlansHtml():S.tab==="design"?ownerDesignHtml():S.tab==="ads"?ownerAdsHtml():S.tab==="routers"?ownerRoutersHtml():S.tab==="backup"?backupHtml():ownerOverview();
+    h+=`<h2>لوحة مالك المنصة</h2>`+tabsHtml([["overview","نظرة عامة"],["myhome","⭐ اشتراكي المجاني"],["subs","المشتركون والاشتراكات"],["contact","📣 مركز التواصل"],["inbox","🔔 التنبيهات والبريد"],["support","🎫 تذاكر الدعم"],["unify","🧩 التوحيد والسياسات"],["plans","الخطط والإعدادات"],["design","🎨 المظهر والتصميم"],["ads","البنر والإعلانات"],["routers","راوترات مطلوبة"],["backup","النسخ الاحتياطية"]]);
+    h+=S.tab==="myhome"?ownerMyHomeHtml():S.tab==="subs"?ownerSubsHtml():S.tab==="contact"?ownerContactHtml():S.tab==="inbox"?inboxHtml():S.tab==="support"?supportHtml():S.tab==="unify"?unifyOwnerHtml():S.tab==="plans"?ownerPlansHtml():S.tab==="design"?ownerDesignHtml():S.tab==="ads"?ownerAdsHtml():S.tab==="routers"?ownerRoutersHtml():S.tab==="backup"?backupHtml():ownerOverview();
   }else if(S.role==="tenantAdmin"){
     h+=bannerHtml();
     if(!subscriptionActive(S.sub))h+=`<div class="notice">اشتراكك ${S.sub?"منتهٍ/موقوف":"غير موجود"}: التعديل متوقف، وبياناتك باقية للقراءة وتنزيل النسخة. تواصل مع إدارة المنصة للتجديد بعد السداد الخارجي.</div>`;
+    h+=expiryBannerHtml();
     h+=`<h2>لوحة شبكتي — ${esc(S.tenant&&S.tenant.name||"")}</h2>`+tabsHtml([["overview","نظرة عامة"],["homes","المنازل والبوابة"],["members","الأعضاء والأبناء"],["guests","شبكة الضيوف"],["devices","الأجهزة"],["usage","الاستهلاك"],["commands","أوامر البوابة"],["ads","إعلاناتي"],["backup","نسخة احتياطية"]]);
     h+=tenantContentHtml(S.tab);
   }else{
@@ -4353,6 +5335,9 @@ function render(){
   }
   $("app").innerHTML=h;
   drawQrs();tickLiveClock();tickPrayer();initAutoCompatCheck();initCarousels();updateInstallButtons();
+  updateBell();ensureUnifyLoaded();
+  if($("mg_brand")&&!$("mg_out").innerHTML)showModemGuide();
+  if($("sh_q")&&!$("sh_out").innerHTML)showSetupHelp();
 }
 /* ---------- زر التحديث وإشعار النسخة الجديدة (نمط التقويم 3.8.4) ---------- */
 // إعادة تحميل متجاوزة للذاكرة المؤقتة مع تحديث تسجيل Service Worker إن وُجد

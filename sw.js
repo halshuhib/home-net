@@ -1,9 +1,9 @@
-// Service Worker لشبكتي المنزلية — الإصدار 1.11.0
+// Service Worker لشبكتي المنزلية — الإصدار 1.17.0
 // network-first للصفحة حتى لا تعلق النسخة المثبتة على إصدار قديم،
 // والنسخة المخزنة هيكل التطبيق فقط عند انقطاع الاتصال.
 // حدود صريحة: دون اتصال تفتح الواجهة، لكن بيانات Firebase والدخول والأوامر
 // تحتاج اتصالاً؛ لا تُخزَّن طلبات Firebase أو أي نطاق خارجي إطلاقاً.
-const CACHE = "home-net-v1.15.1";
+const CACHE = "home-net-v1.17.0";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
