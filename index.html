@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.1</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -158,7 +158,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.18.0";
+var APP_VERSION="1.18.1";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -2277,7 +2277,7 @@ async function doSubscribe(planId,period){
       await batch.commit();
     }
     S.appliedCoupon=null;
-    await db.doc("tenants/"+tid+"/homes/home_main").set({name:homeName,address:"",routerModel:"",gatewayToken:uid("gw"),gatewayStatus:"unknown",gatewayLastSeen:null,archived:false});
+    await db.doc("tenants/"+tid+"/homes/home_main").set({name:homeName,address:"",routerModel:"",gatewayToken:uid("gw"),gatewayStatus:"unknown",gatewayLastSeen:null,verificationStatus:sourceType==="phone_hotspot"?"not_applicable":"pending",verifiedAt:null,archived:false});
     closeModal();await onAuth(cred.user);
     notify(referralInfo
       ?"مرحباً "+name+"! بكود الإحالة أخذت باقة «"+((planById(effPlanId)||{}).name||effPlanId)+"» "+REFERRAL_DAYS+" أيام حتى "+ends+" ثم ترجع للمجانية دون فقد بياناتك، وصاحب الكود أخذ +"+REFERRAL_DAYS+" أيام."
@@ -3101,7 +3101,7 @@ function homesHtml(){
     <span class="badge ${isPhoneHotspotHome(h)?"warnb":"ok"}">${esc(connectionSourceLabel(h))}</span></h3>
     <p class="small muted">${esc(h.address||"")} ${h.routerModel&&!isPhoneHotspotHome(h)?"· الراوتر: "+esc(h.routerModel):""}</p>
     ${h.ssid||h.gatewayMac?`<p class="small">🔐 الشبكة: ${esc(h.ssid||"—")}${h.gatewayMac?" · MAC المودم: "+esc(h.gatewayMac):""}
-     <span class="badge ok">مسجلة لحسابك${h.fingerprintSource==="modem-mac"?" ببصمة MAC المودم":h.fingerprintSource==="ssid-gateway"?" ببصمة الاسم والبوابة (بديلة أضعف)":""}</span></p>`:""}
+     <span class="badge ${h.verificationStatus==="verified"?"ok":"warnb"}">${h.verificationStatus==="verified"?"متحقق ومسجل لحسابك ✓":"محجوزة مبدئياً — بانتظار تحقق المساعد وبصمة MAC ⏳"}${h.fingerprintSource==="modem-mac"?" ببصمة MAC المودم":h.fingerprintSource==="ssid-gateway"?" ببصمة الاسم والبوابة (بديلة أضعف)":""}</span></p>`:""}
     <div class="row"><span>نوع مصدر الاتصال<select id="h_source_${esc(h.id)}">
       <option value="router" ${!isPhoneHotspotHome(h)?"selected":""}>مودم / راوتر</option>
       <option value="phone_hotspot" ${isPhoneHotspotHome(h)?"selected":""}>نقطة اتصال جوال (بلا مودم)</option></select></span>
@@ -3183,7 +3183,8 @@ async function addHome(){
     gatewayConnectionType:$("h_conn")?$("h_conn").value:"cable",discoveryStatus:"not_started",
     gatewayToken:uid("gw"),gatewayStatus:"unknown",gatewayLastSeen:null,archived:false});
   persist("homes");render();
-  if(fp&&fp.fingerprint)notify("أُضيف المنزل وحُجزت شبكته لحسابك"+(fp.source==="modem-mac"?" ببصمة MAC المودم.":" ببصمة اسم الشبكة والبوابة؛ اربط بالمساعد لاحقاً لترقيتها لبصمة MAC المودم."));
+  if(sourceType==="phone_hotspot")notify("حُفظ وضع نقطة اتصال الجوال؛ الإدارة يدوية من جوالك كما هو موضح.");
+  else notify("حُفظ طلب ربط المنزل/المودم فقط، ولم نتحقق بعد أنه متصل أو صحيح. الاسم وحده لا يثبت شيئاً؛ شغّل مساعد الويندوز أو البوابة على جهاز مشبوك بشبكة المودم حتى يصل فحص فعلي وبصمة MAC المودم، وعندها فقط يصبح مؤكداً."+(fp&&fp.fingerprint?" حُجزت الشبكة مبدئياً لحسابك بانتظار هذا التحقق.":""));
 }
 function saveHomeSource(id){
   if(!guardEdit())return;
@@ -5552,7 +5553,7 @@ async function mergeScan(scan){
   const home=activeOnly(S.homes)[0];
   if(home){if(scan.ssid)home.ssid=scan.ssid;
     if(scan.gatewayIp)home.gatewayIp=scan.gatewayIp;
-    if(gatewayMac)home.gatewayMac=gatewayMac;
+    if(gatewayMac){home.gatewayMac=gatewayMac;home.verificationStatus="verified";home.verifiedAt=scan.scannedAt||new Date().toISOString();}
     if(fp.fingerprint){home.networkFingerprint=fp.fingerprint;home.fingerprintSource=fp.source;}
     if(scan.modemModel)home.routerModel=((scan.modemBrand||"")+" "+scan.modemModel).trim();
     persist("homes");}
