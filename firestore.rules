@@ -12,6 +12,11 @@ rules_version = '2';
 //   routerRequests/{reqId}       راوترات غير مدعومة بموافقة العميل: بيانات تقنية فقط
 //   platform/contact|coupons     تواصل عام وأكواد خصم (قراءة عامة، كتابة مالك)
 //   supportTickets|messages|notifications|assistantLinks|referralCodes|referrals (توحيد 1.17.0)
+//   networkRegistry/{sha256}     حماية الأسرة 1.18.0: بصمة MAC المودم أساساً
+//                                (modem-mac) أو ssid|gatewayIp بديلاً (ssid-gateway)،
+//                                حساب مالك واحد لكل شبكة
+//   networkLinkRequests/{id}     طلب ربط شبكة مالك آخر بموافقته
+//   familyMembers/{emailLower}   ابن بلا أي صلاحية (role=child, permissions=none)
 // المالك: halshuhiyb@gmail.com (حسين يوسف الشهيب)
 // لا حذف إطلاقاً في أي موضع: الأرشفة archived=true فقط.
 // لا يُجمع محتوى تصفح إطلاقاً؛ الاستهلاك حجوم إجمالية فقط.
@@ -50,6 +55,50 @@ service cloud.firestore {
       return v is string && (v == ''
         || (v.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+')
             && v.size() <= 220000));
+    }
+
+
+    // حماية الأسرة 1.18.0: تحقق حقول بيضاء للسجل والطلبات والأبناء.
+    function fpRegistryOk(d) {
+      return d.keys().hasOnly(['ownerUid','ssid','gatewayIp','gatewayMac',
+               'fingerprintSource','status','createdAt','updatedAt'])
+        && d.ownerUid is string && d.ownerUid.size() > 0 && d.ownerUid.size() <= 128
+        && d.ssid is string && d.ssid.size() <= 64
+        && d.gatewayIp is string && d.gatewayIp.size() <= 45
+        && d.gatewayMac is string
+        && (d.gatewayMac == ''
+            || d.gatewayMac.matches('([0-9A-F]{2}:){5}[0-9A-F]{2}'))
+        && d.fingerprintSource in ['modem-mac','ssid-gateway']
+        && (d.fingerprintSource == 'ssid-gateway' || d.gatewayMac != '')
+        && d.status in ['active','archived']
+        && d.createdAt is string && d.createdAt.size() <= 40
+        && d.updatedAt is string && d.updatedAt.size() <= 40;
+    }
+    function fpLinkReqOk(d) {
+      return d.keys().hasOnly(['fingerprint','ssid','requesterUid',
+               'requesterEmail','ownerUid','status','createdAt','decidedAt'])
+        && d.fingerprint is string
+        && d.fingerprint.matches('[0-9a-f]{64}')
+        && d.ssid is string && d.ssid.size() <= 64
+        && d.requesterUid is string && d.requesterUid.size() > 0
+        && d.requesterUid.size() <= 128
+        && d.requesterEmail is string && d.requesterEmail.size() <= 120
+        && d.ownerUid is string && d.ownerUid.size() > 0
+        && d.ownerUid.size() <= 128
+        && d.status in ['pending','approved','rejected']
+        && d.createdAt is string && d.createdAt.size() <= 40
+        && d.decidedAt is string && d.decidedAt.size() <= 40;
+    }
+    function fpFamilyOk(d) {
+      return d.keys().hasOnly(['ownerUid','memberId','email','role',
+               'permissions','status','updatedAt'])
+        && d.ownerUid is string && d.ownerUid.size() > 0 && d.ownerUid.size() <= 128
+        && d.memberId is string && d.memberId.size() > 0 && d.memberId.size() <= 128
+        && d.email is string && d.email.size() <= 120
+        && d.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+        && d.role == 'child' && d.permissions == 'none'
+        && d.status in ['active','archived']
+        && d.updatedAt is string && d.updatedAt.size() <= 40;
     }
 
     // إعدادات المنصة والخطط: قراءة عامة للصفحة التسويقية، وكتابة للمالك فقط.
@@ -442,6 +491,74 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && getAfter(/databases/$(database)/documents/referralCodes/$(request.resource.data.referrerCode)).data.uid == request.resource.data.referrerUid;
       allow update: if isOwner();
+      allow delete: if false;
+    }
+
+
+    // ===== حماية الأسرة 1.18.0 =====
+    // سجل الشبكة: بصمة SHA-256 (MAC المودم المطبّع وحده أساساً، وإلا
+    // ssid بحروف صغيرة + '|' + gatewayIp) لحساب مالك واحد. الإنشاء لصاحبه
+    // فقط، والقراءة لمسجل دخول للتحقق قبل الربط، والتحديث للمالك الحالي
+    // (نقل الملكية يتم من حساب المالك عند اعتماد طلب الربط، وترقية البصمة
+    // البديلة تؤرشفها من حساب مالكها)، والمؤرشف يعاد حجزه لحساب جديد.
+    // لا حذف إطلاقاً.
+    match /networkRegistry/{fingerprint} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && fingerprint.matches('[0-9a-f]{64}')
+        && fpRegistryOk(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'active';
+      allow update: if signedIn()
+        && fingerprint.matches('[0-9a-f]{64}')
+        && fpRegistryOk(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (resource.data.ownerUid == request.auth.uid
+            || (resource.data.status == 'archived'
+                && request.resource.data.ownerUid == request.auth.uid
+                && request.resource.data.status == 'active'));
+      allow delete: if false;
+    }
+    // طلبات ربط شبكة مالك آخر: إنشاء للطالب نفسه بحالة pending، وقراءة
+    // للطالب أو المالك، وتحديث الحالة (اعتماد/رفض) للمالك فقط.
+    match /networkLinkRequests/{id} {
+      allow read: if signedIn() && (isOwner()
+        || resource.data.ownerUid == request.auth.uid
+        || resource.data.requesterUid == request.auth.uid);
+      allow create: if signedIn()
+        && fpLinkReqOk(request.resource.data)
+        && request.resource.data.requesterUid == request.auth.uid
+        && request.resource.data.requesterEmail == myEmail()
+        && request.resource.data.ownerUid != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.decidedAt == '';
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.status == 'pending'
+        && fpLinkReqOk(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status','decidedAt'])
+        && request.resource.data.status in ['approved','rejected'];
+      allow delete: if false;
+    }
+    // أبناء الأسرة بلا أي صلاحية: إنشاء/تحديث لمالك الأسرة وحده (ولا يخطف
+    // حساب آخر سجل ابن قائماً)، وقراءة للمالك أو صاحب البريد نفسه ليعرف
+    // وضعه المقفل عند دخوله. أرشفة الابن تؤرشف سجله. لا حذف إطلاقاً.
+    match /familyMembers/{emailLower} {
+      allow read: if signedIn() && (isOwner()
+        || resource.data.ownerUid == request.auth.uid
+        || resource.data.email == myEmail()
+        || emailLower == myEmail().lower());
+      allow create: if signedIn()
+        && fpFamilyOk(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.email == emailLower;
+      allow update: if signedIn()
+        && fpFamilyOk(request.resource.data)
+        && request.resource.data.email == emailLower
+        && (isOwner()
+            || (resource.data.ownerUid == request.auth.uid
+                && request.resource.data.ownerUid == request.auth.uid));
       allow delete: if false;
     }
 

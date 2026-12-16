@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.17.0</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.0</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -122,7 +122,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.17.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.18.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -158,7 +158,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.17.0";
+var APP_VERSION="1.18.0";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -1723,7 +1723,83 @@ var UNIFY_POLICIES=[
   ["الأرشفة لا الحذف","لا نحذف بياناتك إطلاقاً؛ ما لا تحتاجه يُؤرشف ويمكن استعادته."],
   ["أكواد الخصم","الافتراضي دائماً بلا خصم حتى تختار كوداً وتضغط «تطبيق». الكود المخفي يعمل بالكتابة، وكود باقة معينة لا يُسجل في غيرها، ولا تُطبق الأكواد مع عرض موسمي فاعل."],
   ["الإحالة","كود فقط عند إنشاء الحساب: إن كان صاحب الكود مشتركاً مدفوعاً سارياً أخذت نفس باقته 10 أيام ثم رجعت للمجانية، وأخذ صاحب الكود 10 أيام إضافية، بحد 5 استخدامات، ولا إحالة ذاتية أو مكررة."],
+  ["حماية الأسرة","شبكة منزلك تُسجل لحساب مالك واحد ببصمة MAC المودم أساساً، فلا يديرها حساب آخر إلا بموافقة مالكها وطلب ربط يصله. الأبناء ملفات بلا أي صلاحية إدارة، والجهاز الجديد الذي يكتشفه المساعد ينتظر اعتمادك قبل أن يُعد موثوقاً."],
   ["حدود التحكم بالمودم","المنصة تدير الإعدادات وتصدر الأوامر؛ تنفيذها فعلياً على مودمك بانتظار مساعد المنزل أو البوابة الوسيطة، ولا ندّعي تنفيذاً لم يحدث. بيانات دخول مودمك إن حفظتها فمشفرة على جهازك فقط بعبارة سرية تختارها وقابلة للحذف."]];
+
+
+/* ---------- حماية الأسرة 1.18.0: دوال نقية ---------- */
+// بصمة الشبكة الفريدة الأساسية: MAC المودم/البوابة المطبّع وحده إن قُرئ
+// (من جهاز البوابة في ARP بفحص المساعد، أو حقل gatewayMac، أو إدخال يدوي
+// من ملصق المودم). البديل عند تعذر قراءته: ssid بحروف صغيرة + '|' + gatewayIp
+// مع وسم fingerprintSource. حدود صريحة: MAC قابل للتزوير/التغيير، وبعض
+// المودمات لا يُقرأ MAC بوابتها من المتصفح، والشبكات بنفس SSID شائعة
+// فالبصمة البديلة أضعف من بصمة MAC.
+var FAMILY_PROTECTION_NOTE="بصمة شبكتك الأساسية هي MAC المودم نفسه، فلا تُسجل شبكتك لحسابين. بصدق: MAC قابل للتزوير أو التغيير، وبعض المودمات لا يُقرأ MAC بوابتها من المتصفح فيُستخدم بديل أضعف (اسم الشبكة + عنوان البوابة)، والشبكات بنفس الاسم شائعة؛ لذلك الاعتماد النهائي دائماً بموافقة مالك الشبكة.";
+function normalizeMac(v){
+  var hex=String(v==null?"":v).replace(/[^0-9a-fA-F]/g,"").toUpperCase();
+  if(hex.length!==12||hex==="000000000000"||hex==="FFFFFFFFFFFF")return "";
+  return hex.match(/.{2}/g).join(":");
+}
+function validMac(v){return !!normalizeMac(v);}
+function networkFingerprintInput(info){
+  info=info||{};
+  var mac=normalizeMac(info.gatewayMac);
+  var ssid=String(info.ssid||"").trim(),ip=String(info.gatewayIp||"").trim();
+  if(mac)return{source:"modem-mac",input:mac,gatewayMac:mac,ssid:ssid,gatewayIp:ip};
+  if(ssid&&ip)return{source:"ssid-gateway",input:ssid.toLowerCase()+"|"+ip,
+    gatewayMac:"",ssid:ssid,gatewayIp:ip};
+  return null;
+}
+async function sha256Hex(text){
+  var buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(text)));
+  return Array.from(new Uint8Array(buf)).map(function(b){
+    return b.toString(16).padStart(2,"0");}).join("");
+}
+async function networkFingerprint(info){
+  var p=networkFingerprintInput(info);if(!p)return null;
+  p.fingerprint=await sha256Hex(p.input);return p;
+}
+// قرار سجل الشبكة: غائب/مؤرشف = احجز، مالكه أنا = تابع، مالكه غيري = امنع
+function registryDecision(existing,myUid){
+  if(!existing)return "claim";
+  if(existing.ownerUid===myUid)return "mine";
+  if(existing.status==="archived")return "claim";
+  return "blocked";
+}
+// MAC البوابة من فحص المساعد: حقل صريح، وإلا جهاز البوابة في ARP
+function gatewayMacFromScan(scan){
+  if(!scan)return "";
+  var direct=normalizeMac(scan.gatewayMac);if(direct)return direct;
+  var devs=Array.isArray(scan.devices)?scan.devices:[];
+  var gw=devs.find(function(d){return d&&(d.role==="gateway"
+    ||(scan.gatewayIp&&d.ip===scan.gatewayIp));});
+  return gw?normalizeMac(gw.mac):"";
+}
+// جهاز فحص بMAC جديد لم يُرَ من قبل = بانتظار اعتماد المالك، والمعروف يبقى معتمداً
+function deviceApprovalForScan(devices,mac){
+  var m=normalizeMac(mac);if(!m)return "pending";
+  var ex=(devices||[]).find(function(d){
+    return d&&!d.archived&&normalizeMac(d.mac)===m;});
+  if(!ex)return "pending";
+  return ex.approvalStatus==="pending"?"pending":"approved";
+}
+function pendingApprovalDevices(devices){
+  return (devices||[]).filter(function(d){
+    return d&&!d.archived&&d.approvalStatus==="pending";});
+}
+// وضع الابن المقفل: سجل familyMembers فاعل بلا صلاحيات، ومالك المنصة مستثنى
+function childLockApplies(rec,email,ownerEmail){
+  if(!rec||rec.status!=="active"||rec.role!=="child"||rec.permissions!=="none")
+    return false;
+  var e=String(email||"").trim().toLowerCase();
+  return !!e&&e!==String(ownerEmail||"").trim().toLowerCase();
+}
+function familyMemberRecord(ownerUid,member,status,nowIso){
+  return{ownerUid:ownerUid,memberId:member.id,
+    email:String(member.email||"").trim().toLowerCase(),
+    role:"child",permissions:"none",status:status||"active",
+    updatedAt:nowIso||new Date().toISOString()};
+}
 
 /*PURE-END*/
 
@@ -1736,7 +1812,8 @@ const S={user:null,profile:null,role:null,tenantId:null,tenant:null,sub:null,
   homes:[],members:[],devices:[],guestNetworks:[],commands:[],usage:[],adsOwn:[],
   allTenants:[],allSubs:[],allTenantAds:[],routerRequests:[],tab:"overview",myTab:"overview",billingPeriod:"yearly",ownerBillingPeriod:"yearly",msg:"",err:"",
   contactFilter:"all",contactQuery:"",contactSelected:{},contactTemplate:"renewal",contactSubject:"",contactBody:"",editingPromoId:"",
-  contact:Object.assign({},DEFAULT_CONTACT),coupons:[],notifications:[],messages:[],tickets:[],myReferral:null,allReferrals:[],appliedCoupon:null,assistantCode:""};
+  contact:Object.assign({},DEFAULT_CONTACT),coupons:[],notifications:[],messages:[],tickets:[],myReferral:null,allReferrals:[],appliedCoupon:null,assistantCode:"",
+  linkRequests:[],linkReqErr:"",childMode:false,familyChild:null};
 const COLLS=["homes","members","devices","guestNetworks","commands","usage","adsOwn"];
 const $=id=>document.getElementById(id);
 const planById=id=>S.plans.find(p=>p.id===id)||null;
@@ -1756,8 +1833,12 @@ function promoPriceHtml(plan,period){
    (وفّرت ${pp.discountAmount} ر.س، و${esc(pp.promotion.benefitLabel)})</p>`;
 }
 const myPlan=()=>planById(S.sub&&S.sub.planId)||planById(S.tenant&&S.tenant.planId);
-const canEdit=()=>S.role==="owner"||subscriptionActive(S.sub);
-function guardEdit(){ if(!canEdit()){notify("اشتراكك منتهٍ أو موقوف: التعديل متوقف، وبياناتك باقية للقراءة والنسخة الاحتياطية. جدّد اشتراكك لاستئناف التعديل.");return false;} return true; }
+const canEdit=()=>!S.childMode&&S.role!=="child"&&(S.role==="owner"||subscriptionActive(S.sub));
+function guardEdit(){
+  if(S.childMode||S.role==="child"){notify("حسابك تابع لأسرة ولا صلاحية إدارة له إطلاقاً: لا تعديل ولا ربط ولا اشتراك من هذا الحساب. إن احتجت شيئاً فاطلبه من مالك الأسرة.");return false;}
+  if(!canEdit()){notify("اشتراكك منتهٍ أو موقوف: التعديل متوقف، وبياناتك باقية للقراءة والنسخة الاحتياطية. جدّد اشتراكك لاستئناف التعديل.");return false;}
+  return true;
+}
 function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("home-net-theme",t);}catch(e){} $("themeSel").value=t;
   if(typeof applyAppearance==="function")applyAppearance(activeAppearance(),!!draftAppearance);}
 
@@ -1899,9 +1980,215 @@ window.addEventListener("unhandledrejection",ev=>{
 });
 async function saveDoc(path,data){if(firebaseReady)await db.doc(path).set(firestoreSafeData(data),{merge:true});}
 
+
+/* ---------- حماية الأسرة 1.18.0: سجل الشبكة وطلبات الربط والأبناء ---------- */
+// طبقة وصول رقيقة لقاعدة البيانات (تُحقن نسخة وهمية في الاختبارات)
+var FP_STORE=null;
+function fpStore(){
+  if(FP_STORE)return FP_STORE;
+  if(!firebaseReady||!db)return null;
+  return{
+    get:async path=>{const d=await db.doc(path).get();
+      return d.exists?Object.assign({id:d.id},d.data()):null;},
+    set:async(path,data,merge)=>{await db.doc(path).set(firestoreSafeData(data),{merge:!!merge});},
+    update:async(path,data)=>{await db.doc(path).update(firestoreSafeData(data));},
+    query:async(coll,field,val)=>{
+      const snap=await db.collection(coll).where(field,"==",val).get();
+      return snap.docs.map(d=>Object.assign({id:d.id},d.data()));}
+  };
+}
+function blockedNetworkModal(ssid){
+  showResultModal(false,"هذه الشبكة مسجلة لمالك آخر 🌿",[
+    "الشبكة"+(ssid?" «"+ssid+"»":"")+" مسجلة بحساب مالك آخر، ولا يمكن ربطها أو إدارتها من حسابك إلا بموافقته.",
+    "أنشأنا طلب ربط وصل إلى مالك الشبكة؛ إن اعتمده انتقلت إدارة الشبكة لحسابك وأعدت الربط، وإن رفضه بقيت عند مالكها.",
+    "لم يُستورد شيء ولم يُحفظ شيء في حسابك من هذه المحاولة."]);
+}
+async function createLinkRequest(p,ownerUid){
+  const store=fpStore();
+  const rows=await store.query("networkLinkRequests","fingerprint",p.fingerprint);
+  const dup=rows.find(r=>r.requesterUid===S.user.uid&&r.status==="pending");
+  if(dup)return dup.id;
+  const id=uid("linkreq"),now=new Date().toISOString();
+  await store.set("networkLinkRequests/"+id,{
+    fingerprint:p.fingerprint,ssid:p.ssid||"",requesterUid:S.user.uid,
+    requesterEmail:S.user.email||"",ownerUid:ownerUid,status:"pending",
+    createdAt:now,decidedAt:""},false);
+  return id;
+}
+async function fpClaimOne(p){
+  const store=fpStore(),path="networkRegistry/"+p.fingerprint;
+  const existing=await store.get(path);
+  const decision=registryDecision(existing,S.user.uid);
+  if(decision==="claim"){
+    const now=new Date().toISOString();
+    await store.set(path,{ownerUid:S.user.uid,ssid:p.ssid||"",
+      gatewayIp:p.gatewayIp||"",gatewayMac:p.gatewayMac||"",
+      fingerprintSource:p.source,status:"active",
+      createdAt:existing&&existing.createdAt?existing.createdAt:now,
+      updatedAt:now},false);
+  }
+  return{decision:decision,existing:existing};
+}
+// فحص/حجز الشبكة قبل أي ربط أو استيراد أو إضافة يدوية باسم شبكة/بوابة.
+// عند توفر MAC لشبكة محجوزة لي ببصمة بديلة تُرقّى لبصمة MAC وتُؤرشف البديلة
+// إن لم تتعارض مع مالك آخر؛ وتعذّر التحقق يمنع الربط بمنبثق واضح لا صمت.
+async function claimOrCheckNetwork(info){
+  if(!S.user){notify("سجّل دخولك أولاً لربط شبكتك بحسابك.");return{ok:false,blocked:true};}
+  if(S.childMode||S.role==="child"){guardEdit();return{ok:false,blocked:true};}
+  const p=await networkFingerprint(info);
+  if(!p)return{ok:true,skipped:true};
+  if(!fpStore()){notify("تعذر التحقق من سجل ملكية الشبكة الآن، فلم يُربط شيء. تحقق من اتصالك وحاول مجدداً.");return{ok:false,blocked:true};}
+  try{
+    let legacy=null;
+    if(p.source==="modem-mac"&&p.ssid&&p.gatewayIp){
+      const lp=await networkFingerprint({ssid:p.ssid,gatewayIp:p.gatewayIp});
+      const lex=await fpStore().get("networkRegistry/"+lp.fingerprint);
+      const ldec=registryDecision(lex,S.user.uid);
+      if(ldec==="blocked"){
+        const rid=await createLinkRequest(lp,lex.ownerUid);
+        blockedNetworkModal(p.ssid);
+        return{ok:false,blocked:true,requestId:rid,fingerprint:lp.fingerprint};
+      }
+      legacy={p:lp,existing:lex,decision:ldec};
+    }
+    const r=await fpClaimOne(p);
+    if(r.decision==="blocked"){
+      const rid=await createLinkRequest(p,r.existing.ownerUid);
+      blockedNetworkModal(p.ssid);
+      return{ok:false,blocked:true,requestId:rid,fingerprint:p.fingerprint};
+    }
+    if(legacy&&legacy.existing&&legacy.decision==="mine"){
+      await fpStore().update("networkRegistry/"+legacy.p.fingerprint,
+        {status:"archived",updatedAt:new Date().toISOString()});
+    }
+    return{ok:true,fingerprint:p.fingerprint,source:p.source,
+      gatewayMac:p.gatewayMac,claimed:r.decision==="claim"};
+  }catch(e){
+    showResultModal(false,"تعذر التحقق من ملكية الشبكة",[friendlySaveError(e),
+      "لم يُربط شيء ولم يُحفظ؛ عالج السبب ثم حاول مجدداً."]);
+    return{ok:false,blocked:true,error:e};
+  }
+}
+async function loadLinkRequests(){
+  S.linkRequests=[];S.linkReqErr="";
+  if(!S.user||S.childMode||S.role==="child")return S.linkRequests;
+  const store=fpStore();if(!store)return S.linkRequests;
+  try{
+    const rows=await store.query("networkLinkRequests","ownerUid",S.user.uid);
+    S.linkRequests=rows.filter(r=>r.status==="pending");
+    if(S.linkRequests.length&&!S._linkReqNotified){
+      S._linkReqNotified=true;
+      showResultModal(false,"طلب ربط شبكتك بانتظار قرارك 🌿",[
+        "لديك "+S.linkRequests.length+" طلب ربط لشبكتك من حساب آخر.",
+        "راجعه من بطاقة «طلبات ربط شبكتك» في لوحتك: الاعتماد ينقل إدارة الشبكة للطالب، والرفض يبقيها عندك وحدك."]);
+    }
+  }catch(e){
+    // قبل نشر قواعد حماية الأسرة تتعذر القراءة؛ تظهر ملاحظة صريحة لا صمت
+    S.linkReqErr="تعذر تحميل طلبات ربط الشبكة: "+friendlySaveError(e);
+  }
+  return S.linkRequests;
+}
+function linkRequestsHtml(){
+  const reqs=(S.linkRequests||[]).filter(r=>r.status==="pending");
+  if(!reqs.length&&!S.linkReqErr)return "";
+  return `<div class="card" style="border:2px solid var(--accent)"><h3>🔐 طلبات ربط شبكتك <span class="badge warnb">${reqs.length} بانتظار قرارك</span></h3>
+   ${S.linkReqErr?`<div class="notice">${esc(S.linkReqErr)}</div>`:""}
+   <p class="small muted">حاول حساب آخر ربط شبكتك المسجلة باسمك. لا يديرها أحد إلا بموافقتك: الاعتماد ينقل ملكية سجل الشبكة للطالب، والرفض يبقيها عندك.</p>
+   ${reqs.map(r=>`<div class="row" style="align-items:center"><span><strong>${esc(r.requesterEmail||"طالب ربط")}</strong>
+     <span class="small muted">· شبكة ${esc(r.ssid||"—")} · ${esc(String(r.createdAt||"").slice(0,16).replace("T"," "))}</span></span>
+     <button class="btn sm primary" onclick="approveLinkRequest('${esc(r.id)}')">اعتماد ونقل الإدارة</button>
+     <button class="btn sm warn" onclick="rejectLinkRequest('${esc(r.id)}')">رفض</button></div>`).join("")}
+   </div>`;
+}
+async function approveLinkRequest(id){
+  const r=(S.linkRequests||[]).find(x=>x.id===id);if(!r)return;
+  if(!await confirmAsync("اعتماد طلب ربط "+(r.requesterEmail||"الطالب")+"؟ ستنتقل ملكية سجل شبكتك «"+(r.ssid||"")+"» وإدارتها إلى حسابه، ولن تستطيع إدارتها من حسابك بعدها إلا بطلب ربط منه وموافقته. بياناتك الحالية في لوحتك باقية كما هي."))return;
+  try{
+    const now=new Date().toISOString();
+    await fpStore().update("networkRegistry/"+r.fingerprint,
+      {ownerUid:r.requesterUid,status:"active",updatedAt:now});
+    await fpStore().update("networkLinkRequests/"+id,
+      {status:"approved",decidedAt:now});
+    S.linkRequests=S.linkRequests.filter(x=>x.id!==id);
+    render();notify("اعتُمد الطلب وانتقلت إدارة الشبكة إلى "+(r.requesterEmail||"الطالب")+"؛ يعيد الربط من حسابه فتظهر له.");
+  }catch(e){showResultModal(false,"تعذر اعتماد الطلب",[friendlySaveError(e),"لم يتغير شيء؛ حاول مجدداً."]);}
+}
+async function rejectLinkRequest(id){
+  const r=(S.linkRequests||[]).find(x=>x.id===id);if(!r)return;
+  if(!await confirmAsync("رفض طلب ربط "+(r.requesterEmail||"الطالب")+"؟ تبقى شبكتك «"+(r.ssid||"")+"» مسجلة لحسابك وحدك، ولا يستطيع الطالب إدارتها من حسابه."))return;
+  try{
+    await fpStore().update("networkLinkRequests/"+id,
+      {status:"rejected",decidedAt:new Date().toISOString()});
+    S.linkRequests=S.linkRequests.filter(x=>x.id!==id);
+    render();notify("رُفض الطلب وبقيت شبكتك عندك وحدك.");
+  }catch(e){showResultModal(false,"تعذر رفض الطلب",[friendlySaveError(e),"لم يتغير شيء؛ حاول مجدداً."]);}
+}
+// أجهزة جديدة اكتشفها المساعد بانتظار اعتماد المالك
+function pendingDevicesHtml(){
+  const list=pendingApprovalDevices(S.devices);
+  if(!list.length)return "";
+  return `<div class="card" style="border:2px solid var(--accent)"><h3>🆕 أجهزة جديدة بانتظار اعتمادك <span class="badge warnb">${list.length}</span></h3>
+   <p class="small muted">اكتشفها مساعد الربط بعناوين MAC لم تُرَ من قبل، فلا تُعد موثوقة حتى تعتمدها بنفسك. الرفض يؤرشف الجهاز دون حذف.</p>
+   ${list.map(d=>`<div class="row" style="align-items:center"><span><strong>${esc(d.name||"جهاز")}</strong>
+     <span class="badge warnb">بانتظار الاعتماد</span>
+     <span class="small muted">${esc(d.mac||"")} ${esc(d.ip||"")}</span></span>
+     <button class="btn sm primary" onclick="approveDevice('${esc(d.id)}')">اعتماد الجهاز</button>
+     <button class="btn sm warn" onclick="rejectDevice('${esc(d.id)}')">رفض وأرشفة</button></div>`).join("")}
+   </div>`;
+}
+async function approveDevice(id){
+  if(!guardEdit())return;
+  const d=S.devices.find(x=>x.id===id);if(!d)return;
+  if(!await confirmAsync("اعتماد جهاز «"+(d.name||d.mac||"")+"» ("+(d.mac||"بلا MAC")+")؟ سيُعد جهازاً موثوقاً على شبكتك ويظهر في أجهزتك المعروفة."))return;
+  d.approvalStatus="approved";persist("devices");render();
+  notify("اعتُمد الجهاز «"+(d.name||"")+"» وصار موثوقاً.");
+}
+async function rejectDevice(id){
+  if(!guardEdit())return;
+  const d=S.devices.find(x=>x.id===id);if(!d)return;
+  if(!await confirmAsync("رفض جهاز «"+(d.name||d.mac||"")+"» ("+(d.mac||"بلا MAC")+") وأرشفته؟ لن يُعد موثوقاً ولن يظهر في أجهزتك النشطة، ويمكن استعادته من المؤرشفة. إن عاد ظهوره بفحص جديد عاد بانتظار اعتمادك."))return;
+  d.approvalStatus="rejected";
+  const i=S.devices.findIndex(x=>x.id===id);S.devices[i]=archiveEntity(d);
+  persist("devices");render();
+  notify("رُفض الجهاز «"+(d.name||"")+"» وأُرشف دون حذف.");
+}
+// سجل الابن: ملف فقط بلا حساب ولا أي صلاحية؛ البريد يربطه بوضع مقفل إن دخل به
+async function saveFamilyMemberRecord(member,status){
+  const store=fpStore();
+  if(!store)throw new Error("قاعدة البيانات غير متاحة الآن");
+  const rec=familyMemberRecord(S.user.uid,member,status);
+  await store.set("familyMembers/"+rec.email,rec,false);
+  return rec;
+}
+async function checkChildMode(user){
+  S.childMode=false;S.familyChild=null;
+  if(!user||!user.email)return false;
+  if(isOwnerEmailAddress(user.email,OWNER_EMAIL))return false;
+  const store=fpStore();if(!store)return false;
+  try{
+    const rec=await store.get("familyMembers/"+String(user.email).trim().toLowerCase());
+    if(childLockApplies(rec,user.email,OWNER_EMAIL)){
+      S.childMode=true;S.familyChild=rec;return true;
+    }
+  }catch(e){/* قبل نشر قواعد حماية الأسرة لا يُقرأ السجل؛ النشر يفعّل القفل */}
+  return false;
+}
+function childModeHtml(){
+  return `<div class="notice" style="border:2px solid var(--accent)"><strong>👨‍👩‍👧 حسابك تابع لأسرة — بلا أي صلاحية إدارة</strong><br>
+   بريدك ${esc(S.user&&S.user.email||"")} مسجل ابناً في أسرة مالك الشبكة، فهذا الحساب للاطلاع على حالتك فقط:
+   لا تعديل ولا ربط شبكة ولا اشتراك ولا باقات من هنا إطلاقاً. مالك الأسرة وحده يدير الشبكة والأجهزة والحدود.</div>
+   <div class="card"><h3>حالتك</h3>
+   <p>الحالة: <span class="badge ok">ابن مسجل في الأسرة</span> · الصلاحيات: <span class="badge warnb">لا شيء — بلا أي صلاحية</span></p>
+   <p class="small muted">إن احتجت تغييراً في حدودك أو أجهزتك فاطلبه من مالك الأسرة مباشرة؛ هو من يعتمد الأجهزة الجديدة ويضبط الأعضاء والأبناء.</p>
+   <div class="row"><button class="btn" onclick="doLogout()">تسجيل الخروج</button></div></div>
+   <div class="card"><h3>معلومات عامة</h3>
+   <p class="small muted">${esc(FAMILY_PROTECTION_NOTE)}</p></div>`;
+}
+
 /* ---------- المصادقة ---------- */
 async function onAuth(user){
   S.user=user;S.profile=null;S.role=null;S.tenantId=null;S.tenant=null;S.sub=null;
+  S.childMode=false;S.familyChild=null;S.linkRequests=[];S._linkReqNotified=false;
   COLLS.forEach(c=>S[c]=[]);
   if(user&&firebaseReady){
     try{
@@ -1913,10 +2200,12 @@ async function onAuth(user){
       }
       if(prof.exists){S.profile=Object.assign({id:user.uid},prof.data());S.role=S.profile.role;S.tenantId=S.profile.tenantId||null;}
       if(isOwnerEmail)S.role="owner";
-      if(S.role==="owner"){await seedIfEmpty();await loadOwnerData();S.tenantId=user.uid;try{await loadTenantData(user.uid);}catch(e){S.tenant=null;S.sub=null;}
+      const lockedChild=await checkChildMode(user);
+      if(lockedChild){S.role="child";S.tenantId=null;S.tenant=null;S.sub=null;}
+      else if(S.role==="owner"){await seedIfEmpty();await loadOwnerData();S.tenantId=user.uid;try{await loadTenantData(user.uid);}catch(e){S.tenant=null;S.sub=null;}
         await ownerSyncReferrals();}
       else if(S.role==="tenantAdmin"&&S.tenantId)await loadTenantData(S.tenantId);
-      await loadInbox();
+      if(!lockedChild){await loadInbox();await loadLinkRequests();}
     }catch(e){S.err="تعذر تحميل حسابك: "+e.message;}
   }
   S.tab="overview";render();
@@ -1935,7 +2224,9 @@ async function doForgot(){
   catch(e){notify("تعذر الإرسال: "+e.message);}
 }
 async function doLogout(){if(await confirmAsync("تأكيد تسجيل الخروج؟"))auth.signOut();}
-async function doSubscribe(planId,period){period=period==="monthly"?"monthly":"yearly";
+async function doSubscribe(planId,period){
+  if(S.childMode||S.role==="child"){guardEdit();return;}
+  period=period==="monthly"?"monthly":"yearly";
   if(needFirebase())return;
   const name=$("su_name").value.trim(),email=$("su_email").value.trim(),pw=$("su_pw").value,homeName=$("su_home").value.trim()||"منزلي";
   const phone=normalizePhone($("su_phone").value),city=$("su_city").value.trim(),marketingConsent=$("su_marketing").checked;
@@ -2102,6 +2393,7 @@ function openLogin(){
   </div></div>`;
 }
 function openSubscribe(planId,period){
+  if(S.childMode||S.role==="child"){guardEdit();return;}
   period=period==="monthly"?"monthly":period==="yearly"?"yearly":(S.billingPeriod||"yearly");
   S.billingPeriod=period;
   const opts=S.plans.filter(p=>!p.archived).map(p=>{const pr=planPricing(p,S.settings);
@@ -2419,7 +2711,7 @@ function healthAndRadarHtml(){
     guestsActive:activeOnly(S.guestNetworks).some(g=>g.enabled),guestIsolated:true});
   return `<div class="card" style="border:2px solid var(--accent)"><h3>💚 درجة صحة شبكتك: <span class="kpi">${h.score}/100</span> — ${esc(h.label)}</h3>
   <ol class="steps">${h.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>
-  ${unknown.length?`<div class="notice"><strong>📡 رادار الأجهزة الغريبة:</strong> ${unknown.length} جهاز غير مصنّف (${unknown.slice(0,5).map(d=>esc(d.name||d.mac||"جهاز")).join("، ")}).
+  ${unknown.length?`<div class="notice"><strong>📡 رادار الأجهزة الغريبة:</strong> ${unknown.length} جهاز غير مصنّف (${unknown.slice(0,5).map(d=>esc(d.name||d.mac||"جهاز")+(d.approvalStatus==="pending"?" (بانتظار الاعتماد)":"")).join("، ")}).
   <button class="btn sm" onclick="goTenantTab('devices')">راجعها الآن</button></div>`
   :`<p class="small muted">📡 رادار الأجهزة الغريبة: لا أجهزة مجهولة الآن، شبكتك نظيفة.</p>`}
   <div class="row" style="margin-top:8px">
@@ -2674,6 +2966,7 @@ function runQuotaCalc(){
 
 /* ---------- أوامر البوابة ---------- */
 function queueCommand(type,homeId,payload,label){
+  if(S.childMode||S.role==="child"){guardEdit();return;}
   S.commands.unshift({id:uid("cmd"),type,homeId:homeId||"",payload:payload||{},label:label||type,
     status:"pending",createdAt:new Date().toISOString(),executedAt:null,archived:false});
   persist("commands");
@@ -2758,7 +3051,7 @@ function tenantOverview(){
   const topId=Object.keys(byMember).sort((a,b)=>byMember[b]-byMember[a])[0];
   const topMember=S.members.find(m=>m.id===topId);
   endExpiredFocus();
-  return healthAndRadarHtml()+myContactCardHtml()+tenantTipsHtml()+tenantChartsHtml()+`<div class="grid">
+  return linkRequestsHtml()+pendingDevicesHtml()+healthAndRadarHtml()+myContactCardHtml()+tenantTipsHtml()+tenantChartsHtml()+`<div class="grid">
     <div class="card"><div class="muted">الخطة</div><div class="kpi">${esc(plan?plan.name:"—")}</div>
       <div class="small">الحالة: <span class="badge ${subscriptionActive(S.sub)?"ok":"bad"}">${esc(subscriptionStatusLabel(S.sub))}</span>
       حتى ${fmtDate(S.sub&&correctedSubscriptionEnd(S.sub))}${S.sub&&S.sub.billingPeriod?` · الفترة: ${billingPeriodLabel(S.sub.billingPeriod)}`:""}${plan?(()=>{const pr=planPricing(plan,S.settings);return `<br>شهري ${pr.monthly} ر.س · سنوي ${pr.yearly} ر.س <span class="save-badge">خصم سنوي ${pr.discountPct}% — وفّر ${pr.saving} ر.س</span>`;})():""}</div></div>
@@ -2785,7 +3078,7 @@ function gatewayDiscoveryHtml(h){
     <span class="small muted">${esc(plan.honestNote)}</span></div>`;
 }
 function homesHtml(){
-  return `<div class="card"><h3>إضافة منزل / شبكة ومصدر اتصالها</h3><div class="row">
+  return linkRequestsHtml()+`<div class="card"><h3>إضافة منزل / شبكة ومصدر اتصالها</h3><div class="row">
     <input id="h_name" placeholder="اسم المنزل / الشبكة"><input id="h_addr" placeholder="العنوان (اختياري)">
     <select id="h_source" aria-label="نوع مصدر الاتصال">
       <option value="router">مصدر الاتصال: مودم / راوتر</option>
@@ -2795,12 +3088,20 @@ function homesHtml(){
     <input id="h_phone_model" name="hn-phone-model" autocomplete="off" placeholder="طراز الجوال (اختياري)">
     <select id="h_conn"><option value="cable">ربط البوابة بالراوتر: كيبل LAN (الموصى به)</option><option value="wifi">ربط البوابة بالراوتر: واي فاي</option></select>
     <button class="btn primary" onclick="addHome()">إضافة</button></div>
+    <div class="row"><input id="h_ssid" placeholder="اسم الشبكة SSID (اختياري، لحماية الأسرة)">
+    <input id="h_gateway_ip" placeholder="عنوان البوابة (مثال 192.168.1.1)">
+    <input id="h_gateway_mac" placeholder="MAC المودم من ملصقه (اختياري، الأقوى)"></div>
+    <div class="notice info"><strong>🔐 حماية الأسرة — حساب واحد لكل شبكة:</strong> ${esc(FAMILY_PROTECTION_NOTE)}
+    إن أدخلت MAC المودم أو اسم الشبكة وعنوان بوابتها حُجزت الشبكة لحسابك، ولا يديرها حساب آخر إلا بموافقتك على طلب ربط يصلك هنا.
+    والأسهل: اربط بمساعد الويندوز من «خدمات إضافية» فيقرأ MAC المودم من شبكتك تلقائياً.</div>
     <div class="notice info"><strong>نقطة اتصال الجوال:</strong> إن لم يكن لديك مودم وتشارك إنترنت جوالك مع أصحابك، اخترها مصدراً؛
     تدير الإعداد والمشاركة والباركود والمشاركين والتنبيهات واستهلاك الباقة هنا، والإيقاف والحظر وحد السرعة يدوياً من جوالك بخطوات واضحة — لا أمر بوابة ولا ادعاء تحكم من الويب.</div>
     ${gatewayDiscoveryHtml({gatewayConnectionType:"cable"})}</div>`+
   activeOnly(S.homes).map(h=>`<div class="card"><h3>${isPhoneHotspotHome(h)?"📱":"🏠"} ${esc(h.name)}
     <span class="badge ${isPhoneHotspotHome(h)?"warnb":"ok"}">${esc(connectionSourceLabel(h))}</span></h3>
     <p class="small muted">${esc(h.address||"")} ${h.routerModel&&!isPhoneHotspotHome(h)?"· الراوتر: "+esc(h.routerModel):""}</p>
+    ${h.ssid||h.gatewayMac?`<p class="small">🔐 الشبكة: ${esc(h.ssid||"—")}${h.gatewayMac?" · MAC المودم: "+esc(h.gatewayMac):""}
+     <span class="badge ok">مسجلة لحسابك${h.fingerprintSource==="modem-mac"?" ببصمة MAC المودم":h.fingerprintSource==="ssid-gateway"?" ببصمة الاسم والبوابة (بديلة أضعف)":""}</span></p>`:""}
     <div class="row"><span>نوع مصدر الاتصال<select id="h_source_${esc(h.id)}">
       <option value="router" ${!isPhoneHotspotHome(h)?"selected":""}>مودم / راوتر</option>
       <option value="phone_hotspot" ${isPhoneHotspotHome(h)?"selected":""}>نقطة اتصال جوال (بلا مودم)</option></select></span>
@@ -2856,17 +3157,33 @@ function homesHtml(){
     <button class="btn sm warn" onclick="archiveItem('homes','${esc(h.id)}')">أرشفة المنزل</button></div>`).join("")+
   archivedHtml("homes","المنازل المؤرشفة");
 }
-function addHome(){
+async function addHome(){
   if(!guardEdit())return;const plan=myPlan(),c=canAdd(plan,"homes",activeOnly(S.homes).length);
   if(!c.ok)return notify(c.reason);
   const name=$("h_name").value.trim();if(!name)return notify("أدخل اسم المنزل.");
   const sourceType=$("h_source")?$("h_source").value:"router";
+  const ssid=$("h_ssid")?$("h_ssid").value.trim():"";
+  const gatewayIp=$("h_gateway_ip")?$("h_gateway_ip").value.trim():"";
+  const gatewayMacRaw=$("h_gateway_mac")?$("h_gateway_mac").value.trim():"";
+  if(gatewayMacRaw&&!validMac(gatewayMacRaw))
+    return notify("صيغة MAC المودم غير صحيحة؛ انسخه من ملصق المودم مثل AA:BB:CC:DD:EE:FF أو اتركه فارغاً.");
+  if((ssid&&!gatewayIp&&!gatewayMacRaw)||(gatewayIp&&!ssid&&!gatewayMacRaw))
+    return notify("لحماية شبكتك أدخل MAC المودم وحده، أو اسم الشبكة SSID وعنوان البوابة معاً، أو اتركها كلها فارغة الآن واربط بالمساعد لاحقاً.");
+  let fp=null;
+  if(ssid||gatewayIp||gatewayMacRaw){
+    fp=await claimOrCheckNetwork({ssid: ssid||name,gatewayIp:gatewayIp,gatewayMac:gatewayMacRaw});
+    if(!fp.ok)return; // منبثق المنع وطلب الربط ظهرا؛ لا يُحفظ المنزل
+  }
   S.homes.push({id:uid("home"),name,address:$("h_addr").value.trim(),routerModel:$("h_router").value.trim(),
     sourceType,phoneBrand:$("h_phone_brand")?$("h_phone_brand").value.trim():"",
     phoneModel:$("h_phone_model")?$("h_phone_model").value.trim():"",
+    ssid:ssid,gatewayIp:gatewayIp,gatewayMac:normalizeMac(gatewayMacRaw),
+    networkFingerprint:fp&&fp.fingerprint?fp.fingerprint:"",
+    fingerprintSource:fp&&fp.source?fp.source:"",
     gatewayConnectionType:$("h_conn")?$("h_conn").value:"cable",discoveryStatus:"not_started",
     gatewayToken:uid("gw"),gatewayStatus:"unknown",gatewayLastSeen:null,archived:false});
   persist("homes");render();
+  if(fp&&fp.fingerprint)notify("أُضيف المنزل وحُجزت شبكته لحسابك"+(fp.source==="modem-mac"?" ببصمة MAC المودم.":" ببصمة اسم الشبكة والبوابة؛ اربط بالمساعد لاحقاً لترقيتها لبصمة MAC المودم."));
 }
 function saveHomeSource(id){
   if(!guardEdit())return;
@@ -2906,10 +3223,23 @@ async function probeModemAuto(targetId){
     <p class="small muted">في صفحة المودم أدخل اسم مستخدم المودم وكلمة مروره هناك مباشرة؛ نظامنا لا يطلبها ولا يجمعها ولا يحفظها.
     وللاكتشاف والتحكم التلقائي الكامل شغّل البوابة المحلية المجانية على كمبيوتر مشبوك بالشبكة.</p></div>`;
 }
-function adoptDiscovered(id){
+async function adoptDiscovered(id){
   if(!guardEdit())return;
   const i=S.homes.findIndex(x=>x.id===id);if(i<0)return;
-  S.homes[i]=applyDiscoveredRouter(S.homes[i]);persist("homes");render();
+  const d=S.homes[i].discoveredRouter||{};
+  const info={ssid:d.ssid||S.homes[i].ssid||"",gatewayIp:d.gatewayIp||d.gateway||S.homes[i].gatewayIp||"",
+    gatewayMac:d.gatewayMac||d.mac||""};
+  let fp=null;
+  if(info.gatewayMac||(info.ssid&&info.gatewayIp)){
+    fp=await claimOrCheckNetwork(info);
+    if(!fp.ok)return;
+  }
+  S.homes[i]=applyDiscoveredRouter(S.homes[i]);
+  if(info.ssid)S.homes[i].ssid=info.ssid;
+  if(info.gatewayIp)S.homes[i].gatewayIp=info.gatewayIp;
+  if(fp&&fp.fingerprint){S.homes[i].gatewayMac=fp.gatewayMac||S.homes[i].gatewayMac||"";
+    S.homes[i].networkFingerprint=fp.fingerprint;S.homes[i].fingerprintSource=fp.source;}
+  persist("homes");render();
   notify("اعتُمدت الشركة والطراز المكتشفان تلقائياً من بوابتك دون إدخال يدوي.");
 }
 async function revokeModemConsent(id){
@@ -2938,7 +3268,10 @@ async function regenToken(id){if(!guardEdit())return;if(!await confirmAsync("ت�
   const h=S.homes.find(x=>x.id===id);h.gatewayToken=uid("gw");persist("homes");render();}
 function membersHtml(){
   const hhmm=nowHHMM();
-  return `<div class="card"><h3>إضافة عضو / ابن</h3><div class="row">
+  return `<div class="notice info"><strong>👨‍👩‍👧 الأبناء بلا أي صلاحية:</strong> الابن هنا ملف فقط لضبط حدوده وأجهزته،
+   بلا حساب إدارة ولا دور في المنصة إطلاقاً. إن أضفت بريده اختيارياً ودخل به يوماً وجد حسابه مقفلاً تابعاً لأسرتك:
+   يرى حالته فقط، وكل الإدارة والتعديل والاشتراك محجوبة عنه، وتبقى أنت وحدك مالك الشبكة.</div>
+  <div class="card"><h3>إضافة عضو / ابن</h3><div class="row">
     <input id="m_name" placeholder="الاسم">
     <select id="m_kind"><option value="member">عضو</option><option value="child">ابن</option></select>
     <input id="m_age" type="number" min="0" placeholder="العمر">
@@ -2946,39 +3279,69 @@ function membersHtml(){
     <div class="row"><input id="m_limit" type="number" min="0" placeholder="حد وقت يومي (دقائق، 0=بلا حد)">
     <span>نوم من <input id="m_bedstart" type="time"></span><span>إلى <input id="m_bedend" type="time"></span>
     <select id="m_home">${homeOptions()}</select>
+    <input id="m_email" type="email" placeholder="بريد الابن (اختياري، لقفل حسابه إن دخل به)">
     <button class="btn primary" onclick="addMember()">إضافة</button></div></div>`+
   activeOnly(S.members).map(m=>{const st=memberTimeStatus(m,memberUsedMinToday(m.id),hhmm);
     const devs=activeOnly(S.devices).filter(d=>d.memberId===m.id);
-    return `<div class="card"><h3>${m.kind==="child"?"🧒":"👤"} ${esc(m.name)} <span class="badge">${m.kind==="child"?"ابن":"عضو"}</span>
+    return `<div class="card"><h3>${m.kind==="child"?"🧒":"👤"} ${esc(m.name)} <span class="badge">${m.kind==="child"?"ابن — بلا أي صلاحية":"عضو"}</span>${m.kind==="child"&&m.email?` <span class="badge warnb">حسابه مقفل: ${esc(m.email)}</span>`:""}
     ${st.blocked?`<span class="badge bad">موقوف الآن: ${esc(st.reason)}</span>`:'<span class="badge ok">متصل مسموح</span>'}</h3>
     <p class="small muted">العمر: ${esc(m.age||"—")} · فلترة: ${esc(m.filterLevel||"none")} · حد يومي: ${m.dailyLimitMin?esc(m.dailyLimitMin)+" دقيقة":"بلا حد"}
     · نوم: ${esc(m.bedStart||"—")} ← ${esc(m.bedEnd||"—")} · استُخدم اليوم: ${memberUsedMinToday(m.id)} دقيقة</p>
-    <p class="small">أجهزته: ${devs.length?devs.map(d=>esc(d.name)).join("، "):"لا أجهزة بعد"}</p>
+    <p class="small">أجهزته: ${devs.length?devs.map(d=>esc(d.name)+(d.approvalStatus==="pending"?" (بانتظار الاعتماد)":"")).join("، "):"لا أجهزة بعد"}</p>
     <div class="row"><button class="btn sm ${m.paused?"green":"danger"}" onclick="togglePause('${esc(m.id)}')">${m.paused?"استئناف الإنترنت":"إيقاف إنترنت فوري"}</button>
     <button class="btn sm" onclick="editMemberLimits('${esc(m.id)}')">تعديل الحدود والنوم</button>
     <button class="btn sm warn" onclick="archiveItem('members','${esc(m.id)}')">أرشفة</button></div>
     <p class="small muted">الإيقاف والحدود تُكتب أمراً معلّقاً للبوابة؛ التنفيذ الفعلي عند اتصالها.</p></div>`;}).join("")+
   dnsGuideHtml()+archivedHtml("members","الأعضاء المؤرشفون");
 }
-function addMember(){
+async function addMember(){
   if(!guardEdit())return;const c=canAdd(myPlan(),"members",activeOnly(S.members).length);
   if(!c.ok)return notify(c.reason);
   const name=$("m_name").value.trim();if(!name)return notify("أدخل الاسم.");
-  S.members.push({id:uid("mem"),name,kind:$("m_kind").value,age:Number($("m_age").value)||null,filterLevel:$("m_filter").value,
+  const kind=$("m_kind").value;
+  const email=$("m_email")?$("m_email").value.trim().toLowerCase():"";
+  if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+    return notify("بريد الابن غير صحيح الصيغة؛ صححه أو اتركه فارغاً.");
+  if(email&&isOwnerEmailAddress(email,OWNER_EMAIL))
+    return notify("هذا بريد مالك المنصة نفسه، لا يُسجل ابناً. أدخل بريد الابن أو اتركه فارغاً.");
+  const member={id:uid("mem"),name,kind:kind,age:Number($("m_age").value)||null,filterLevel:$("m_filter").value,
     dailyLimitMin:Number($("m_limit").value)||0,bedStart:$("m_bedstart").value||"",bedEnd:$("m_bedend").value||"",
-    homeId:$("m_home").value,paused:false,archived:false});
+    homeId:$("m_home").value,email:kind==="child"?email:"",paused:false,archived:false};
+  if(kind==="child"&&email){
+    try{await saveFamilyMemberRecord(member,"active");}
+    catch(e){showResultModal(false,"تعذر قفل حساب الابن",[friendlySaveError(e),
+      "لم يُضف الابن حتى لا يبقى ببريد غير مقفل؛ عالج السبب ثم حاول مجدداً، أو أضفه دون بريد."]);return;}
+  }
+  S.members.push(member);
   persist("members");render();
+  if(kind==="child")notify(email
+    ?"أُضيف الابن «"+name+"» وقُفل بريده "+email+" تابعاً لأسرتك بلا أي صلاحية إدارة."
+    :"أُضيف الابن «"+name+"» ملفاً فقط بلا حساب ولا أي صلاحية.");
 }
 function togglePause(id){if(!guardEdit())return;const m=S.members.find(x=>x.id===id);m.paused=!m.paused;
   persist("members");
   const home=homeById(m.homeId);
   if(isPhoneHotspotHome(home)){render();if(m.paused)manualHotspotReminder(home,"block");return;}
   queueCommand(m.paused?"pause_member":"resume_member",m.homeId,{memberId:id},(m.paused?"إيقاف ":"استئناف ")+m.name);render();}
-function editMemberLimits(id){if(!guardEdit())return;const m=S.members.find(x=>x.id===id);
+async function editMemberLimits(id){if(!guardEdit())return;const m=S.members.find(x=>x.id===id);
   const lim=prompt("حد الوقت اليومي بالدقائق (0 = بلا حد):",m.dailyLimitMin||0);if(lim===null)return;
   const bs=prompt("بداية موعد النوم HH:MM (فارغ = بلا):",m.bedStart||"");if(bs===null)return;
   const be=prompt("نهاية موعد النوم HH:MM:",m.bedEnd||"");if(be===null)return;
   m.dailyLimitMin=Math.max(0,Number(lim)||0);m.bedStart=bs.trim();m.bedEnd=be.trim();
+  if(m.kind==="child"){
+    const em=prompt("بريد الابن لقفل حسابه إن دخل به (فارغ = بلا بريد):",m.email||"");
+    if(em!==null){
+      const email=em.trim().toLowerCase();
+      if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return notify("بريد الابن غير صحيح الصيغة؛ لم يُحفظ البريد.");
+      if(email&&isOwnerEmailAddress(email,OWNER_EMAIL))return notify("هذا بريد مالك المنصة نفسه، لا يُسجل ابناً.");
+      const oldEmail=m.email||"";
+      try{
+        if(oldEmail&&oldEmail!==email)await saveFamilyMemberRecord(Object.assign({},m,{email:oldEmail}),"archived");
+        if(email)await saveFamilyMemberRecord(Object.assign({},m,{email:email}),"active");
+        m.email=email;
+      }catch(e){showResultModal(false,"تعذر تحديث قفل حساب الابن",[friendlySaveError(e),"لم يتغير بريد الابن المقفل؛ حاول مجدداً."]);return;}
+    }
+  }
   persist("members");
   const home=homeById(m.homeId);
   if(isPhoneHotspotHome(home)){render();manualHotspotReminder(home,"speed");return;}
@@ -3188,7 +3551,7 @@ function toggleGuest(id,turnOn){if(!guardEdit())return;const g=guestById(id);
   queueCommand(turnOn?"guest_on":"guest_off",g.homeId,{guestId:id,ssid:g.ssid,password:g.password,expiresAt:g.expiresAt,speedMbps:g.speedMbps,maxDevices:g.maxDevices},turnOn?"تشغيل ضيوف":"إيقاف ضيوف");render();}
 function devicesHtml(){
   const unknown=activeOnly(S.devices).filter(d=>!d.memberId);
-  return `${unknown.length?`<div class="notice">⚠️ ${unknown.length} جهاز غريب غير مصنّف — راجعه: صنّفه لعضو أو احظره.</div>`:""}
+  return pendingDevicesHtml()+`${unknown.length?`<div class="notice">⚠️ ${unknown.length} جهاز غريب غير مصنّف — راجعه: صنّفه لعضو أو احظره.</div>`:""}
   <div class="card"><h3>إضافة جهاز (يدوياً أو مما تبلّغه البوابة)</h3><div class="row">
     <input id="d_name" placeholder="اسم الجهاز"><input id="d_mac" placeholder="MAC (اختياري)">
     <select id="d_home">${homeOptions()}</select><select id="d_member">${memberOptions("")}</select>
@@ -3198,7 +3561,7 @@ function devicesHtml(){
     return `<tr><td><strong>${esc(d.name)}</strong><br><span class="small muted">${esc(d.mac||"")}</span></td>
     <td>${m?esc(m.name):'<span class="badge warnb">غريب غير مصنّف</span>'}
       <select onchange="transferDevice('${esc(d.id)}',this.value)">${memberOptions(d.memberId)}</select></td>
-    <td><span class="badge ${d.blocked?"bad":"ok"}">${d.blocked?"محظور":"مسموح"}</span></td>
+    <td><span class="badge ${d.blocked?"bad":"ok"}">${d.blocked?"محظور":"مسموح"}</span>${d.approvalStatus==="pending"?` <span class="badge warnb">بانتظار الاعتماد</span>`:""}</td>
     <td><button class="btn sm" onclick="renameDevice('${esc(d.id)}')">تسمية</button>
     <button class="btn sm ${d.blocked?"":"danger"}" onclick="toggleBlock('${esc(d.id)}')">${d.blocked?"إلغاء الحظر":"حظر"}</button>
     <button class="btn sm warn" onclick="archiveItem('devices','${esc(d.id)}')">أرشفة</button></td></tr>`;}).join("")}
@@ -3206,7 +3569,10 @@ function devicesHtml(){
 }
 function addDevice(){if(!guardEdit())return;const c=canAdd(myPlan(),"devices",activeOnly(S.devices).length);
   if(!c.ok)return notify(c.reason);const name=$("d_name").value.trim();if(!name)return notify("أدخل اسم الجهاز.");
-  S.devices.push({id:uid("dev"),name,mac:$("d_mac").value.trim(),homeId:$("d_home").value,memberId:$("d_member").value,blocked:false,archived:false});
+  const macRaw=$("d_mac").value.trim();
+  if(macRaw&&!validMac(macRaw))return notify("صيغة MAC غير صحيحة؛ اكتبه مثل AA:BB:CC:DD:EE:FF أو اتركه فارغاً.");
+  // الجهاز المضاف يدوياً من المالك معتمد ضمنياً
+  S.devices.push({id:uid("dev"),name,mac:normalizeMac(macRaw)||macRaw,homeId:$("d_home").value,memberId:$("d_member").value,blocked:false,archived:false,approvalStatus:"approved",source:"manual"});
   persist("devices");render();}
 function renameDevice(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);const n=prompt("اسم الجهاز:",d.name);
   if(n&&n.trim()){d.name=n.trim();persist("devices");render();}}
@@ -3379,12 +3745,31 @@ async function activateMyDraftAd(id){if(!guardEdit())return;
   showResultModal(true,a.free?"فُعّلت المسودة":"أُرسلت المسودة للمالك",
     [a.free?"إعلانك المجاني مفعّل الآن.":"سيُفعَّل إعلانك بعد تسجيل المالك سداد الرسوم خارج النظام."]);
 }
-async function archiveItem(coll,id){if(!guardEdit()&&S.role!=="owner")return;
+async function archiveItem(coll,id){
+  if(S.childMode||S.role==="child"){guardEdit();return;}
+  if(!guardEdit()&&S.role!=="owner")return;
   const i=S[coll].findIndex(x=>x.id===id);if(i<0)return;
-  if(!await confirmAsync("أرشفة هذا العنصر؟ لا حذف في النظام، ويمكن استعادته لاحقاً."))return;
-  S[coll][i]=archiveEntity(S[coll][i]);persist(coll);render();}
-function restoreItem(coll,id){const i=S[coll].findIndex(x=>x.id===id);if(i<0)return;
-  S[coll][i]=restoreEntity(S[coll][i]);persist(coll);render();}
+  const item=S[coll][i];
+  if(!await confirmAsync("أرشفة «"+(item.name||"هذا العنصر")+"»؟ لا حذف في النظام، ويمكن استعادته لاحقاً."+(coll==="members"&&item.kind==="child"&&item.email?" وسيُؤرشف سجل قفل بريده "+item.email+" فلا يعود حسابه مقفلاً كابن.":"")))return;
+  S[coll][i]=archiveEntity(item);persist(coll);render();
+  if(coll==="members"&&item.kind==="child"&&item.email){
+    try{await saveFamilyMemberRecord(S[coll][i],"archived");}
+    catch(e){showResultModal(false,"أُرشف الابن وتعذر أرشفة سجل قفله",[friendlySaveError(e),
+      "أعد المحاولة بأرشفة الابن مجدداً بعد استعادته، أو أخبر إدارة المنصة؛ بريده ما يزال مقفلاً حتى تُؤرشف."]);}
+  }
+}
+async function restoreItem(coll,id){
+  if(S.childMode||S.role==="child"){guardEdit();return;}
+  const i=S[coll].findIndex(x=>x.id===id);if(i<0)return;
+  S[coll][i]=restoreEntity(S[coll][i]);persist(coll);render();
+  const item=S[coll][i];
+  if(coll==="members"&&item.kind==="child"&&item.email){
+    try{await saveFamilyMemberRecord(item,"active");
+      notify("استُعيد الابن «"+item.name+"» وعاد بريده "+item.email+" مقفلاً بلا أي صلاحية.");}
+    catch(e){showResultModal(false,"استُعيد الابن وتعذر إعادة قفل بريده",[friendlySaveError(e),
+      "حاول مجدداً من تعديل حدود الابن وبريده حتى يُقفل حسابه."]);}
+  }
+}
 function archivedHtml(coll,title){
   const list=S[coll].filter(x=>x.archived);if(!list.length)return "";
   return `<div class="card"><h3>${esc(title)} (${list.length})</h3>`+list.map(x=>
@@ -4593,12 +4978,13 @@ function docsText(kind){
    "- plans وads: قراءة عامة للمفعّل، كتابة مالك؛ عدّ مشاهدات/نقرات بزيادة واحد فقط.\n"+
    "- tenants/{uid} وفروعها homes/members/devices/guestNetworks/commands/usage/adsOwn: صاحبها أو المالك.\n"+
    "- subscriptions/{uid}: المشترك ينشئ تجربته trial فقط؛ التفعيل والسداد للمالك.\n"+
-   "- supportTickets وmessages وnotifications وassistantLinks وreferralCodes وreferrals وrouterRequests: بحقول بيضاء وتحقق خادمي، ولا حذف إطلاقاً (أرشفة فقط).\n\n"+
+   "- supportTickets وmessages وnotifications وassistantLinks وreferralCodes وreferrals وrouterRequests: بحقول بيضاء وتحقق خادمي، ولا حذف إطلاقاً (أرشفة فقط).\n"+
+   "- حماية الأسرة 1.18.0: networkRegistry/{sha256} بصمة MAC المودم أساساً (modem-mac) أو ssid|gatewayIp بديلاً (ssid-gateway) بحساب مالك واحد وطلب ربط networkLinkRequests عند محاولة حساب آخر، وfamilyMembers/{emailLower} ابن بلا أي صلاحية ووضع مقفل عند دخوله، وأجهزة المساعد الجديدة approvalStatus=pending حتى اعتماد المالك.\n\n"+
    "## قواعد لا تُكسر\n- لا قيمة وهمية: حقيقي أو «--» وحالة فارغة. كوبون افتراضيه بلا خصم. المالك ليس مشتركاً في العدّ والإيرادات والتواصل.\n"+
    "- بيانات دخول المودم مشفرة محلياً على جهاز العميل فقط، لا سحابة ولا نص صريح. لا محتوى تصفح إطلاقاً.\n"+
    "- المالية: مجانية/12/24/60 وتجربة 14 يوماً؛ السنوي محسوب من الشهري ونسبة الخصم.\n"+
    "- النشر: فرع وطلب دمج ودمج ثم Pages؛ قواعد Firestore تُنشر من وحدة تحكم Firebase يدوياً.\n"+
-   "- الاختبارات: node tests/home-net.test.js (دوال نقية بين PURE-BEGIN وPURE-END).\n";
+   "- الاختبارات: node tests/home-net.test.js وnode tests/unify-click-test.js وnode tests/family-protection-click-test.js.\n";
   return "# دليل مالك ومستخدم «شبكتي المنزلية» — إصدار "+APP_VERSION+"\n\n"+
    "## للمشترك\n- أنشئ حسابك وابدأ تجربة 14 يوماً؛ أضف منازلك وأعضاءك وأجهزتك وشبكة ضيوفك.\n"+
    "- الدعم: تبويب «الدعم» لتذاكر الدعم، و«التنبيهات والبريد» لرسائل الإدارة وتنبيهاتها.\n"+
@@ -5029,6 +5415,9 @@ function assistantHtml(){
    ويرسلها لحسابك برمز ربط لمرة واحدة صالح 30 دقيقة، فتظهر في لوحتك تلقائياً.
    <strong>صدق الحدود:</strong> المساعد يقرأ شبكتك ولا يتحكم بالمودم بعد؛ التحكم بانتظار مساعد المنزل/البوابة.
    لا محتوى تصفح، ولا يُرسل شيء دون موافقتك.</p>
+   <p class="small muted">🔐 <strong>حماية الأسرة:</strong> يقرأ المساعد MAC مودمك من جدول ARP فيُسجل شبكتك لحسابك وحده،
+   ولا يستطيع حساب آخر ربطها إلا بموافقتك على طلب يصلك. وكل جهاز جديد بMAC لم يُرَ من قبل يدخل «بانتظار اعتمادك»
+   فلا يُعد موثوقاً حتى تعتمده. ${esc(FAMILY_PROTECTION_NOTE)}</p>
    <label style="display:flex;gap:8px;align-items:flex-start"><input id="as_consent" type="checkbox" style="width:auto;margin-top:4px">
    أوافق على إرسال بيانات تقنية فقط (اسم الشبكة، البوابة، الأجهزة المتصلة) إلى حسابي</label>
    <div class="row" style="margin-top:8px">
@@ -5068,12 +5457,14 @@ function assistantBatText(code){
   "    $role=''; if($ip -eq $gateway){$role='gateway'} elseif($ip -eq $myIp){$role='this-pc'}\r\n"+
   "    $devices+=@{ip=$ip;mac=($mac -replace '-',':');name=$name;role=$role} } } }\r\n"+
   "Write-Host \"  Found $($devices.Count) connected device(s).\" -ForegroundColor Green\r\n"+
+  "$gatewayMac=''; foreach($d in $devices){ if($d.role -eq 'gateway'){$gatewayMac=$d.mac} }\r\n"+
+  "if($gatewayMac){ Write-Host \"  Modem MAC    : $gatewayMac (your network fingerprint)\" -ForegroundColor Green }\r\n"+
   "$modemBrand=''; $modemModel=''\r\n"+
   "if($gateway){ try{ $r=Invoke-WebRequest -Uri \"http://$gateway/\" -TimeoutSec 4 -UseBasicParsing; $body=[string]$r.Content\r\n"+
   "  if($body -match '(H1[0-9]{2}-[0-9]{3}|MC8[0-9]{2}[A-Z]?|Deco [A-Z0-9]+|Archer [A-Z0-9]+)'){$modemModel=$Matches[1]}\r\n"+
   "  if($body -match '(?i)huawei|brovi'){$modemBrand='Huawei/Brovi'} elseif($body -match '(?i)zte'){$modemBrand='ZTE'} elseif($body -match '(?i)tp-link|tplink'){$modemBrand='TP-Link'} elseif($body -match '(?i)nokia'){$modemBrand='Nokia'} }catch{} }\r\n"+
   "$nowIso=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')\r\n"+
-  "$payload=@{format='home-net-assistant';version=1;scannedAt=$nowIso;ssid=$ssid;signal=$signal;gatewayIp=$gateway;myIp=$myIp;modemBrand=$modemBrand;modemModel=$modemModel;devices=@($devices)}\r\n"+
+  "$payload=@{format='home-net-assistant';version=1;scannedAt=$nowIso;ssid=$ssid;signal=$signal;gatewayIp=$gateway;gatewayMac=$gatewayMac;myIp=$myIp;modemBrand=$modemBrand;modemModel=$modemModel;devices=@($devices)}\r\n"+
   "$desktop=[Environment]::GetFolderPath('Desktop')\r\n"+
   "($payload | ConvertTo-Json -Depth 6) | Out-File -FilePath (Join-Path $desktop 'home-net-network.json') -Encoding UTF8\r\n"+
   "$linkCode='"+code+"'\r\n$sentOk=$false\r\n"+
@@ -5092,6 +5483,7 @@ function assistantBatText(code){
   "[void](Read-Host '  Press Enter to close this window')\r\n";
 }
 async function createAssistantLink(){
+  if(!guardEdit())return;
   if(!$("as_consent").checked)return notify("يلزم موافقتك على البيانات التقنية أولاً بتأشير المربع.");
   const btn=$("as_dl");btn.disabled=true;btn.textContent="جارٍ تجهيز المساعد…";
   const code=uid("HN").replace(/[^A-Za-z0-9]/g,"").slice(0,20).toUpperCase();
@@ -5109,6 +5501,7 @@ async function createAssistantLink(){
       "يمكنك تنزيل نسخة غير مهيأة من الوثائق واستيراد ملف نتيجتها يدوياً."]);}
 }
 async function checkAssistant(){
+  if(!guardEdit())return;
   const out=$("as_out");out.innerHTML="جارٍ التحقق…";
   try{
     let doc=null;
@@ -5123,40 +5516,64 @@ async function checkAssistant(){
       out.innerHTML=`<div class="notice">لم تصل نتيجة بعد؛ شغّل المساعد على كمبيوترك ثم تحقق مجدداً، أو استورد ملف home-net-network.json من سطح مكتبك.</div>`;return;
     }
     const scan=JSON.parse(doc.scan);
-    const n=mergeScan(scan);
+    const res=await mergeScan(scan);
+    if(res.blocked){
+      out.innerHTML=`<div class="notice">هذه الشبكة مسجلة بحساب مالك آخر، فلم يُستورد شيء. أُنشئ طلب ربط لمالكها؛ إن اعتمده اضغط «تحقق» مجدداً فتُستورد نتيجتك دون إعادة تشغيل المساعد.</div>`;
+      return;
+    }
     await db.doc("assistantLinks/"+doc.id).update({status:"consumed"});
     render();showResultModal(true,"وصلت شبكتك الحقيقية",
-      ["الشبكة: "+(scan.ssid||"--"),"أُضيف/حُدّث "+n+" جهازاً في تبويب الأجهزة.",
+      ["الشبكة: "+(scan.ssid||"--"),"أُضيف/حُدّث "+res.added+" جهازاً في تبويب الأجهزة.",
+       res.pending?res.pending+" جهاز جديد بانتظار اعتمادك في لوحتك؛ لا يُعد موثوقاً حتى تعتمده.":"لا أجهزة جديدة بانتظار الاعتماد.",
        "المساعد قرأ شبكتك فقط؛ التحكم بالمودم بانتظار مساعد المنزل/البوابة."]);
   }catch(e){out.innerHTML=`<div class="notice err">${esc(rulesHint(e))}</div>`;}
 }
-function mergeScan(scan){
+async function mergeScan(scan){
+  if(!guardEdit())return{added:0,pending:0,blocked:true};
+  const gatewayMac=gatewayMacFromScan(scan);
+  const fp=await claimOrCheckNetwork({ssid:scan.ssid||"",gatewayIp:scan.gatewayIp||"",
+    gatewayMac:gatewayMac});
+  if(!fp.ok)return{added:0,pending:0,blocked:true,requestId:fp.requestId||""};
   let n=0;
   (scan.devices||[]).forEach(d=>{
     if(!d.mac)return;
-    const ex=S.devices.find(x=>String(x.mac||"").toUpperCase()===String(d.mac).toUpperCase()&&!x.archived);
-    if(ex){ex.ip=d.ip||ex.ip;if(d.name&&!ex.name)ex.name=d.name;}
-    else S.devices.push({id:uid("dev"),name:d.name||("جهاز "+d.ip),mac:d.mac,ip:d.ip||"",
-      memberId:"",blocked:false,archived:false,source:"assistant",seenAt:scan.scannedAt||""});
+    const mac=normalizeMac(d.mac)||d.mac;
+    const ex=S.devices.find(x=>normalizeMac(x.mac)===normalizeMac(mac)&&!x.archived);
+    if(ex){ex.ip=d.ip||ex.ip;if(d.name&&!ex.name)ex.name=d.name;
+      if(!ex.approvalStatus)ex.approvalStatus="approved";}
+    else S.devices.push({id:uid("dev"),name:d.name||("جهاز "+d.ip),mac:mac,ip:d.ip||"",
+      memberId:"",blocked:false,archived:false,source:"assistant",seenAt:scan.scannedAt||"",
+      // جهاز البوابة هو مودمك نفسه الذي حجزت شبكته للتو، وما عداه جديد
+      // بMAC لم يُرَ من قبل ينتظر اعتمادك فلا يُعد موثوقاً
+      approvalStatus:(d.role==="gateway"||(scan.gatewayIp&&d.ip===scan.gatewayIp))
+        ?"approved":deviceApprovalForScan(S.devices,mac)});
     n++;
   });
   const home=activeOnly(S.homes)[0];
   if(home){if(scan.ssid)home.ssid=scan.ssid;
+    if(scan.gatewayIp)home.gatewayIp=scan.gatewayIp;
+    if(gatewayMac)home.gatewayMac=gatewayMac;
+    if(fp.fingerprint){home.networkFingerprint=fp.fingerprint;home.fingerprintSource=fp.source;}
     if(scan.modemModel)home.routerModel=((scan.modemBrand||"")+" "+scan.modemModel).trim();
     persist("homes");}
   persist("devices");
-  return n;
+  return{added:n,pending:pendingApprovalDevices(S.devices).length,blocked:false,
+    fingerprint:fp.fingerprint||"",source:fp.source||""};
 }
 function importAssistantFile(input){
+  if(!guardEdit())return;
   const f=input.files&&input.files[0];if(!f)return;
   const r=new FileReader();
-  r.onload=()=>{try{
+  r.onload=async()=>{try{
       const scan=JSON.parse(r.result);
       if(scan.format!=="home-net-assistant"&&scan.format!=="hisn-assistant")
         return notify("هذا الملف ليس نتيجة مساعد ربط؛ اختر home-net-network.json من سطح مكتبك.");
-      const n=mergeScan(scan);render();
+      const res=await mergeScan(scan);
+      if(res.blocked)return; // منبثق المنع وطلب الربط ظهرا، ولم يُستورد شيء
+      render();
       showResultModal(true,"استُوردت نتيجة المساعد",["الشبكة: "+(scan.ssid||"--"),
-        "أُضيف/حُدّث "+n+" جهازاً في تبويب الأجهزة."]);
+        "أُضيف/حُدّث "+res.added+" جهازاً في تبويب الأجهزة.",
+        res.pending?res.pending+" جهاز جديد بانتظار اعتمادك؛ لا يُعد موثوقاً حتى تعتمده.":"لا أجهزة جديدة بانتظار الاعتماد."]);
     }catch(e){notify("تعذر قراءة الملف؛ تأكد أنه home-net-network.json دون تعديل.");}};
   r.readAsText(f);
 }
@@ -5324,6 +5741,8 @@ function render(){
   else if(S.role==="owner"){
     h+=`<h2>لوحة مالك المنصة</h2>`+tabsHtml([["overview","نظرة عامة"],["myhome","⭐ اشتراكي المجاني"],["subs","المشتركون والاشتراكات"],["contact","📣 مركز التواصل"],["inbox","🔔 التنبيهات والبريد"],["support","🎫 تذاكر الدعم"],["unify","🧩 التوحيد والسياسات"],["plans","الخطط والإعدادات"],["design","🎨 المظهر والتصميم"],["ads","البنر والإعلانات"],["routers","راوترات مطلوبة"],["backup","النسخ الاحتياطية"]]);
     h+=S.tab==="myhome"?ownerMyHomeHtml():S.tab==="subs"?ownerSubsHtml():S.tab==="contact"?ownerContactHtml():S.tab==="inbox"?inboxHtml():S.tab==="support"?supportHtml():S.tab==="unify"?unifyOwnerHtml():S.tab==="plans"?ownerPlansHtml():S.tab==="design"?ownerDesignHtml():S.tab==="ads"?ownerAdsHtml():S.tab==="routers"?ownerRoutersHtml():S.tab==="backup"?backupHtml():ownerOverview();
+  }else if(S.childMode||S.role==="child"){
+    h+=childModeHtml();
   }else if(S.role==="tenantAdmin"){
     h+=bannerHtml();
     if(!subscriptionActive(S.sub))h+=`<div class="notice">اشتراكك ${S.sub?"منتهٍ/موقوف":"غير موجود"}: التعديل متوقف، وبياناتك باقية للقراءة وتنزيل النسخة. تواصل مع إدارة المنصة للتجديد بعد السداد الخارجي.</div>`;
