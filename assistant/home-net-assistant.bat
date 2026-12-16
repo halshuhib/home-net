@@ -1,26 +1,25 @@
 @echo off
-rem Home-Net Assistant template: the platform downloads a copy prepared with
-rem a one-time 30-minute link code and project key for your account.
-rem This repo copy has placeholders (__HN_LINK_CODE__ / __HN_API_KEY__) and
-rem will save home-net-network.json on your Desktop for manual import.
+rem قالب مساعد شبكتي المنزلية: المنصة تنزّل نسخة مهيأة برمز ربط لمرة واحدة
+rem صالح 30 دقيقة ومفتاح مشروع لحسابك. نسخة المستودع فيها رمزان نائبان
+rem وتحفظ home-net-network.json على سطح المكتب للاستيراد اليدوي عند الحاجة.
 chcp 65001 >nul
-title Home-Net Assistant
+title مساعد شبكتي المنزلية
 set "HN_SELF=%~f0"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$c=Get-Content -LiteralPath $env:HN_SELF -Raw -Encoding UTF8; iex (($c -split ('#PS'+'START'),2)[1])"
 set "HN_RC=%ERRORLEVEL%"
 echo.
 echo   ============================================================
 if "%HN_RC%"=="0" (
-  echo   RESULT: SUCCESS - your network was sent to your Home-Net account.
-  echo   Next step: open the platform and press the check button.
+  echo   النتيجة: نجاح - أُرسلت شبكتك إلى حسابك في شبكتي المنزلية.
+  echo   الخطوة التالية: افتح المنصة واضغط زر التحقق من وصول النتيجة.
 ) else (
-  echo   RESULT: NOT COMPLETED - read the reason printed above.
-  echo   Next step: fix the reason, then run a FRESH assistant from the
-  echo   platform ^(link codes last 30 minutes^), or import
-  echo   home-net-network.json from your Desktop in the platform.
+  echo   النتيجة: لم يكتمل - اقرأ السبب المكتوب أعلاه.
+  echo   الخطوة التالية: عالج السبب ثم نزّل مساعداً جديداً من المنصة
+  echo   فرمز الربط صالح 30 دقيقة فقط، أو استورد ملف
+  echo   home-net-network.json من سطح مكتبك داخل المنصة.
 )
-echo   This window stays open until you press a key. It never closes
-echo   by itself, so you can read the result above at your pace.
+echo   ستبقى هذه النافذة مفتوحة ولن تغلق من نفسها حتى تقرأ النتيجة.
+echo   اضغط Enter للإغلاق متى انتهيت من القراءة.
 echo   ============================================================
 pause >nul
 exit /b %HN_RC%
@@ -28,30 +27,33 @@ exit /b %HN_RC%
 $ErrorActionPreference='SilentlyContinue'
 trap {
   Write-Host ''
-  Write-Host '  RESULT: FAILED - the assistant stopped before finishing.' -ForegroundColor Red
-  Write-Host "  Reason: $($_.Exception.Message)" -ForegroundColor Red
-  Write-Host '  Next step: make sure this PC is connected to your modem network'
-  Write-Host '  (Wi-Fi or cable, VPN off), then run a FRESH assistant from the'
-  Write-Host '  platform. If home-net-network.json is on your Desktop, you can'
-  Write-Host '  also import it in the platform as a backup.'
+  Write-Host '  النتيجة: لم يكتمل - توقف المساعد قبل أن ينتهي.' -ForegroundColor Red
+  Write-Host "  السبب: $($_.Exception.Message)" -ForegroundColor Red
+  Write-Host '  الخطوة التالية: تأكد أن هذا الكمبيوتر متصل بشبكة مودم البيت'
+  Write-Host '  واي فاي أو كيبل، وأوقف أي VPN، ثم نزّل مساعداً جديداً من'
+  Write-Host '  المنصة وشغّله. وإن وجدت home-net-network.json على سطح'
+  Write-Host '  مكتبك فيمكنك استيراده في المنصة بديلاً.'
   exit 1
 }
 $script:problems=@()
 function Note-Problem($msg){ $script:problems += $msg; Write-Host "  [!] $msg" -ForegroundColor Yellow }
 Write-Host ''
-Write-Host '  Home-Net Assistant - reading your real network from this PC.' -ForegroundColor Cyan
-Write-Host '  No install. No browsing content. Technical data only, with your OK in the platform.'
-Write-Host '  This window stays open at the end with a clear RESULT - success or failure.'
+Write-Host '  مساعد شبكتي المنزلية - يقرأ شبكتك الحقيقية من هذا الكمبيوتر.' -ForegroundColor Cyan
+Write-Host '  بلا تثبيت وبلا محتوى تصفح وبلا كلمة مرور للمودم: بيانات تقنية فقط وبموافقتك في المنصة.'
+Write-Host '  أربع خطوات مرقمة، وفي النهاية نتيجة عربية واضحة: نجاح أو لم يكتمل مع السبب والخطوة التالية.'
+Write-Host '  ستبقى النافذة مفتوحة في النهاية حتى تضغط Enter.'
 Write-Host ''
+Write-Host '  [1/4] التأكد أن الكمبيوتر متصل بشبكة البيت...' -ForegroundColor Cyan
 $ssid=''; $signal=''
 foreach($line in (netsh wlan show interfaces)){ if($line -match '^\s*SSID\s*:\s*(.+)$' -and $line -notmatch 'BSSID'){$ssid=$Matches[1].Trim()}; if($line -match '^\s*Signal\s*:\s*(.+)$'){$signal=$Matches[1].Trim()} }
 $cfg=Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1
 $myIp=''; $gateway=''
 if($cfg){ $myIp=($cfg.IPv4Address | Select-Object -First 1).IPAddress; $gateway=($cfg.IPv4DefaultGateway | Select-Object -First 1).NextHop }
-if(-not $ssid){$ssid='(wired / no Wi-Fi)'}
-Write-Host "  Your network : $ssid" -ForegroundColor Green
-Write-Host "  Gateway      : $gateway"
-Write-Host '  Looking for connected devices (about 10 seconds)...'
+if(-not $ssid){$ssid='(اتصال بكيبل / لا واي فاي)'}
+Write-Host "  شبكتك        : $ssid" -ForegroundColor Green
+Write-Host "  عنوان المودم : $gateway"
+Write-Host ''
+Write-Host '  [2/4] البحث عن الأجهزة المتصلة بشبكتك (نحو 10 ثوانٍ)...' -ForegroundColor Cyan
 $devices=@()
 if($myIp -match '^(\d+\.\d+\.\d+)\.'){ $base=$Matches[1]; $pings=@()
   foreach($i in 1..254){ $p=New-Object System.Net.NetworkInformation.Ping; $pings+=$p.SendPingAsync("$base.$i",700) }
@@ -64,7 +66,7 @@ if($myIp -match '^(\d+\.\d+\.\d+)\.'){ $base=$Matches[1]; $pings=@()
     try{ $t=[System.Net.Dns]::GetHostEntryAsync($ip); if($t.Wait(600)){$name=$t.Result.HostName} }catch{}
     $role=''; if($ip -eq $gateway){$role='gateway'} elseif($ip -eq $myIp){$role='this-pc'}
     $devices+=@{ip=$ip;mac=($mac -replace '-',':');name=$name;role=$role} } } }
-if(-not $gateway){ Note-Problem 'No network gateway found. Connect this PC to your modem Wi-Fi or cable and turn off any VPN, then run the assistant again.' }
+if(-not $gateway){ Note-Problem 'لم نجد عنوان المودم. صل هذا الكمبيوتر بواي فاي مودم البيت أو بكيبل منه وأوقف أي VPN، ثم شغّل مساعداً جديداً.' }
 # --- Device identity: only what devices/modem actually announce ---
 function Clean-DeviceName($v){
   $v=([string]$v).Trim()
@@ -165,52 +167,77 @@ foreach($d in $devices){
 }
 $devices=@($enriched)
 
-Write-Host "  Found $($devices.Count) connected device(s)." -ForegroundColor Green
+Write-Host "  وجدنا $($devices.Count) جهازاً متصلاً بشبكتك." -ForegroundColor Green
 $gatewayMac=''; foreach($d in $devices){ if($d.role -eq 'gateway'){$gatewayMac=$d.mac} }
-if($gatewayMac){ Write-Host "  Modem MAC    : $gatewayMac (your network fingerprint)" -ForegroundColor Green }
+if($gatewayMac){ Write-Host "  بصمة المودم MAC : $gatewayMac (بها تُسجل شبكتك لحسابك وحده)" -ForegroundColor Green }
+Write-Host ''
+Write-Host '  [3/4] التعرف على المودم...' -ForegroundColor Cyan
 $modemBrand=''; $modemModel=''
+# ما أعلنه المودم نفسه عبر UPnP إن وجد (شركة وطراز) قبل فتح صفحته
+if($gateway -and $script:UpnpByIp.ContainsKey([string]$gateway)){
+  $gu=$script:UpnpByIp[[string]$gateway]
+  if($gu.manufacturer){ $modemBrand=[string]$gu.manufacturer }
+  if($gu.model){ $modemModel=[string]$gu.model }
+}
 if($gateway){ try{ $r=Invoke-WebRequest -Uri "http://$gateway/" -TimeoutSec 4 -UseBasicParsing; $body=[string]$r.Content
-  if($body -match '(H1[0-9]{2}-[0-9]{3}|MC8[0-9]{2}[A-Z]?|Deco [A-Z0-9]+|Archer [A-Z0-9]+)'){$modemModel=$Matches[1]}
-  if($body -match '(?i)huawei|brovi'){$modemBrand='Huawei/Brovi'} elseif($body -match '(?i)zte'){$modemBrand='ZTE'} elseif($body -match '(?i)tp-link|tplink'){$modemBrand='TP-Link'} elseif($body -match '(?i)nokia'){$modemBrand='Nokia'} }catch{} }
+  try{ $body=$body+' '+[string]$r.Headers['Server']+' '+[string]$r.Headers['WWW-Authenticate'] }catch{}
+  if($body -match '(?i)LG8245X6-10'){$modemModel='LG8245X6-10'; $modemBrand='Huawei'}
+  elseif($body -match '(?i)LG8245X6'){$modemModel='LG8245X6'; $modemBrand='Huawei'}
+  elseif($body -match '(?i)optixstar'){$modemModel='OptiXstar'; $modemBrand='Huawei'}
+  elseif($body -match '(H1[0-9]{2}-[0-9]{3}|HG8[0-9]{3}[A-Z0-9-]*|EG8[0-9]{3}[A-Z0-9-]*|HN8[0-9]{3}[A-Z0-9-]*|MC8[0-9]{2}[A-Z]?|Deco [A-Z0-9]+|Archer [A-Z0-9]+)'){$modemModel=$Matches[1]}
+  if(-not $modemBrand){
+    if($body -match '(?i)huawei|brovi'){$modemBrand='Huawei/Brovi'} elseif($body -match '(?i)zte'){$modemBrand='ZTE'} elseif($body -match '(?i)tp-link|tplink'){$modemBrand='TP-Link'} elseif($body -match '(?i)nokia'){$modemBrand='Nokia'} }
+  }catch{} }
+if($modemModel -match '(?i)LG8245X6'){
+  $modemBrand='Huawei'
+  Write-Host "  المودم: Huawei OptiXstar $modemModel" -ForegroundColor Green
+  Write-Host '  دعمه جزئي: قراءة وربط عبر المساعد فقط، دون وعد بالتحكم بالمودم.'
+} elseif($modemBrand -or $modemModel){
+  Write-Host "  المودم: $modemBrand $modemModel" -ForegroundColor Green
+} else {
+  Write-Host '  لم يعلن المودم شركته أو طرازه؛ لا مشكلة، ستكمل المنصة ببصمة MAC وعنوانه.' -ForegroundColor Yellow
+}
+Write-Host ''
+Write-Host '  [4/4] إرسال النتيجة إلى حسابك...' -ForegroundColor Cyan
 $nowIso=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-$payload=@{format='home-net-assistant';version=2;assistantVersion='1.18.6';scannedAt=$nowIso;ssid=$ssid;signal=$signal;gatewayIp=$gateway;gatewayMac=$gatewayMac;myIp=$myIp;modemBrand=$modemBrand;modemModel=$modemModel;devices=@($devices)}
+$payload=@{format='home-net-assistant';version=2;assistantVersion='1.18.7';scannedAt=$nowIso;ssid=$ssid;signal=$signal;gatewayIp=$gateway;gatewayMac=$gatewayMac;myIp=$myIp;modemBrand=$modemBrand;modemModel=$modemModel;devices=@($devices)}
 $desktop=[Environment]::GetFolderPath('Desktop')
 ($payload | ConvertTo-Json -Depth 6) | Out-File -FilePath (Join-Path $desktop 'home-net-network.json') -Encoding UTF8
 $linkCode='__HN_LINK_CODE__'
 $sentOk=$false
 $sendDetail=''
 try{ $scanJson=$payload | ConvertTo-Json -Depth 6 -Compress
-  if($scanJson.Length -gt 59000){throw 'scan-too-large'}
+  if($scanJson.Length -gt 59000){throw 'نتيجة الفحص أكبر من حد الإرسال المباشر'}
   $completedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
   $patch=@{fields=@{status=@{stringValue='done'};scan=@{stringValue=$scanJson};completedAt=@{timestampValue=$completedAt}}} | ConvertTo-Json -Depth 6
   $uri='https://firestore.googleapis.com/v1/projects/home-net-a9797/databases/(default)/documents/assistantLinks/'+$linkCode+'?updateMask.fieldPaths=status&updateMask.fieldPaths=scan&updateMask.fieldPaths=completedAt&key=__HN_API_KEY__'
   Invoke-RestMethod -Method Patch -Uri $uri -Body $patch -ContentType 'application/json' -Headers @{Referer='https://halshuhib.github.io/home-net/'} -ErrorAction Stop | Out-Null
-  $sentOk=$true; Write-Host '  [OK] Sent to your Home-Net account.' -ForegroundColor Green
+  $sentOk=$true; Write-Host '  [تم] أُرسلت النتيجة إلى حسابك في شبكتي المنزلية.' -ForegroundColor Green
 }catch{ $sendDetail=$_.Exception.Message; try{ if($_.ErrorDetails.Message){$sendDetail=$_.ErrorDetails.Message} }catch{}
-  Write-Host '  [i] Direct send did not work (code may have expired after 30 minutes).' -ForegroundColor Yellow
-  Write-Host '      Import home-net-network.json from your Desktop in the platform instead.' }
-try{ Start-Process 'https://halshuhib.github.io/home-net/' -ErrorAction Stop }catch{ Note-Problem 'Could not open the platform automatically. Open it yourself: https://halshuhib.github.io/home-net/' }
+  Write-Host '  [تنبيه] لم ينجح الإرسال المباشر؛ ربما انتهت مهلة رمز الربط (30 دقيقة).' -ForegroundColor Yellow
+  Write-Host '  الخطوة التالية: استورد home-net-network.json من سطح مكتبك في المنصة.' }
+try{ Start-Process 'https://halshuhib.github.io/home-net/' -ErrorAction Stop }catch{ Note-Problem 'تعذر فتح المنصة تلقائياً. افتحها بنفسك: https://halshuhib.github.io/home-net/' }
 Write-Host ''
 Write-Host '  ============================================================'
 if($sentOk -and $script:problems.Count -eq 0){
-  Write-Host '  RESULT: SUCCESS' -ForegroundColor Green
-  Write-Host "  Your network ($ssid) and $($devices.Count) device(s) were sent to your account."
-  Write-Host '  Next step: in the platform press the check button to see them.'
+  Write-Host '  النتيجة: نجاح' -ForegroundColor Green
+  Write-Host "  أُرسلت شبكتك ($ssid) وأجهزتها ($($devices.Count) جهازاً) إلى حسابك."
+  Write-Host '  الخطوة التالية: في المنصة اضغط زر التحقق من وصول النتيجة لتراها.'
   Write-Host '  ============================================================'
   exit 0
 } elseif($sentOk){
-  Write-Host "  RESULT: SENT, WITH $($script:problems.Count) WARNING(S) listed above with [!]." -ForegroundColor Yellow
-  Write-Host '  Next step: press the check button in the platform; if a device is'
-  Write-Host '  missing, fix the warning and run a fresh assistant.'
+  Write-Host "  النتيجة: نجاح الإرسال مع $($script:problems.Count) تنبيه مكتوب أعلاه بعلامة [!]." -ForegroundColor Yellow
+  Write-Host '  الخطوة التالية: اضغط زر التحقق في المنصة؛ وإن نقص جهاز'
+  Write-Host '  فعالج التنبيه ثم شغّل مساعداً جديداً.'
   Write-Host '  ============================================================'
   exit 0
 } else {
-  Write-Host '  RESULT: NOT SENT - the scan finished but did not reach your account.' -ForegroundColor Red
-  if($sendDetail){ Write-Host "  Reason: $sendDetail" -ForegroundColor Red }
-  Write-Host '  Your scan is safe in home-net-network.json on your Desktop.'
-  Write-Host '  Next step: download a FRESH assistant from the platform (codes'
-  Write-Host '  last 30 minutes) and run it, or import home-net-network.json'
-  Write-Host '  in the platform instead.'
+  Write-Host '  النتيجة: لم يكتمل - انتهى الفحص لكنه لم يصل إلى حسابك.' -ForegroundColor Red
+  if($sendDetail){ Write-Host "  السبب: $sendDetail" -ForegroundColor Red }
+  Write-Host '  نتيجتك محفوظة بأمان في home-net-network.json على سطح مكتبك.'
+  Write-Host '  الخطوة التالية: نزّل مساعداً جديداً من المنصة (الرمز صالح'
+  Write-Host '  30 دقيقة) وشغّله، أو استورد home-net-network.json'
+  Write-Host '  في المنصة بدلاً من ذلك.'
   Write-Host '  ============================================================'
   exit 2
 }
