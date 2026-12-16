@@ -1,10 +1,10 @@
 const fs=require('fs'),assert=require('assert');
 const h=fs.readFileSync(__dirname+'/../index.html','utf8');
-assert(h.includes('var APP_VERSION="1.19.8"'));
-assert(h.includes('assistant/home-agent.bat?v=1.19.8'));
+assert(h.includes('var APP_VERSION="1.19.9"'));
+assert(h.includes('assistant/home-agent.bat?v=1.19.9'));
 assert(h.includes('cleanAgentText'),'corrupt old results are not shown as ?????');
 const sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
-assert(sw.includes('home-net-v1.19.8'));
+assert(sw.includes('home-net-v1.19.9'));
 const bat=fs.readFileSync(__dirname+'/../assistant/home-agent.bat','utf8');
 assert(bat.includes('$bodyBytes=[Text.Encoding]::UTF8.GetBytes($body)'),'Firestore body sent as UTF-8 bytes');
 assert(bat.includes("-Body $bodyBytes -ContentType 'application/json; charset=utf-8'"));

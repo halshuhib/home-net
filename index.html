@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.8</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.9</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -136,7 +136,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.8</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.9</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -172,7 +172,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.8";
+var APP_VERSION="1.19.9";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -2982,7 +2982,7 @@ function runQuotaCalc(){
 
 /* ---------- أوامر البوابة ---------- */
 const DISCOVER_TIMEOUT_MS=90000;
-/*BLOCK_REVERT_START 1.19.8: failed block/unblock returns device to prior state*/
+/*BLOCK_REVERT_START 1.19.9: failed block/unblock returns device to prior state*/
 function revertFailedBlockCommand(c){
   if(!c||c.reverted||(c.type!=="block_device"&&c.type!=="unblock_device"))return false;
   const p=c.payload||{};
@@ -3002,6 +3002,54 @@ function sweepFailedBlockCommands(){
   return changed;
 }
 /*BLOCK_REVERT_END*/
+/*BLOCK_PREFLIGHT_START 1.19.9: no pending block/unblock without a fresh home-agent heartbeat*/
+const BLOCK_AGENT_FRESH_MS=60000;
+const BLOCK_AGENT_MIN_VERSION=5;
+function agentHeartbeatMs(agent){
+  const v=agent&&(agent.lastSeenAt||agent.heartbeatAt);
+  if(!v)return 0;
+  if(typeof v==="number")return v;
+  if(v.toDate){try{return v.toDate().getTime();}catch(e){return 0;}}
+  if(typeof v.seconds==="number")return v.seconds*1000;
+  const t=new Date(v).getTime();return isNaN(t)?0:t;
+}
+function agentVersionNumber(agent){
+  const m=String((agent&&agent.agentVersion)||"").match(/(\d+)\s*$/);
+  return m?Number(m[1]):0;
+}
+function blockPreflight(agent,nowMs,action,deviceName){
+  const now=typeof nowMs==="number"?nowMs:Date.now();
+  const act=action||"حظر";
+  const name=deviceName?" «"+deviceName+"»":"";
+  const hb=agentHeartbeatMs(agent);
+  const age=hb?now-hb:Infinity;
+  const fresh=!!agent&&agent.agentStatus==="running"&&agent.desiredState!=="stopped"
+    &&hb>0&&age<=BLOCK_AGENT_FRESH_MS&&age>=-BLOCK_AGENT_FRESH_MS;
+  if(!fresh)return{ok:false,code:"agent_offline",
+    reason:"تعذر "+act+" الجهاز"+name+" الآن: مساعد المنزل غير متصل الآن، فلا نبضة حديثة منه خلال 60 ثانية. "
+      +act+" الجهاز يحتاج كمبيوتر البيت مشغّلاً ومتصلاً بشبكة البيت حتى يصل الأمر إلى المودم. "
+      +"لم ننشئ طلباً معلقاً، وبقي الجهاز على حالته السابقة. "
+      +"الخطوة التالية: شغّل كمبيوتر البيت وتأكد أنه متصل بشبكة البيت، وانتظر ظهور الشارة الخضراء «متصل بالنظام الآن»، ثم أعد المحاولة."};
+  const v=agentVersionNumber(agent);
+  if(v<BLOCK_AGENT_MIN_VERSION)return{ok:false,code:"agent_old",
+    reason:"تعذر "+act+" الجهاز"+name+" الآن: مساعد المنزل متصل لكن إصداره أقدم من home-agent-5"
+      +(agent.agentVersion?" (الحالي: "+agent.agentVersion+")":" (لا إصدار معلن منه)")
+      +"، فلا نعلّق طلباً قد لا ينفذه بأمان. لم ننشئ طلباً معلقاً، وبقي الجهاز على حالته السابقة. "
+      +"الخطوة التالية: حدّث مساعد المنزل مرة واحدة من الزر الأخضر «تشغيل مساعد المنزل» على كمبيوتر البيت، ثم أعد المحاولة."};
+  return{ok:true,code:"ok",reason:""};
+}
+function currentHomeAgent(){
+  try{return window.__homeAgentDaemon&&window.__homeAgentDaemon.status?window.__homeAgentDaemon.status():null;}
+  catch(e){return null;}
+}
+function recordRejectedBlock(type,homeId,payload,label,reason){
+  const now=new Date().toISOString();
+  const cmd={id:uid("cmd"),type,homeId:homeId||"",payload:payload||{},label:label||type,
+    status:"failed",createdAt:now,executedAt:now,archived:false,deadlineAt:null,reverted:true,
+    result:reason,evidence:""};
+  S.commands.unshift(cmd);persist("commands");return cmd;
+}
+/*BLOCK_PREFLIGHT_END*/
 function expireDiscoverCommands(announce){
   let changed=false;const now=Date.now();
   (S.commands||[]).forEach(c=>{
@@ -3022,6 +3070,11 @@ function expireDiscoverCommands(announce){
 }
 function queueCommand(type,homeId,payload,label){
   if(S.childMode||S.role==="child"){guardEdit();return null;}
+  if(type==="block_device"||type==="unblock_device"){
+    const pf=blockPreflight(currentHomeAgent(),Date.now(),
+      type==="block_device"?"حظر":"إلغاء حظر",(payload||{}).name);
+    if(!pf.ok){recordRejectedBlock(type,homeId,payload,label,pf.reason);notify(pf.reason);return null;}
+  }
   const cmd={id:uid("cmd"),type,homeId:homeId||"",payload:payload||{},label:label||type,
     status:"pending",createdAt:new Date().toISOString(),executedAt:null,archived:false,
     deadlineAt:Date.now()+DISCOVER_TIMEOUT_MS,
@@ -3709,7 +3762,7 @@ function deviceEventsHtml(){
   return `<div class="card"><h3>🧾 سجل الأحداث — ماذا يجري الآن؟ <span class="badge ${pending?"warnb":"ok"}">${pending?pending+" طلب بانتظار التنفيذ":"لا طلبات معلقة"}</span></h3>
   <p class="small muted">نعرض آخر 5 أحداث فقط، مجمعة حسب الجهاز حتى لا تحدث زحمة. كل طلب يظهر بحالته: بانتظار التنفيذ، أو تم التنفيذ بدليل، أو لم يُنفَّذ مع السبب.</p>`+
   (groups.length?groups.map(g=>`<div class="notice"><strong>📱 ${esc(g.device)}</strong> <span class="small muted">${g.events.length} من آخر الأحداث</span>`+
-    g.events.map(c=>{const x=st(c);return `<div class="notice ${c.status==="done"?"info":c.status==="failed"?"err":""}"><strong>${esc(CMD_LABEL[c.type]||c.type)}</strong> <span class="badge ${x[1]}">${x[0]}</span><br><span class="small muted">${esc(String(c.createdAt||"").slice(0,16).replace("T"," "))}${c.status==="pending"&&c.deadlineAt?" • نعلنه غير منفذ بعد "+Math.max(0,Math.ceil((c.deadlineAt-Date.now())/1000))+" ثانية إن لم يصل تأكيد":""}</span><br>${esc(x[2])}${c.evidence?" الدليل: "+esc(c.evidence):""}</div>`;}).join("")+`</div>`).join("")
+    g.events.map(c=>{const x=st(c);return `<div class="notice ${c.status==="done"?"info":c.status==="failed"?"err":""}"><strong>${esc(CMD_LABEL[c.type]||c.type)}</strong> <span class="badge ${x[1]}">${x[0]}</span><br><span class="small muted">${esc(String(c.createdAt||"").slice(0,16).replace("T"," "))}${c.status==="pending"&&c.deadlineAt?" • نعلنه غير منفذ بعد "+Math.max(0,Math.ceil((c.deadlineAt-Date.now())/1000))+" ثانية إن لم يصل تأكيد":""}</span><br>${esc(c.result||x[2])}${c.evidence?" الدليل: "+esc(c.evidence):""}</div>`;}).join("")+`</div>`).join("")
   :'<p class="muted">لا أحداث بعد. اضغط «حظر الجهاز» وسيظهر الطلب هنا فوراً بحالته.</p>')+`</div>`;
 }
 function pendingCmdForDevice(d){return (S.commands||[]).find(c=>c.status==="pending"&&!c.archived&&(c.type==="block_device"||c.type==="unblock_device")&&c.payload&&(c.payload.deviceId===d.id||(d.mac&&c.payload.mac===d.mac)))||null;}
@@ -3742,11 +3795,19 @@ function addDevice(){if(!guardEdit())return;const c=canAdd(myPlan(),"devices",ac
 function renameDevice(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);const n=prompt("اسم الجهاز:",d.name);
   if(n&&n.trim()){d.name=n.trim();persist("devices");render();}}
 function transferDevice(id,memberId){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);d.memberId=memberId;persist("devices");render();}
-function toggleBlock(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);const prevBlocked=!!d.blocked;d.blocked=!d.blocked;
-  persist("devices");
+function toggleBlock(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);if(!d)return;const prevBlocked=!!d.blocked;
   const home=homeById(d.homeId);
-  if(isPhoneHotspotHome(home)){render();if(d.blocked)manualHotspotReminder(home,"block");return;}
-  queueCommand(d.blocked?"block_device":"unblock_device",d.homeId,{deviceId:id,mac:d.mac,name:d.name,prevBlocked},(d.blocked?"حظر ":"إلغاء حظر ")+d.name);render();
+  if(isPhoneHotspotHome(home)){d.blocked=!d.blocked;persist("devices");render();if(d.blocked)manualHotspotReminder(home,"block");return;}
+  const type=prevBlocked?"unblock_device":"block_device";
+  const pf=blockPreflight(currentHomeAgent(),Date.now(),prevBlocked?"إلغاء حظر":"حظر",d.name);
+  if(!pf.ok){d.blocked=prevBlocked;
+    recordRejectedBlock(type,d.homeId,{deviceId:id,mac:d.mac,name:d.name,prevBlocked},
+      (prevBlocked?"إلغاء حظر ":"حظر ")+d.name,pf.reason);
+    persist("devices");render();notify(pf.reason);return;}
+  d.blocked=!prevBlocked;persist("devices");
+  const cmd=queueCommand(type,d.homeId,{deviceId:id,mac:d.mac,name:d.name,prevBlocked},(d.blocked?"حظر ":"إلغاء حظر ")+d.name);
+  if(!cmd){d.blocked=prevBlocked;persist("devices");render();return;}
+  render();
   notify(d.blocked?"⏳ سجلنا طلب حظر «"+d.name+"». لم يُحظر بعد — ننتظر مساعد المنزل لينفذه على المودم. تابع «سجل الأحداث» أعلى صفحة الأجهزة.":"⏳ سجلنا طلب إلغاء حظر «"+d.name+"». لم يُلغَ بعد — ننتظر مساعد المنزل لينفذه. تابع «سجل الأحداث» أعلى صفحة الأجهزة.");}
 function hotspotUsageHtml(){
   const hots=activeOnly(S.homes).filter(isPhoneHotspotHome);
@@ -5768,7 +5829,7 @@ function familyReportPdf(){
   notify("فُتح التقرير؛ اختر «حفظ كـ PDF» من نافذة الطباعة.");
 }
 /* مساعد المنزل المخفي: كود صفحة رئيسية فعلي (كان محبوساً داخل قالب تقرير PDF فلا يعمل) */
-/* HOME_AGENT_DAEMON_START v1.19.8 hidden background agent + platform stop */
+/* HOME_AGENT_DAEMON_START v1.19.9 hidden background agent + platform stop */
 (function(){
 'use strict';
 if(typeof firebase==='undefined'||!firebase.auth){window.__homeAgentDaemon={install:function(){try{notify('تعذر تجهيز مساعد المنزل: لم تُحمَّل خدمة الدخول بعد؛ حدّث الصفحة ثم أعد المحاولة.')}catch(e){}},stop:function(){},status:function(){return null},panel:function(){}};return;}
@@ -5853,7 +5914,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.8', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.9', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
