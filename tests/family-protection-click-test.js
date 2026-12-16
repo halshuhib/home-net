@@ -1,4 +1,4 @@
-// اختبار حماية الأسرة 1.18.0 بلا متصفح: DOM وهمي + مخزن Firestore وهمي محقون.
+// اختبار حماية الأسرة 1.18.3 بلا متصفح: DOM وهمي + مخزن Firestore وهمي محقون.
 // يغطي: حجز شبكة جديدة ببصمة MAC المودم، منع ربط شبكة مالك آخر مع طلب وتنبيه،
 // اعتماد ورفض بتحذير، ترقية البصمة البديلة، ابن ببريد ووضع مقفل يرفض التعديل،
 // جهاز MAC جديد pending ثم اعتماد، وجهاز معروف/يدوي approved.
@@ -83,7 +83,7 @@ const scan1 = { format: "home-net-assistant", ssid: "HomeNet", gatewayIp: "192.1
 
 (async () => {
   await tick();
-  assert.strictEqual(vm.runInContext("APP_VERSION", sandbox), "1.18.0");
+  assert.strictEqual(vm.runInContext("APP_VERSION", sandbox), "1.18.3");
 
   // 1) حجز شبكة جديدة ببصمة MAC المودم + جهاز جديد pending والمودم معتمد
   asUser("owner1uid000", "dad@example.com");

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.2</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.18.3</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -122,7 +122,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.18.0</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.18.3</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -158,7 +158,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.18.2";
+var APP_VERSION="1.18.3";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -2568,15 +2568,16 @@ function speedTestHtml(){
   <div id="speed_result"></div>
   ${hist.length?`<p class="small"><strong>سجل قياساتك:</strong><br>${hist.slice(0,5).map(h=>`${esc(h.at)} — ${esc(h.mbps)} Mbps · استجابة ${esc(h.ping)}ms`).join("<br>")}</p>`:""}</div>`;
 }
+async function fetchTimeout(url,opts,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||15000);try{return await fetch(url,Object.assign({},opts||{},{signal:c.signal}));}finally{clearTimeout(t);}}
 async function runSpeedTest(){
   const el=$("speed_result");if(!el)return;
   el.innerHTML='<p class="small muted">جارٍ القياس عبر اتصالك الحالي…</p>';
   let ping=null;const t0=performance.now();
-  try{await fetch(location.pathname+"?ping="+Date.now(),{method:"HEAD",cache:"no-store"});ping=Math.round(performance.now()-t0);}catch(e){}
+  try{await fetchTimeout(location.pathname+"?ping="+Date.now(),{method:"HEAD",cache:"no-store"},8000);ping=Math.round(performance.now()-t0);}catch(e){}
   let mbps=null;
   try{
     const bytes=3000000,start=performance.now();
-    const r=await fetch("https://speed.cloudflare.com/__down?bytes="+bytes,{cache:"no-store"});
+    const r=await fetchTimeout("https://speed.cloudflare.com/__down?bytes="+bytes,{cache:"no-store"},20000);
     const buf=await r.arrayBuffer();
     const sec=(performance.now()-start)/1000;
     if(sec>0&&buf.byteLength>0)mbps=Math.round(buf.byteLength*8/sec/100000)/10;
@@ -2773,7 +2774,7 @@ async function measureRoom(){
   const el=$("cov_result");el.innerHTML='<p class="small muted">جارٍ قياس سرعة '+esc(room)+'…</p>';
   try{
     const bytes=3000000,start=performance.now();
-    const r=await fetch("https://speed.cloudflare.com/__down?bytes="+bytes,{cache:"no-store"});
+    const r=await fetchTimeout("https://speed.cloudflare.com/__down?bytes="+bytes,{cache:"no-store"},20000);
     const buf=await r.arrayBuffer();const sec=(performance.now()-start)/1000;
     const mbps=Math.round(buf.byteLength*8/sec/100000)/10;
     let rooms=[];try{rooms=JSON.parse(localStorage.getItem("hn_coverage")||"[]");}catch(e){}
@@ -2804,7 +2805,7 @@ function freeToolsHtml(){
     <p class="small muted"><strong>لا حاجة لإدخال شركة راوترك أو طرازه يدوياً.</strong>
     وأنت متصل بشبكة راوترك واي فاي أو كيبل، تتصل البوابة الوسيطة بالراوتر وتأخذ بياناته تلقائياً
     (الشركة والطراز والإصدار والواجهات) وتعرض نتيجة الفحص مباشرة هنا.</p>
-    <div class="notice info" id="cp_auto_status"><strong>جارٍ التحقق من توفر بوابة متصلة…</strong>
+    <div class="notice info" id="cp_auto_status"><strong>النتيجة: لا بوابة متصلة ظاهرة للمتصفح الآن.</strong>
     <br><span class="small muted">صفحة الويب وحدها لا تستطيع اكتشاف راوتر شبكتك المحلية أو قراءة بياناته بسبب قيود المتصفح والأمان؛
     الاتصال المباشر الفعلي يتم عبر البوابة الوسيطة المتصلة بالراوتر واي فاي أو كيبل أو تطبيق محلي، لا من المتصفح وحده.</span></div>
     <ol>
@@ -2969,9 +2970,10 @@ const DISCOVER_TIMEOUT_MS=90000;
 function expireDiscoverCommands(announce){
   let changed=false;const now=Date.now();
   (S.commands||[]).forEach(c=>{
-    if(c.type==="discover_router"&&c.status==="pending"&&c.deadlineAt&&now>c.deadlineAt){
+    if(c.status==="pending"&&!c.deadlineAt&&c.createdAt)c.deadlineAt=Date.parse(c.createdAt)+DISCOVER_TIMEOUT_MS;
+    if(c.status==="pending"&&c.deadlineAt&&now>c.deadlineAt){
       c.status="failed";c.executedAt=new Date(now).toISOString();
-      c.result="انتهت مهلة 90 ثانية دون أي دليل تنفيذ: لم تصل نبضة بوابة/مساعد ولم تصل نتيجة فحص. لم يبدأ الاكتشاف فعلياً. الخطوة التالية: شغّل مساعد المنزل/البوابة على كمبيوتر متصل بشبكة المودم ثم أعد المحاولة.";
+      c.result="انتهت مهلة 90 ثانية دون أي دليل تنفيذ من البوابة/مساعد المنزل، فلم يُنفَّذ هذا الأمر على مودمك ولم ندّعِ نجاحه. الخطوة التالية: شغّل مساعد المنزل/البوابة على كمبيوتر متصل بشبكة المودم ثم أعد المحاولة.";
       const h=(S.homes||[]).find(x=>x.id===c.homeId);
       if(h&&h.discoveryStatus==="pending"){h.discoveryStatus="failed";h.discoveryError=c.result;}
       changed=true;
@@ -2985,11 +2987,11 @@ function queueCommand(type,homeId,payload,label){
   if(S.childMode||S.role==="child"){guardEdit();return null;}
   const cmd={id:uid("cmd"),type,homeId:homeId||"",payload:payload||{},label:label||type,
     status:"pending",createdAt:new Date().toISOString(),executedAt:null,archived:false,
-    deadlineAt:type==="discover_router"?Date.now()+DISCOVER_TIMEOUT_MS:null,
-    result:type==="discover_router"?"سُجل طلب الاكتشاف فقط ولم يبدأ الفحص بعد؛ ننتظر دليل تنفيذ فعلياً خلال 90 ثانية.":"",evidence:""};
+    deadlineAt:Date.now()+DISCOVER_TIMEOUT_MS,
+    result:type==="discover_router"?"سُجل طلب الاكتشاف فقط ولم يبدأ الفحص بعد؛ ننتظر دليل تنفيذ فعلياً خلال 90 ثانية.":"سُجل الطلب فقط ولم يُنفَّذ على المودم بعد؛ ننتظر دليل تنفيذ فعلياً من البوابة/مساعد المنزل خلال 90 ثانية، وإن لم يصل سنعلنه فشلاً صريحاً.",evidence:""};
   S.commands.unshift(cmd);
   persist("commands");
-  if(type==="discover_router")setTimeout(()=>{if(expireDiscoverCommands(true))render();},DISCOVER_TIMEOUT_MS+250);
+  setTimeout(()=>{if(expireDiscoverCommands(true))render();},DISCOVER_TIMEOUT_MS+250);
   return cmd;
 }
 const CMD_LABEL={pause_member:"إيقاف إنترنت عضو",resume_member:"استئناف عضو",block_device:"حظر جهاز",unblock_device:"إلغاء حظر جهاز",
@@ -3685,7 +3687,7 @@ function commandsHtml(){
   <div class="card"><table><tr><th>الأمر</th><th>الحالة</th><th>أُنشئ</th></tr>
   ${S.commands.filter(c=>!c.archived).slice(0,100).map(c=>`<tr><td>${esc(c.label||CMD_LABEL[c.type]||c.type)}</td>
     <td><span class="badge ${c.status==="done"?"ok":c.status==="failed"?"bad":"warnb"}">${c.status==="done"?"نُفّذ":c.status==="failed"?"فشل":"بانتظار التنفيذ"}</span></td>
-    <td class="small muted">${esc(String(c.createdAt||"").slice(0,16).replace("T"," "))}${c.result?`<br>${esc(c.result)}`:""}${c.evidence?`<br>الدليل: ${esc(c.evidence)}`:""}${c.type==="discover_router"&&c.status==="pending"&&c.deadlineAt?`<br>المهلة المتبقية: ${Math.max(0,Math.ceil((c.deadlineAt-Date.now())/1000))} ثانية`:""}</td></tr>`).join("")||'<tr><td colspan="3" class="muted">لا أوامر بعد.</td></tr>'}
+    <td class="small muted">${esc(String(c.createdAt||"").slice(0,16).replace("T"," "))}${c.result?`<br>${esc(c.result)}`:""}${c.evidence?`<br>الدليل: ${esc(c.evidence)}`:""}${c.status==="pending"&&c.deadlineAt?`<br>المهلة المتبقية: ${Math.max(0,Math.ceil((c.deadlineAt-Date.now())/1000))} ثانية`:""}</td></tr>`).join("")||'<tr><td colspan="3" class="muted">لا أوامر بعد.</td></tr>'}
   </table></div>`;
 }
 let editingMyAdId="";
@@ -5536,7 +5538,11 @@ async function checkAssistant(){
       doc=done[0]||doc;
     }
     if(!doc||doc.status!=="done"){
-      out.innerHTML=`<div class="notice">لم تصل نتيجة بعد؛ شغّل المساعد على كمبيوترك ثم تحقق مجدداً، أو استورد ملف home-net-network.json من سطح مكتبك.</div>`;return;
+      const exp=doc&&doc.expiresAt&&doc.expiresAt.toDate?doc.expiresAt.toDate():null;
+      const at=new Date().toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+      out.innerHTML=exp&&exp.getTime()<Date.now()
+        ?`<div class="notice err"><strong>انتهت مهلة رمز الربط (30 دقيقة) دون وصول نتيجة، فلم يكتمل الربط.</strong> ولّد مساعداً جديداً من «اربط شبكتي تلقائياً» وشغّله على كمبيوتر ويندوز متصل بشبكتك، أو استورد home-net-network.json.</div>`
+        :`<div class="notice"><strong>نتيجة التحقق الآن (${at}): لم تصل نتيجة المساعد بعد.</strong>${exp?" رمزك صالح حتى "+exp.toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit"})+".":""} شغّل المساعد على كمبيوتر ويندوز متصل بشبكتك ثم تحقق مجدداً، أو استورد ملف home-net-network.json من سطح مكتبك.</div>`;return;
     }
     const scan=JSON.parse(doc.scan);
     const res=await mergeScan(scan);
