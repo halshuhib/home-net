@@ -145,6 +145,10 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     assert.strictEqual(api.checkRouterCompatibility({brand:"هواوي",model:"H155-381"}).level,"full");
     assert.strictEqual(api.checkRouterCompatibility({brand:"Brovi",model:"h155 381"}).level,"full");
     assert.strictEqual(api.checkRouterCompatibility({brand:"Huawei",model:"B535-232"}).level,"partial");
+    const ox=api.checkRouterCompatibility({brand:"Huawei",model:"LG8245X6-10"});
+    assert.strictEqual(ox.level,"partial"); assert(ox.note.includes("OptiXstar")&&ox.note.includes("دون وعد بالتحكم"));
+    assert.strictEqual(api.checkRouterCompatibility({brand:"هواوي",model:"OptiXstar LG8245X6-10"}).level,"partial");
+    assert(api.DEFAULT_SUPPORTED_ROUTERS.some(r=>r.model==="LG8245X6-10"&&r.level==="partial"));
     assert.strictEqual(api.checkRouterCompatibility({brand:"TP-Link",model:"Archer C6"}).level,"unsupported");
     const u=api.checkRouterCompatibility({brand:"Netgear",model:"R7000"});
     assert(u.features.length && u.honestNote.includes("بوابة"));
@@ -561,8 +565,8 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
   t("إصدار ظاهر وزر تحديث وفحص نسخة جديدة بنمط التقويم", () => {
-    assert.strictEqual(api.APP_VERSION,"1.18.6");
-    assert(html.includes("الإصدار 1.18.6")); // في العنوان لاستخراج الفحص
+    assert.strictEqual(api.APP_VERSION,"1.18.7");
+    assert(html.includes("الإصدار 1.18.7")); // في العنوان لاستخراج الفحص
     assert(html.includes('id="appVersion"')&&html.includes('id="btnCheckUpdate"'));
     assert(html.includes("🔄"));
     assert.strictEqual(api.compareVersions("1.8.1","1.8.0"),1);
@@ -822,7 +826,7 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
     });
     assert(fs.existsSync(path.join(root,"icon.svg")));
     const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");
-    ["home-net-v1.18.6","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
+    ["home-net-v1.18.7","skipWaiting","clients.claim","network-first","searchParams.has(\"check\")",
      "url.origin !== self.location.origin","caches.match(\"./index.html\")"].forEach(x=>assert(sw.includes(x),x));
     ["rel=\"manifest\"","apple-touch-icon","theme-color","📲 ثبّت التطبيق","beforeinstallprompt",
      "appinstalled","serviceWorker.register(\"sw.js\")","display-mode: standalone",
