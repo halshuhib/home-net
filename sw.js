@@ -3,7 +3,7 @@
 // والنسخة المخزنة هيكل التطبيق فقط عند انقطاع الاتصال.
 // حدود صريحة: دون اتصال تفتح الواجهة، لكن بيانات Firebase والدخول والأوامر
 // تحتاج اتصالاً؛ لا تُخزَّن طلبات Firebase أو أي نطاق خارجي إطلاقاً.
-const CACHE = "home-net-v1.19.7";
+const CACHE = "home-net-v1.19.8";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {

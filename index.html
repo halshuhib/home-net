@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.7</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.8</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -136,7 +136,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.7</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.8</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -172,7 +172,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.7";
+var APP_VERSION="1.19.8";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -2982,7 +2982,7 @@ function runQuotaCalc(){
 
 /* ---------- أوامر البوابة ---------- */
 const DISCOVER_TIMEOUT_MS=90000;
-/*BLOCK_REVERT_START 1.19.7: failed block/unblock returns device to prior state*/
+/*BLOCK_REVERT_START 1.19.8: failed block/unblock returns device to prior state*/
 function revertFailedBlockCommand(c){
   if(!c||c.reverted||(c.type!=="block_device"&&c.type!=="unblock_device"))return false;
   const p=c.payload||{};
@@ -5768,7 +5768,7 @@ function familyReportPdf(){
   notify("فُتح التقرير؛ اختر «حفظ كـ PDF» من نافذة الطباعة.");
 }
 /* مساعد المنزل المخفي: كود صفحة رئيسية فعلي (كان محبوساً داخل قالب تقرير PDF فلا يعمل) */
-/* HOME_AGENT_DAEMON_START v1.19.7 hidden background agent + platform stop */
+/* HOME_AGENT_DAEMON_START v1.19.8 hidden background agent + platform stop */
 (function(){
 'use strict';
 if(typeof firebase==='undefined'||!firebase.auth){window.__homeAgentDaemon={install:function(){try{notify('تعذر تجهيز مساعد المنزل: لم تُحمَّل خدمة الدخول بعد؛ حدّث الصفحة ثم أعد المحاولة.')}catch(e){}},stop:function(){},status:function(){return null},panel:function(){}};return;}
@@ -5853,7 +5853,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.7', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.8', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -5893,9 +5893,9 @@ async function mirrorCommands(){
   });
   var list=Object.keys(by).map(function(k){return by[k]}).slice(-30);
   var json=JSON.stringify(list);
-  if(changed&&json!==mirrored){
-    mirrored=json;
-    try{await db().collection('homeAgents').doc(agent.id).update({commandsJson:json,status:'running'})}catch(e){}
+  if(changed||json!==mirrored){
+    try{await db().collection('homeAgents').doc(agent.id).update({commandsJson:json,status:'running'});mirrored=json}
+    catch(e){mirrored=''}
   }
 }
 function cleanAgentText(s,fallback){s=String(s||'');return /\?{3,}/.test(s)?fallback:s;}
@@ -5905,6 +5905,12 @@ async function applyResults(){
   var changed=false;
   for(var i=0;i<results.length;i++){
     var r=results[i],cmd=commands().find(function(c){return c.id===r.id});
+    if(cmd&&cmd.status!=='pending'&&!cmd.lateResultNoted){
+      cmd.lateResultNoted=true;
+      cmd.evidence=cleanAgentText(r.evidence||cmd.evidence||'','');
+      cmd.result=(cmd.result||'')+' وصل رد مساعد المنزل بعد انتهاء المهلة وسُجل دليله دون تغيير حالة الجهاز بصمت.';
+      changed=true;
+    }
     if(cmd&&cmd.status==='pending'){
       cmd.status=(r.status==='succeeded'||r.status==='done')?(KIND==='home'?'done':'succeeded'):'failed';
       cmd.result=cleanAgentText(r.result||cmd.result,cmd.status==='failed'?'وصل رد مساعد المنزل لكن نصه وصل بترميز تالف من نسخة قديمة، فلم يُنفَّذ هذا الأمر تأكيداً. حدّث مساعد المنزل من الزر الأخضر ثم أعد المحاولة.':'تم التنفيذ بدليل مساعد المنزل.');cmd.evidence=cleanAgentText(r.evidence||'','');
@@ -5934,7 +5940,10 @@ function watch(){
     agent=docs.find(function(x){return x.agentStatus==='running'&&x.desiredState!=='stopped'&&(Date.now()-ts(x.lastSeenAt||x.heartbeatAt))<70000})||docs[0]||null;setStatus();applyResults();mirrorCommands();
   },function(){setStatus()});
 }
-setInterval(function(){panel();watch();setStatus();mirrorCommands()},3000);
+setInterval(function(){panel();watch();setStatus();mirrorCommands();
+  try{var exp=KIND==='hisn'?(window.ngExpireDiscoverCommands&&window.ngExpireDiscoverCommands(true)):(typeof expireDiscoverCommands==='function'&&expireDiscoverCommands(true));
+  if(exp){if(KIND==='hisn'&&typeof renderGatewayPanel==='function')renderGatewayPanel();else if(typeof render==='function')render();}}catch(e){}
+},3000);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){panel();watch()});
 else{panel();watch()}
 try{firebase.auth().onAuthStateChanged(function(){if(unsub){unsub();unsub=null}agent=null;watch()})}catch(e){}
