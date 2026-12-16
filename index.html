@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.6</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.7</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -136,7 +136,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.6</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.7</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -172,7 +172,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.6";
+var APP_VERSION="1.19.7";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -2982,6 +2982,26 @@ function runQuotaCalc(){
 
 /* ---------- أوامر البوابة ---------- */
 const DISCOVER_TIMEOUT_MS=90000;
+/*BLOCK_REVERT_START 1.19.7: failed block/unblock returns device to prior state*/
+function revertFailedBlockCommand(c){
+  if(!c||c.reverted||(c.type!=="block_device"&&c.type!=="unblock_device"))return false;
+  const p=c.payload||{};
+  const d=(S.devices||[]).find(x=>(p.deviceId&&x.id===p.deviceId)||(p.mac&&x.mac===p.mac)||(p.name&&x.name===p.name));
+  c.reverted=true;
+  if(d)d.blocked=(typeof p.prevBlocked==="boolean")?p.prevBlocked:(c.type!=="block_device");
+  const note="رجع الجهاز تلقائياً إلى حالته السابقة لأن الطلب لم يُنفَّذ.";
+  if(c.result&&!c.result.includes(note))c.result+=" "+note;
+  return !!d;
+}
+window.revertFailedBlockCommand=revertFailedBlockCommand;
+function sweepFailedBlockCommands(){
+  let changed=false;const seen={};
+  (S.commands||[]).forEach(c=>{const p=c.payload||{};const key=p.deviceId||p.mac||p.name||c.id;
+    if((c.type==="block_device"||c.type==="unblock_device")&&!seen[key]){seen[key]=1;
+      if(c.status==="failed"&&revertFailedBlockCommand(c))changed=true;}});
+  return changed;
+}
+/*BLOCK_REVERT_END*/
 function expireDiscoverCommands(announce){
   let changed=false;const now=Date.now();
   (S.commands||[]).forEach(c=>{
@@ -2989,12 +3009,14 @@ function expireDiscoverCommands(announce){
     if(c.status==="pending"&&c.deadlineAt&&now>c.deadlineAt){
       c.status="failed";c.executedAt=new Date(now).toISOString();
       c.result="انتهت مهلة 90 ثانية دون أي دليل تنفيذ من البوابة/مساعد المنزل، فلم يُنفَّذ هذا الأمر على مودمك ولم ندّعِ نجاحه. الخطوة التالية: شغّل مساعد المنزل/البوابة على كمبيوتر متصل بشبكة المودم ثم أعد المحاولة.";
+      revertFailedBlockCommand(c);
       const h=(S.homes||[]).find(x=>x.id===c.homeId);
       if(h&&h.discoveryStatus==="pending"){h.discoveryStatus="failed";h.discoveryError=c.result;}
       changed=true;
       if(announce)notify(c.result);
     }
   });
+  if(sweepFailedBlockCommands()){changed=true;persist("devices");}
   if(changed){persist("commands");persist("homes");}
   return changed;
 }
@@ -3720,11 +3742,11 @@ function addDevice(){if(!guardEdit())return;const c=canAdd(myPlan(),"devices",ac
 function renameDevice(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);const n=prompt("اسم الجهاز:",d.name);
   if(n&&n.trim()){d.name=n.trim();persist("devices");render();}}
 function transferDevice(id,memberId){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);d.memberId=memberId;persist("devices");render();}
-function toggleBlock(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);d.blocked=!d.blocked;
+function toggleBlock(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);const prevBlocked=!!d.blocked;d.blocked=!d.blocked;
   persist("devices");
   const home=homeById(d.homeId);
   if(isPhoneHotspotHome(home)){render();if(d.blocked)manualHotspotReminder(home,"block");return;}
-  queueCommand(d.blocked?"block_device":"unblock_device",d.homeId,{deviceId:id,mac:d.mac},(d.blocked?"حظر ":"إلغاء حظر ")+d.name);render();
+  queueCommand(d.blocked?"block_device":"unblock_device",d.homeId,{deviceId:id,mac:d.mac,name:d.name,prevBlocked},(d.blocked?"حظر ":"إلغاء حظر ")+d.name);render();
   notify(d.blocked?"⏳ سجلنا طلب حظر «"+d.name+"». لم يُحظر بعد — ننتظر مساعد المنزل لينفذه على المودم. تابع «سجل الأحداث» أعلى صفحة الأجهزة.":"⏳ سجلنا طلب إلغاء حظر «"+d.name+"». لم يُلغَ بعد — ننتظر مساعد المنزل لينفذه. تابع «سجل الأحداث» أعلى صفحة الأجهزة.");}
 function hotspotUsageHtml(){
   const hots=activeOnly(S.homes).filter(isPhoneHotspotHome);
@@ -5746,7 +5768,7 @@ function familyReportPdf(){
   notify("فُتح التقرير؛ اختر «حفظ كـ PDF» من نافذة الطباعة.");
 }
 /* مساعد المنزل المخفي: كود صفحة رئيسية فعلي (كان محبوساً داخل قالب تقرير PDF فلا يعمل) */
-/* HOME_AGENT_DAEMON_START v1.19.6 hidden background agent + platform stop */
+/* HOME_AGENT_DAEMON_START v1.19.7 hidden background agent + platform stop */
 (function(){
 'use strict';
 if(typeof firebase==='undefined'||!firebase.auth){window.__homeAgentDaemon={install:function(){try{notify('تعذر تجهيز مساعد المنزل: لم تُحمَّل خدمة الدخول بعد؛ حدّث الصفحة ثم أعد المحاولة.')}catch(e){}},stop:function(){},status:function(){return null},panel:function(){}};return;}
@@ -5760,7 +5782,7 @@ function commands(){
 }
 function save(){
   try{if(KIND==='hisn'){saveState();if(typeof renderGatewayPanel==='function')renderGatewayPanel()}
-  else{persist('commands');persist('homes');render()}}catch(e){}
+  else{persist('commands');persist('homes');persist('devices');render()}}catch(e){}
 }
 function ts(v){if(!v)return 0;if(v.toDate)return v.toDate().getTime();var t=new Date(v).getTime();return isNaN(t)?0:t}
 function panel(){
@@ -5831,7 +5853,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.6', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.7', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -5876,6 +5898,7 @@ async function mirrorCommands(){
     try{await db().collection('homeAgents').doc(agent.id).update({commandsJson:json,status:'running'})}catch(e){}
   }
 }
+function cleanAgentText(s,fallback){s=String(s||'');return /\?{3,}/.test(s)?fallback:s;}
 async function applyResults(){
   if(!agent)return;
   var results=[];try{results=JSON.parse(agent.resultsJson||'[]')}catch(e){}
@@ -5884,8 +5907,9 @@ async function applyResults(){
     var r=results[i],cmd=commands().find(function(c){return c.id===r.id});
     if(cmd&&cmd.status==='pending'){
       cmd.status=(r.status==='succeeded'||r.status==='done')?(KIND==='home'?'done':'succeeded'):'failed';
-      cmd.result=r.result||cmd.result;cmd.evidence=r.evidence||'';
+      cmd.result=cleanAgentText(r.result||cmd.result,cmd.status==='failed'?'وصل رد مساعد المنزل لكن نصه وصل بترميز تالف من نسخة قديمة، فلم يُنفَّذ هذا الأمر تأكيداً. حدّث مساعد المنزل من الزر الأخضر ثم أعد المحاولة.':'تم التنفيذ بدليل مساعد المنزل.');cmd.evidence=cleanAgentText(r.evidence||'','');
       cmd.finishedAt=r.finishedAt||new Date().toISOString();cmd.executedAt=cmd.finishedAt;
+      if(cmd.status==='failed'&&window.revertFailedBlockCommand)window.revertFailedBlockCommand(cmd);
       changed=true;
       toast(cmd.result+(cmd.evidence?' الدليل: '+cmd.evidence:''),cmd.status==='failed'?'❌ لم يُنفَّذ':'✅ تم التنفيذ');
     }

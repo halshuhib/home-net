@@ -211,7 +211,7 @@ try{ $scanJson=$payload | ConvertTo-Json -Depth 6 -Compress
   $completedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
   $patch=@{fields=@{status=@{stringValue='done'};scan=@{stringValue=$scanJson};completedAt=@{timestampValue=$completedAt}}} | ConvertTo-Json -Depth 6
   $uri='https://firestore.googleapis.com/v1/projects/home-net-a9797/databases/(default)/documents/assistantLinks/'+$linkCode+'?updateMask.fieldPaths=status&updateMask.fieldPaths=scan&updateMask.fieldPaths=completedAt&key=__HN_API_KEY__'
-  Invoke-RestMethod -Method Patch -Uri $uri -Body $patch -ContentType 'application/json' -Headers @{Referer='https://halshuhib.github.io/home-net/'} -ErrorAction Stop | Out-Null
+  Invoke-RestMethod -Method Patch -Uri $uri -Body ([Text.Encoding]::UTF8.GetBytes($patch)) -ContentType 'application/json; charset=utf-8' -Headers @{Referer='https://halshuhib.github.io/home-net/'} -ErrorAction Stop | Out-Null
   $sentOk=$true; Write-Host '  [تم] أُرسلت النتيجة إلى حسابك في شبكتي المنزلية.' -ForegroundColor Green
 }catch{ $sendDetail=$_.Exception.Message; try{ if($_.ErrorDetails.Message){$sendDetail=$_.ErrorDetails.Message} }catch{}
   Write-Host '  [تنبيه] لم ينجح الإرسال المباشر؛ ربما انتهت مهلة رمز الربط (30 دقيقة).' -ForegroundColor Yellow
