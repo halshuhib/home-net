@@ -1,0 +1,15 @@
+const fs=require('fs'),assert=require('assert');
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+assert(html.includes('APP_VERSION="1.18.9"'));
+for(const k of ['groupDeviceEvents','آخر 5 أحداث فقط، مجمعة حسب الجهاز','من آخر الأحداث'])assert(html.includes(k),k);
+assert(!html.includes('filter(c=>!c.archived).slice(0,8)')&&!html.includes('filter(c=>!c.archived).slice(0,100)'),'no crowded logs');
+const m=html.match(/\/\*EVENTS_GROUP_START\*\/([\s\S]*?)\/\*EVENTS_GROUP_END\*\//);assert(m);
+const groupFn=eval(m[1]+';groupDeviceEvents');
+const devices=[{id:'d1',name:'ايفون حسين',mac:'AA'},{id:'d2',name:'تلفاز',mac:'BB'}];
+const cmds=Array.from({length:9},(_,i)=>({type:'block_device',label:'حظر '+(i<6?'ايفون حسين':'تلفاز'),payload:{deviceId:i<6?'d1':'d2'}}));
+const g=groupFn(cmds,devices);
+assert.strictEqual(g.reduce((s,x)=>s+x.events.length,0),5,'last 5 only');
+assert.strictEqual(g.length,1);assert.strictEqual(g[0].device,'ايفون حسين');
+const g2=groupFn([{payload:{deviceId:'d1'}},{payload:{}},{label:'إلغاء حظر تلفاز',payload:{}}],devices);
+assert.deepStrictEqual(g2.map(x=>[x.device,x.events.length]),[['ايفون حسين',1],['أحداث الشبكة العامة',1],['تلفاز',1]]);
+console.log('home-net events grouped by device, last 5 OK');
