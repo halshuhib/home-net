@@ -21,12 +21,19 @@ try{
 }catch{}
 $brand=''; $model=''; $family=''; $level='unknown'; $reachable=$false
 if($gateway){
-  foreach($path in @('/index.asp','/','/html/home.html')){
+  # Unauthenticated /index.asp may be only a frameset/refresh shell;
+  # follow same-gateway frame/meta/JS links and probe login paths.
+  # Read-only, no credentials are ever sent.
+  $queue=@('/index.asp','/','/login.asp','/html/login.asp','/asp/login.asp')
+  $visited=@{}; $requests=0
+  while($queue.Count -gt 0 -and $requests -lt 10 -and -not $model){
+    $path=$queue[0]; if($queue.Count -gt 1){$queue=$queue[1..($queue.Count-1)]}else{$queue=@()}
+    if($visited.ContainsKey($path)){ continue }; $visited[$path]=$true
     try{
       $r=Invoke-WebRequest -Uri ('http://'+$gateway+$path) -UseBasicParsing -TimeoutSec 5 -MaximumRedirection 3
-      $body=[string]$r.Content; $reachable=$true
-      if($body -match '(LG8245X6-10|LG8245X6|HG8245X6|EG8145X6|HG8145X6)'){ $model=$Matches[1]; $brand='Huawei'; $family='OptiXstar'; $level='partial'; break }
-      if($body -match '(?i)optixstar'){ $model='OptiXstar'; $brand='Huawei'; $family='OptiXstar'; $level='partial'; break }
+      $body=[string]$r.Content; $reachable=$true; $requests++
+      if($body -match '(LG8245X6-10|LG8245X6|HG8245X6|EG8145X6|HG8145X6|HN8145X6)'){ $model=$Matches[1].ToUpper(); $brand='Huawei'; $family='OptiXstar'; $level='partial'; break }
+      if($body -match '(?i)optixstar|txt_Username|GetRandCount|safelogin|login\.cgi'){ $model='OptiXstar'; $brand='Huawei'; $family='OptiXstar'; $level='partial'; break }
       if($body -match '(H155-381|H122-373|H112-372|H158-381|B535-235|B618s-22d|MC888|MC801A|F660|NX510v|Archer [A-Z0-9]+|Deco [A-Z0-9]+|G-2425G-A|Beacon 3|RT-AX[0-9]+U)'){ $model=$Matches[1] }
       if($body -match '(?i)huawei|brovi'){ $brand='Huawei'; if(-not $family){$family='HiLink'} }
       elseif($body -match '(?i)zte'){ $brand='ZTE'; $family='ZTE goform' }
@@ -34,7 +41,20 @@ if($gateway){
       elseif($body -match '(?i)nokia'){ $brand='Nokia' }
       elseif($body -match '(?i)netgear'){ $brand='Netgear' }
       elseif($body -match '(?i)asus'){ $brand='ASUS' }
-      if($model -or $brand){ break }
+      $links=@()
+      foreach($m in [regex]::Matches($body,'(?is)<meta[^>]+http-equiv\s*=\s*["'']?refresh["'']?[^>]+content\s*=\s*["''][^"'']*?url\s*=\s*([^"''\s>]+)')){ $links+=$m.Groups[1].Value }
+      foreach($m in [regex]::Matches($body,'(?is)<(?:frame|iframe)[^>]+src\s*=\s*["'']([^"'']+)["'']')){ $links+=$m.Groups[1].Value }
+      foreach($m in [regex]::Matches($body,'(?is)(?:window\.location(?:\.href)?|location\.href|location\.replace)\s*(?:=|\()\s*["'']([^"'']+)["'']')){ $links+=$m.Groups[1].Value }
+      $resolved=@()
+      foreach($l in $links){
+        $h=([string]$l).Trim(); if(-not $h -or $h -match '^(?i)(javascript:|data:|#)'){ continue }
+        $h=($h -split '#')[0]
+        if($h -match '^https?://([^/]+)(/.*)?$'){ if($Matches[1] -ne $gateway){ continue }; $h=if($Matches[2]){$Matches[2]}else{'/'} }
+        elseif(-not $h.StartsWith('/')){ $h=$path.Substring(0,$path.LastIndexOf('/')+1)+$h }
+        if($resolved -notcontains $h){ $resolved+=$h }
+      }
+      $queue=@($resolved | Where-Object { -not $visited.ContainsKey($_) }) + @($queue | Where-Object { $resolved -notcontains $_ })
+      if($brand -and $path -notin @('/index.asp','/')){ break }
     }catch{}
   }
 }
