@@ -1,11 +1,11 @@
 const fs=require('fs'),assert=require('assert');
 const h=fs.readFileSync(__dirname+'/../index.html','utf8');
 const bat=fs.readFileSync(__dirname+'/../assistant/home-agent.bat','utf8');
-assert(h.includes('APP_VERSION="1.19.21"'));
+assert(h.includes('APP_VERSION="1.19.22"'));
 assert(h.includes("mirrored=''"),'mirror retries after failed write');
 assert(h.includes('expireDiscoverCommands(true)'),'periodic deadline enforcement');
 assert(h.includes('lateResultNoted'),'late reply recorded without silent flip');
-assert(bat.includes('home-agent-14')&&bat.includes('HomeAgent-v8'));
+assert(bat.includes('home-agent-15')&&bat.includes('HomeAgent-v8'));
 assert(bat.includes("Log ('command '"),'per-command failure isolated');
 assert(bat.includes('$ageMin -gt 15'),'stale commands not re-executed');
 console.log('block reply/timeout OK');

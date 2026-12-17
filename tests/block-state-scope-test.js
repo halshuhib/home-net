@@ -1,4 +1,4 @@
-// 1.19.21 / home-agent-14: حالة حظر واحدة صادقة — لا «مطلوب حظره» غامضة.
+// 1.19.22 / home-agent-15: حالة حظر واحدة صادقة — لا «مطلوب حظره» غامضة.
 // سيناريو لقطة حسين: آيفون يعمل الآن على Zain-5G ‏(192.168.1.19،
 // MAC ‏CE:1A:88:D6:B3:52 خاص/محلي) وبطاقته تقول مطلوب حظره والشبكة
 // تعمل رغم الحظر. + حظر شبكة ثانية وخلف موسع بدليل قائمة المودم
@@ -10,9 +10,9 @@ const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
 const bat = fs.readFileSync(__dirname + '/../assistant/home-agent.bat', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
-ok(h.includes('APP_VERSION="1.19.21"'), 'portal 1.19.21');
-ok(h.includes('assistant/home-agent.bat?v=1.19.21'), 'fresh bat url');
-ok(sw.includes('home-net-v1.19.21'), 'sw cache bumped');
+ok(h.includes('APP_VERSION="1.19.22"'), 'portal 1.19.22');
+ok(h.includes('assistant/home-agent.bat?v=1.19.22'), 'fresh bat url');
+ok(sw.includes('home-net-v1.19.22'), 'sw cache bumped');
 ok(!h.includes('محظور/مطلوب حظره'), 'ambiguous badge gone');
 ok(!h.includes('مطلوب حظره على MAC — الحظر غير مؤكد التنفيذ'), 'ambiguous alert gone');
 
@@ -24,7 +24,7 @@ global.persist = k => persisted.push(k);
 let uidSeq = 0; global.uid = p => p + '_t' + (++uidSeq);
 const MAC = 'CE:1A:88:D6:B3:52';
 global.S = { devices: [], commands: [] };
-eval(m[0].replace('const BLOCK_TIMEOUT_MS','global.BLOCK_TIMEOUT_MS').replace('const BLOCK_VERIFY_GRACE_MS','global.BLOCK_VERIFY_GRACE_MS'));
+eval(m[0].replace('const BLOCK_TIMEOUT_MS','global.BLOCK_TIMEOUT_MS'));
 
 const t0 = Date.parse('2026-12-17T22:05:00+03:00');
 const iso = ms => new Date(ms).toISOString();
@@ -74,7 +74,7 @@ ok(/مهلة/.test(pend.result) && /الخطوة التالية/.test(pend.resul
 ok(/رجع الجهاز تلقائياً/.test(pend.result), 'revert noted in audit');
 
 // 4) حظر مثبت: دليل قائمة مودم + نطاق (شبكة ثانية) + انقطاع فعلي
-const ev2 = 'BLOCK_VERIFIED mac=' + MAC + ' scope=not-associated ssidBefore=Zain-5G apBefore=modem list=' + MAC;
+const ev2 = 'BLOCK_VERIFIED mac=' + MAC + ' scope=not-associated listReadable=1 listReadAt=' + iso(t0 + 19000) + ' clientsReadable=1 clientsAbsent=1 noReply=1 ssidBefore=Zain-5G apBefore=modem list=' + MAC;
 const done2 = { id: 'c2', type: 'block_device', status: 'done', archived: false,
   createdAt: iso(t0), executedAt: iso(t0 + 20000), deadlineAt: t0 + BLOCK_TIMEOUT_MS,
   payload: { deviceId: 'd1', mac: MAC, name: 'iPhone', prevBlocked: false, ssid: 'Zain-5G' },
@@ -89,17 +89,18 @@ ok(st.key === 'blocked' && /مثبت بقائمة المودم/.test(st.label), 
 
 // 5) تناقض حي: مثبت ثم الجهاز يعمل بنفس MAC بعد فترة سماح (نطاق/موسع/خاص)
 //    => فشل صريح لا «محظور» كاذب، وتدقيق إغلاق دون حذف الأمر الأصلي
-S.devices[0].lastReplyAt = iso(t0 + 20000 + BLOCK_VERIFY_GRACE_MS + 60000);
+S.devices[0].lastReplyAt = iso(t0 + 21000); // فوراً بعد الإثبات، بلا مهلة سماح
 S.devices[0].lastSeenAt = S.devices[0].lastReplyAt;
-st = deviceBlockState(S.devices[0], S.commands, t0 + 400000);
+st = deviceBlockState(S.devices[0], S.commands, t0 + 30000);
 ok(st.key === 'failed' && /يعمل|الشبكة تعمل/.test(st.detail), 'contradiction is explicit failure');
-reconcileBlockStates(t0 + 400000);
+reconcileBlockStates(t0 + 30000);
 ok(S.devices[0].blocked === false, 'contradiction reverts blocked flag');
 ok(S.commands.some(c => c.id === 'c2' && c.status === 'done'), 'original audit kept');
-ok(S.commands.some(c => c.closureFor === 'c2' && c.status === 'failed'), 'closure audit appended');
+ok(!S.commands.some(c => c.closureFor === 'c2'), 'reversible invalidation: no closure blocking re-proof');
+ok(/يعمل/.test(S.devices[0].blockProofInvalidatedReason || ''), 'invalidation reason recorded');
 
 // 6) خلف موسع: دليل انقطاع فعلي عبر الموسع يثبت، وبلا دليل نطاق لا يثبت
-const evExt = 'BLOCK_VERIFIED mac=' + MAC + ' scope=not-associated ssidBefore=Zain-5G apBefore=AA:BB:CC:00:00:09 list=' + MAC + ',11:22:33:44:55:66';
+const evExt = 'BLOCK_VERIFIED mac=' + MAC + ' scope=not-associated listReadable=1 listReadAt=' + iso(t0 + 19000) + ' clientsReadable=1 clientsAbsent=1 noReply=1 ssidBefore=Zain-5G apBefore=AA:BB:CC:00:00:09 list=' + MAC + ',11:22:33:44:55:66';
 ok(blockEvidenceProves(Object.assign({}, done2, { evidence: evExt })) === true,
   'behind-extender verified evidence proves');
 ok(blockEvidenceProves(Object.assign({}, done2,
@@ -108,17 +109,17 @@ ok(blockEvidenceProves(Object.assign({}, done2,
 ok(blockEvidenceProves(Object.assign({}, done2, { evidence: 'done' })) === false,
   'bare success claim does not prove');
 ok(blockEvidenceProves(Object.assign({}, done2,
-  { evidence: 'BLOCK_VERIFIED mac=11:22:33:44:55:66 scope=not-associated list=11:22:33:44:55:66' })) === false,
+  { evidence: 'BLOCK_VERIFIED mac=11:22:33:44:55:66 scope=not-associated listReadable=1 listReadAt=' + iso(t0 + 19000) + ' clientsReadable=1 clientsAbsent=1 noReply=1 list=11:22:33:44:55:66' })) === false,
   'evidence for another MAC does not prove');
 
 // 7) إلغاء مثبت: MAC غائب من القائمة
 const un = { id: 'c3', type: 'unblock_device', status: 'done', archived: false,
   createdAt: iso(t0), executedAt: iso(t0 + 20000),
   payload: { deviceId: 'd1', mac: MAC, prevBlocked: true },
-  result: 'أُلغي', evidence: 'UNBLOCK_VERIFIED mac=' + MAC + ' list=11:22:33:44:55:66' };
+  result: 'أُلغي', evidence: 'UNBLOCK_VERIFIED mac=' + MAC + ' listReadable=1 listReadAt=' + iso(t0 + 19000) + ' list=11:22:33:44:55:66' };
 ok(blockEvidenceProves(un) === true, 'unblock evidence proves');
 ok(blockEvidenceProves(Object.assign({}, un,
-  { evidence: 'UNBLOCK_VERIFIED mac=' + MAC + ' list=' + MAC })) === false,
+  { evidence: 'UNBLOCK_VERIFIED mac=' + MAC + ' listReadable=1 listReadAt=' + iso(t0 + 19000) + ' list=' + MAC })) === false,
   'unblock with MAC still listed does not prove');
 S.devices = [iphone({ blocked: true })]; S.commands = [un];
 reconcileBlockStates(t0 + 30000);
@@ -137,7 +138,7 @@ ok(h.includes('deviceBlockState(d,S.commands,Date.now())'), 'row uses single sta
 ok(h.includes('حالة الحظر:'), 'row shows explicit block state line');
 
 // 9) مساعد 14: نطاق + انقطاع فعلي أو فشل صريح مع تراجع، ونتيجة فورية قبل المسح
-ok(bat.includes("home-agent-14"), 'agent 14');
+ok(bat.includes("home-agent-15"), 'agent 14');
 ok(bat.includes('BLOCK_VERIFIED mac='), 'structured block evidence');
 ok(bat.includes('UNBLOCK_VERIFIED mac='), 'structured unblock evidence');
 ok(bat.includes('scope=not-associated'), 'scope disconnect evidence');

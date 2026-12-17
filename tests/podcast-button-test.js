@@ -1,4 +1,4 @@
-// 1.19.21: زر بودكاست «تك الخليج» يشغّل داخل الصفحة فقط (تصحيح 1.19.18).
+// 1.19.22: زر بودكاست «تك الخليج» يشغّل داخل الصفحة فقط (تصحيح 1.19.18).
 // جلب latest.json عند تحميل الصفحة وتجهيز audio دون تشغيل تلقائي، النقرة
 // الأولى تشغّل فوراً، إيقاف/استئناف واضح، fallback مضمّن بالحلقة نفسها
 // وصوتها، وعند خطأ الصوت رسالة وزر إعادة فقط — لا روابط خارجية إطلاقاً.
@@ -11,12 +11,12 @@ const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const FALLBACK_AUDIO = "https://anchor.fm/s/11b918a18/podcast/play/131630959/https%3A%2F%2Fd3ctxlq1ktw2nl.cloudfront.net%2Fstaging%2F2026-11-17%2F04701453-fa16-4ddf-999b-43ed8a205d77.mp3";
 
-ok(html.includes('var APP_VERSION="1.19.21"'), "portal 1.19.21");
-ok(html.includes("الإصدار 1.19.21</title>"), "title 1.19.21");
-ok(sw.includes("home-net-v1.19.21"), "sw cache bumped");
-ok(html.includes("assistant/home-agent.bat?v=1.19.21"), "home-agent link bumped");
-ok(html.includes("assistant/modem-check.bat?v=1.19.21"), "modem-check link bumped");
-ok(html.includes("home-agent-14"), "home-agent-14 from presence merge kept");
+ok(html.includes('var APP_VERSION="1.19.22"'), "portal 1.19.22");
+ok(html.includes("الإصدار 1.19.22</title>"), "title 1.19.22");
+ok(sw.includes("home-net-v1.19.22"), "sw cache bumped");
+ok(html.includes("assistant/home-agent.bat?v=1.19.22"), "home-agent link bumped");
+ok(html.includes("assistant/modem-check.bat?v=1.19.22"), "modem-check link bumped");
+ok(html.includes("home-agent-15"), "home-agent-15 from presence merge kept");
 ok(html.includes('id="btnPodcast" type="button" aria-pressed="false">▶ تك الخليج — أحدث حلقة</button>'), "exact button label + aria-pressed");
 ok(html.indexOf('id="authBtns"') < html.indexOf('id="btnPodcast"'), "auth buttons untouched before podcast bar");
 ok(html.indexOf('id="btnPodcast"') < html.indexOf('<main class="wrap" id="app">'), "button at top, above main");
@@ -236,5 +236,5 @@ function makeEnv(fetchImpl) {
   ok(buttons.length === 1 && buttons[0].textContent.includes("إعادة المحاولة"), "play() rejection -> retry only");
   ok(env.els.podcastBody.findAll("A").length === 0, "play() rejection -> no external links");
 
-  console.log("1.19.21 podcast in-page player OK (" + n + " checks)");
+  console.log("1.19.22 podcast in-page player OK (" + n + " checks)");
 })().catch(e => { console.error(e); process.exit(1); });
