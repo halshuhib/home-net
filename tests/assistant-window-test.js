@@ -4,7 +4,7 @@ const idx=fs.readFileSync(process.env.HOME+'/workspace/projects/home-net/index.h
 const batBuf=fs.readFileSync(process.env.HOME+'/workspace/projects/home-net/assistant/home-net-assistant.bat');
 const bat=batBuf.toString('utf8');
 const a=(x,m)=>{if(!x)throw new Error(m)};
-a(idx.includes('APP_VERSION="1.19.10"'),'version');
+a(idx.includes('APP_VERSION="1.19.11"'),'version');
 // مصدر واحد للمساعد: القالب المستقل يُجلب ويُهيأ، لا مولّد مضمّن ميت
 a(!idx.includes('assistantBatText'),'dead embedded generator removed');
 a(idx.includes('assistant/home-net-assistant.bat?v=1187'),'fetch template v1187');
@@ -23,7 +23,7 @@ a(bat.includes('بلا كلمة مرور للمودم'),'no modem password in ma
 a(idx.includes('لا حاجة لكلمة مرور مودمك'),'platform says no modem password');
 // OptiXstar صراحة دعم جزئي قراءة وربط دون وعد تحكم + تعرف محسّن
 for(const s of ['LG8245X6-10','OptiXstar','دعمه جزئي: قراءة وربط','دون وعد بالتحكم بالمودم','UpnpByIp','WWW-Authenticate'])a(bat.includes(s),'optixstar detect: '+s);
-a(idx.includes('model:"LG8245X6-10"')&&idx.includes('دون وعد بالتحكم بالمودم'),'optixstar in supported list');
+a(idx.includes('model:"LG8245X6-10"')&&idx.includes('فحص دخول فعلي بحساب user')&&idx.includes('لا يُعلن إلا بعد إعادة قراءة'),'optixstar in supported list');
 // CRLF في كل سطر وينتهي به
 a(batBuf.includes(Buffer.from('\r\n')),'has CRLF');
 a(!/(?<!\r)\n/.test(bat),'no bare LF');
