@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.11</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.12</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -136,7 +136,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.11</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.12</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -172,7 +172,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.11";
+var APP_VERSION="1.19.12";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -5922,7 +5922,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.11', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.12', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -6281,7 +6281,7 @@ setInterval(checkForUpdate,60*60*1000);
 })();
 </script>
   <script>
-  /* MODEM_SUPPORT_START v2.1.35/1.19.11: تعرّف الطراز، طلب دعم تلقائي للمشترك،
+  /* MODEM_SUPPORT_START v2.1.36/1.19.12: تعرّف الطراز، طلب دعم تلقائي للمشترك،
      وفحص زائر قبل الاشتراك دون حساب أو كلمة مرور مودم إطلاقاً. */
   (function(){
     var OWNER_EMAIL='halshuhiyb@gmail.com';
@@ -6468,7 +6468,7 @@ setInterval(checkForUpdate,60*60*1000);
         +'<li>سيفتح هذه الصفحة بالنتيجة تلقائياً: مدعوم ومثبت للتحكم، أو معروف غير مدعوم بعد، أو تعذّر التعرّف.</li></ol>'
         +(user?'<p>أنت مسجل دخولك؛ إن كان طرازك غير مدعوم سيُرسل طلب دعم مرتبط بحسابك تلقائياً دون تكرار.</p>'
               :'<p>أنت زائر دون حساب؛ لن يُرسل تقرير طرازك لمدير البوابة إلا إن ضغطت بنفسك «أرسل طلب دعم هذا الطراز» بعد النتيجة.</p>')
-        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat" download="modem-check.bat" '
+        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.12" download="modem-check.bat" '
         +'style="display:inline-block;background:#22c55e;color:#052e16;font-weight:900;padding:12px 18px;border-radius:14px;text-decoration:none">⬇️ نزّل ملف فحص المودم المجاني</a></p>'
         +'<p id="modemCheckWait">⏳ بانتظار نتيجة الفحص من كمبيوترك… إن لم يفتح الملف أو لم تظهر نتيجة، تأكد أن الكمبيوتر على شبكة البيت ثم أعد تشغيله؛ لن نعرض نتيجة افتراضية.</p>');
       var a=document.getElementById('modemCheckDownload');
