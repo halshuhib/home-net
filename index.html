@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.15</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.16</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -136,7 +136,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.15</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.16</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -172,7 +172,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.15";
+var APP_VERSION="1.19.16";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -915,7 +915,7 @@ var DEFAULT_SUPPORTED_ROUTERS=[
   {brand:"Huawei",brandAr:"هواوي",model:"H122-373",level:"full",note:"راوتر 5G CPE Pro — الدعم الكلي عبر البوابة الوسيطة"},
   {brand:"Huawei",brandAr:"هواوي",model:"H112-372",level:"full",note:"راوتر 5G CPE Pro — الدعم الكلي عبر البوابة الوسيطة"},
   {brand:"Huawei",brandAr:"هواوي",model:"H158-381",level:"partial",note:"طراز 5G حديث: دعم جزئي حتى اكتمال اختباره"},
-  {brand:"Huawei",brandAr:"هواوي",model:"LG8245X6-10",level:"partial",note:"Huawei OptiXstar LG8245X6-10 (مودم ألياف): دعم جزئي — تعرّف الطراز وفحص دخول فعلي بحساب user من home-agent-10، والحظر لا يُعلن إلا بعد إعادة قراءة قائمة فلترة MAC من المودم؛ إن لم تتحها صلاحية الحساب يفشل صراحة دون ادعاء"},
+  {brand:"Huawei",brandAr:"هواوي",model:"LG8245X6-10",level:"partial",note:"Huawei OptiXstar LG8245X6-10 (مودم ألياف): دعم جزئي — تعرّف الطراز وفحص دخول فعلي بحساب user من home-agent-11، والحظر لا يُعلن إلا بعد إعادة قراءة قائمة فلترة MAC من المودم؛ إن لم تتحها صلاحية الحساب يفشل صراحة دون ادعاء"},
   {brand:"Huawei",brandAr:"هواوي",model:"",level:"partial",note:"أي راوتر هواوي/بروفي آخر: دعم جزئي (إعدادات ومنصة، وتنفيذ بحسب واجهته)"},
   {brand:"Brovi",brandAr:"بروفي",model:"",level:"partial",note:"أي راوتر بروفي آخر: دعم جزئي"}
 ];
@@ -2153,7 +2153,7 @@ function pendingDevicesHtml(){
 async function approveDevice(id){
   if(!guardEdit())return;
   const d=S.devices.find(x=>x.id===id);if(!d)return;
-  if(!await confirmAsync("اعتماد جهاز «"+(d.name||d.mac||"")+"» ("+(d.mac||"بلا MAC")+")؟ سيُعد جهازاً موثوقاً على شبكتك ويظهر في أجهزتك المعروفة."))return;
+  if(!await confirmAsync("اعتماد جهاز «"+(d.name||d.mac||"")+"» ("+(d.mac||"بلا MAC")+")؟ سيُعد جهازاً موثوقاً على شبكتك ويظهر في أجهزتك المعروفة."+(normMacP(d.mac)?" الاعتماد والحظر بهوية MAC نفسه ولو تغير IP أو انتقل بين شبكتي المودم.":" تنبيه: بلا MAC مقروء لا يمكن حظره؛ الحظر على MAC فقط ولا حظر بـIP.")))return;
   d.approvalStatus="approved";persist("devices");render();
   notify("اعتُمد الجهاز «"+(d.name||"")+"» وصار موثوقاً.");
 }
@@ -3076,6 +3076,10 @@ function expireDiscoverCommands(announce){
 function queueCommand(type,homeId,payload,label){
   if(S.childMode||S.role==="child"){guardEdit();return null;}
   if(type==="block_device"||type==="unblock_device"){
+    const macN=normMacP((payload||{}).mac);
+    if(!macN){const reason="تعذر "+(type==="block_device"?"حظر":"إلغاء حظر")+" الجهاز الآن: عنوان MAC غير مقروء لهذا الجهاز، والحظر عندنا على MAC فقط ولا نحظر بـIP أبداً لأن IP يتغير ولا يثبت هوية الجهاز. لم ننشئ طلباً معلقاً ولم يتغير شيء. الخطوة التالية: تأكد أن الجهاز متصل بشبكة البيت ثم اضغط «تحديث الأجهزة الآن» حتى يقرأ المساعد MAC من مسح فعلي، ثم أعد المحاولة.";
+      recordRejectedBlock(type,homeId,payload,label,reason);notify(reason);return null;}
+    payload=Object.assign({},payload,{mac:macN});
     const pf=blockPreflight(currentHomeAgent(),Date.now(),
       type==="block_device"?"حظر":"إلغاء حظر",(payload||{}).name);
     if(!pf.ok){recordRejectedBlock(type,homeId,payload,label,pf.reason);notify(pf.reason);return null;}
@@ -3174,7 +3178,7 @@ function simpleLinkState(){
     hint:"اضغط الزر الأخضر وسيُنزَّل ملف صغير لكمبيوتر ويندوز عندك في البيت."};
 }
 
-/* 1.19.15 صفوف مضغوطة قابلة للتوسيع: تعمل الآن / ساكنة، والمودم صف مميز */
+/* 1.19.16 صفوف مضغوطة قابلة للتوسيع: تعمل الآن / ساكنة، والمودم صف مميز */
 function fmtSeenAt(v){
   if(!v)return "--";
   const t=Date.parse(v);if(isNaN(t))return "--";
@@ -3222,34 +3226,42 @@ function modemRowHtml(cls){
   const model=home.routerModel||((home.modemBrand||"")+" "+(home.modemModel||"")).trim()||"--";
   const gwIp=home.gatewayIp||(agent&&agent.gatewayIp)||"--";
   const gwMac=home.gatewayMac||(cls.gateway&&cls.gateway.mac)||"--";
-  const ssid=home.ssid||(agent&&agent.ssid)||"--";
+  const nets=normalizeSsidNetworks(home,home.ssid||(agent&&agent.ssid)||"");
+  const ssidNames=nets.networks.map(n=>n.name).join(" · ");
   const lastScan=cls.lastScanMs?fmtSeenAt(new Date(cls.lastScanMs).toISOString()):"--";
   const state=agentOnline?"🟢 متصل الآن":(agent?"🟠 غير مؤكد الآن — لا نبضة حديثة":"⚪ لا مساعد منزل مربوط بعد");
-  return `<details class="dev-row modem-row" data-search="${esc(("المودم بوابة "+model+" "+gwIp+" "+gwMac+" "+ssid).toLowerCase())}"
+  const netLine=(n,i)=>"الشبكة "+(i+1)+": <strong>"+esc(n.name)+"</strong>"
+    +(n.band?" · النطاق: "+esc(n.band):" · النطاق: --")
+    +" · الحالة: "+esc(n.status==="connected"?"متصل بها كمبيوتر البيت الآن":n.status==="visible"?"ظاهرة/مقروءة من المودم":"مقروءة من المودم")
+    +(n.source?" · المصدر: "+esc(n.source==="optixstar-wlan-page"?"صفحة المودم المصادقة":n.source==="netsh-wlan-networks"?"مسح واي فاي الكمبيوتر":n.source==="netsh-interfaces"?"اتصال كمبيوتر البيت":"مسح المساعد"):"")+"<br>";
+  return `<details class="dev-row modem-row" data-search="${esc(("المودم بوابة "+model+" "+gwIp+" "+gwMac+" "+ssidNames).toLowerCase())}"
     style="border:2px solid var(--accent);border-radius:12px;padding:10px 12px;margin:8px 0">
    <summary style="cursor:pointer;font-size:17px;line-height:1.9">
     <span class="badge ok">${esc(state)}</span>
     <strong>📡 المودم / بوابة الشبكة</strong> ${esc(model)}
-    <span class="small muted" dir="ltr">${esc(gwIp)}</span>
-    <span class="small muted">آخر مسح: ${esc(lastScan)}</span>
+    <span class="small muted">${nets.networks.length?esc(ssidNames):"الشبكة: --"}${nets.secondSsidUnknown?" · الشبكة الثانية: -- غير مقروءة بعد":""}</span>
     <span aria-hidden="true">▾ توسيع</span></summary>
    <div class="small" style="line-height:2;padding-top:6px">
     الطراز: <strong>${esc(model)}</strong><br>
-    اسم الشبكة (SSID): ${esc(ssid)}<br>
+    ${nets.networks.length?nets.networks.map(netLine).join(""):"الشبكة 1: -- غير مقروءة بعد<br>"}
+    ${nets.secondSsidUnknown?"الشبكة الثانية: -- غير مقروءة بعد<br><span class=\"muted\">النظام يكشفها تلقائياً من المودم؛ حدّث الأجهزة الآن وإن بقيت غير مقروءة فبيانات دخول المودم المحفوظة تحتاج إعادة تهيئة مرة واحدة من ملف المساعد — لا تدخل اسمها بنفسك.</span><br>":""}
+    ${cls.counts&&cls.counts.extenders?"موسعات الشبكة المكشوفة: "+cls.counts.extenders+" ("+cls.counts.extendersOnline+" تعمل الآن) — صفوفها أسفل في «تعمل الآن»<br>":"موسعات الشبكة: لم يُكشف موسع بعد من بيانات المودم/المسح؛ إن وُجد وظهر في مسح سيظهر هنا تلقائياً دون إدخال منك<br>"}
     IP البوابة: <span dir="ltr">${esc(gwIp)}</span><br>
     MAC المودم: <span dir="ltr">${esc(gwMac)}</span>${gwMac==="--"?" (لم يُقرأ فعلاً بعد؛ لا نعرض قيمة وهمية)":""}<br>
     حالة الاتصال: ${esc(state)} · آخر نبضة مساعد المنزل: ${hb?esc(fmtSeenAt(new Date(hb).toISOString())):"--"}<br>
     آخر مسح أجهزة: ${esc(lastScan)}<br>
-    <span class="muted">المودم نفسه مميز عن العملاء ولا زر حظر له؛ حظره يقطع الشبكة كلها. لا يدخل عدّ أجهزة العملاء.</span>
+    <span class="muted">المودم نفسه مميز عن العملاء ولا زر حظر له؛ حظره يقطع الشبكة كلها. لا يدخل عدّ أجهزة العملاء. الحظر على MAC الجهاز لا على IP ولا على شبكة بعينها.</span>
    </div></details>`;
 }
 function deviceRowHtml(d,presence,home){
   const online=presence==="online";
   const member=S.members.find(x=>x.id===d.memberId);
   const pc=pendingCmdForDevice(d);
-  const cb=canBlockDevice(d,home,Date.now());
+  const cb=canBlockDevice(d,home,Date.now(),d.blocked?"unblock":"block");
+  const netLabel=deviceNetworkLabel(d);
+  const accessLabel=deviceAccessLabel(d,S.devices,home);
   const ipLabel=d.ip?d.ip:"--";
-  const search=([d.name,d.mac,d.ip,d.deviceType,d.manufacturer,member?member.name:""].join(" ")).toLowerCase();
+  const search=([d.name,d.mac,d.ip,netLabel,accessLabel,d.deviceType,d.manufacturer,member?member.name:""].join(" ")).toLowerCase();
   return `<details class="dev-row" data-search="${esc(search)}"
     style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:8px 0;${online?"":"opacity:.85"}">
    <summary style="cursor:pointer;font-size:17px;line-height:1.9">
@@ -3258,20 +3270,14 @@ function deviceRowHtml(d,presence,home){
     ${d.blocked?'<span class="badge bad">محظور/مطلوب حظره</span>':""}
     ${d.approvalStatus==="pending"?'<span class="badge warnb">بانتظار الاعتماد</span>':""}
     ${pc?`<span class="badge warnb">⏳ ${pc.type==="block_device"?"طلب الحظر مسجل — لم يُحظر بعد":"طلب إلغاء الحظر مسجل — لم يُلغَ بعد"}</span>`:""}
-    <span class="small muted" dir="ltr">${esc(ipLabel)}${online?"":" (IP الأخير — قديم)"}</span>
-    <span class="small muted">آخر ظهور: ${esc(fmtSeenAt(d.lastSeenAt||d.seenAt))}</span>
+    <span class="small muted">${esc(netLabel==="غير معروفة"?"":netLabel)}</span>
     <span aria-hidden="true">▾ توسيع</span></summary>
    <div class="small" style="line-height:2;padding-top:6px">
-    MAC (الهوية الثابتة للحظر والاعتماد): <span dir="ltr">${esc(d.mac||"--")}</span><br>
-    IP ${online?"الحالي":"الأخير (قديم، غير مؤكد الآن)"}: <span dir="ltr">${esc(ipLabel)}</span>${d.prevIp?` · السابق: <span dir="ltr">${esc(d.prevIp)}</span> تغيّر ${esc(fmtSeenAt(d.ipChangedAt))}`:""}<br>
-    النوع: ${esc([d.deviceType,d.manufacturer,d.deviceModel].filter(Boolean).join(" • ")||"--")}
-    ${d.hostname?" · الاسم المعلن: "+esc(d.hostname):""}${d.nameSource?" · مصدر التعريف: "+esc(d.nameSource):""}<br>
-    أول ظهور: ${esc(fmtSeenAt(d.firstSeenAt||d.seenAt))} · آخر ظهور: ${esc(fmtSeenAt(d.lastSeenAt||d.seenAt))}
-    · مرات الظهور في المسوح: ${d.seenCount?esc(d.seenCount):"--"}<br>
+    شبكته الحالية: <strong>${esc(netLabel)}</strong>${d.prevSsid&&d.prevSsid!==netLabel?" · السابقة: "+esc(d.prevSsid)+" انتقل "+esc(fmtSeenAt(d.ssidChangedAt)):""}${netLabel==="غير معروفة"?" (لم يقرأها المودم لهذا الجهاز بعد؛ لا نخمّنها)":""}<br>
+    نقطة الاتصال: <strong>${esc(accessLabel)}</strong>${accessLabel==="نقطة الاتصال غير معروفة"?" (لا نعرف إن كان مباشرة على المودم أو خلف موسع؛ لا نخمّن)":""}<br>
     الاعتماد: ${d.approvalStatus==="pending"?"بانتظار اعتمادك — لا يُعد موثوقاً بعد":"معتمد"}
     · التصنيف: ${member?esc(member.name):"غير مصنّف لعضو"}<br>
-    السرعة الآن: -- (لا قياس سرعة حقيقي لكل جهاز بعد) · الاستهلاك المسجل: ${esc(deviceUsageGB(d.id))}<br>
-    ${online?"":`<span class="muted">${esc(cb.reason)}</span><br>`}
+    ${!cb.ok?`<span class="muted">${esc(cb.reason)}</span><br>`:""}
     <span class="row" style="margin-top:6px">
     ${d.approvalStatus==="pending"?`<button class="btn sm primary" onclick="approveDevice('${esc(d.id)}')">✓ اعتماد الجهاز</button>
      <button class="btn sm warn" onclick="rejectDevice('${esc(d.id)}')">رفض وأرشفة</button>`:""}
@@ -3281,7 +3287,33 @@ function deviceRowHtml(d,presence,home){
     <select aria-label="تصنيف الجهاز لعضو" onchange="transferDevice('${esc(d.id)}',this.value)">${memberOptions(d.memberId)}</select>
     <button class="btn sm warn" onclick="archiveItem('devices','${esc(d.id)}')">أرشفة</button>
     </span>
-    <span class="muted">الأرشفة بتأكيد ولا حذف في النظام؛ الاستعادة من «الأجهزة المؤرشفة» أسفل. الحظر مرتبط بـMAC لا IP.</span>
+    <details><summary style="cursor:pointer" class="muted">تفاصيل تقنية (لمن يحتاجها)</summary>
+    MAC (الهوية الثابتة للحظر والاعتماد): <span dir="ltr">${esc(d.mac||"-- غير مقروء؛ الحظر معطّل ولا حظر بـIP")}</span><br>
+    IP ${online?"الحالي":"الأخير (قديم، غير مؤكد الآن)"}: <span dir="ltr">${esc(ipLabel)}</span>${online?"":" (IP الأخير — قديم)"}${d.prevIp?` · السابق: <span dir="ltr">${esc(d.prevIp)}</span> تغيّر ${esc(fmtSeenAt(d.ipChangedAt))}`:""}<br>
+    النوع: ${esc([d.deviceType,d.manufacturer,d.deviceModel].filter(Boolean).join(" • ")||"--")}
+    ${d.hostname?" · الاسم المعلن: "+esc(d.hostname):""}${d.nameSource?" · مصدر التعريف: "+esc(d.nameSource):""}<br>
+    أول ظهور: ${esc(fmtSeenAt(d.firstSeenAt||d.seenAt))} · آخر ظهور: ${esc(fmtSeenAt(d.lastSeenAt||d.seenAt))}
+    · مرات الظهور في المسوح: ${d.seenCount?esc(d.seenCount):"--"}<br>
+    السرعة الآن: -- (لا قياس سرعة حقيقي لكل جهاز بعد) · الاستهلاك المسجل: ${esc(deviceUsageGB(d.id))}<br>
+    <span class="muted">الأرشفة بتأكيد ولا حذف في النظام؛ الاستعادة من «الأجهزة المؤرشفة» أسفل. الحظر مرتبط بـMAC لا IP، ويصمد عند الانتقال بين الشبكتين أو بين المودم والموسع.</span>
+    </details>
+   </div></details>`;
+}
+function extenderRowHtml(d,cls,home){
+  const online=d._presence==="online";
+  const behind=(cls.online||[]).filter(x=>deviceAccessPointMac(x)===normMacP(d.mac));
+  return `<details class="dev-row extender-row" data-search="${esc((d.name+" موسع "+(d.mac||"")).toLowerCase())}"
+    style="border:2px dashed var(--accent);border-radius:12px;padding:10px 12px;margin:8px 0">
+   <summary style="cursor:pointer;font-size:17px;line-height:1.9">
+    <span class="badge ${online?"ok":"warnb"}">${online?"🟢 تعمل الآن":"⚪ ساكن"}</span>
+    <strong>📶 موسع شبكة: ${esc(d.name||"موسع الشبكة")}</strong>
+    <span class="small muted">${behind.length?behind.length+" جهاز خلفه الآن":"لا أجهزة معروفة خلفه الآن"}</span>
+    <span aria-hidden="true">▾ توسيع</span></summary>
+   <div class="small" style="line-height:2;padding-top:6px">
+    عقدة وسيطة مكشوفة تلقائياً من بيانات المودم/المسح؛ لا زر حظر لها حتى لا تنقطع الأجهزة خلفها، وحظر أي جهاز خلفها يكون بـMAC من صفه.
+    ${behind.length?"<br>الأجهزة خلفه الآن: "+behind.map(x=>esc(x.name||"جهاز")).join("، "):"<br>الأجهزة خلفه: لا جهاز معروف نقطة اتصاله بهذا الموسع بعد."}
+    <details><summary style="cursor:pointer">تفاصيل تقنية (لمن يحتاجها)</summary>
+    MAC الموسع: <span dir="ltr">${esc(d.mac||"--")}</span> · IP: <span dir="ltr">${esc(d.ip||"--")}</span> · آخر ظهور: ${esc(fmtSeenAt(d.lastSeenAt||d.seenAt))}</details>
    </div></details>`;
 }
 function filterDeviceRows(q){
@@ -3297,21 +3329,26 @@ function devicesSectionsHtml(){
   const pendingRefresh=(S.commands||[]).some(c=>c.type==="discover_router"&&c.status==="pending"&&!c.archived);
   const lastScan=cls.lastScanMs?fmtSeenAt(new Date(cls.lastScanMs).toISOString()):"--";
   const staleNote=cls.stale?`<div class="notice">⚠️ <strong>بيانات قديمة منذ ${esc(lastScan)}</strong> — آخر مسح أجهزة ${esc(lastScan)}، فلا جهاز يُعرض «متصلاً الآن» حتى يصل مسح حديث. الأجهزة المعروفة أسفل في «ساكنة» بـIP الأخير موسوماً قديماً.${pf.ok?" اضغط «تحديث الأجهزة الآن».":" "+esc(pf.reason)}</div>`:"";
-  return `<div class="card"><h3>📱 أجهزتي — تعمل الآن (${cls.counts.online}) · ساكنة (${cls.counts.idle})</h3>
-   <p class="small muted">آخر مسح أجهزة: <strong>${esc(lastScan)}</strong> · مساعد المنزل يمسح فور أول تشغيل بعد التحديث ثم دورياً كل 3 دقائق مع نبضته، وبعد نجاح الحظر/إلغائه. العدّادات من آخر مسح فعلي، والمودم صف مميز لا يدخل عدّ العملاء.${cls.counts.pending?" "+cls.counts.pending+" جهاز بانتظار الاعتماد داخل القسمين أسفل.":""}</p>
+  return `<div class="card"><h3>📱 أجهزتي</h3>
+   <p>تعمل الآن: <strong>${cls.counts.online}</strong> · ساكنة: <strong>${cls.counts.idle}</strong>${cls.counts.extenders?" · موسعات: <strong>"+cls.counts.extenders+"</strong>":""}${cls.counts.pending?" · بانتظار اعتمادك: <strong>"+cls.counts.pending+"</strong>":""}</p>
    ${staleNote}
    <div class="row" style="align-items:center">
     <button class="btn primary" ${pendingRefresh?"disabled":""} onclick="refreshDevicesNow()">${pendingRefresh?"⏳ جارٍ تحديث الأجهزة… ننتظر نتيجة المسح":"🔄 تحديث الأجهزة الآن"}</button>
-    <input type="search" aria-label="بحث في الأجهزة" placeholder="ابحث بالاسم أو MAC أو IP…" oninput="filterDeviceRows(this.value)" style="flex:1;min-width:180px">
    </div>
+   <details><summary style="cursor:pointer" class="small muted">بحث وتفاصيل المسح (متقدم)</summary>
+    <p class="small muted">آخر مسح أجهزة: <strong>${esc(lastScan)}</strong> · يمسح المساعد وحده كل 3 دقائق وبعد الحظر/إلغائه. الشبكتان والموسعات تُكشف تلقائياً؛ لا إدخال يدوي لأسماء أو عناوين.</p>
+    <input type="search" aria-label="بحث في الأجهزة" placeholder="ابحث بالاسم…" oninput="filterDeviceRows(this.value)" style="width:100%">
+   </details>
    ${refreshStatusHtml()}
    <h4>🟢 تعمل الآن (${cls.counts.online})</h4>
-   <p class="small muted">ظهرت في آخر مسح حديث، وIP المعروض هو الحالي من ذلك المسح.</p>
+   <p class="small muted">ظاهرة الآن على شبكتك. اضغط أي صف لترى شبكته ونقطة اتصاله وأزراره.</p>
    ${modemRowHtml(cls)}
+   ${(cls.extenders||[]).filter(d=>d._presence==="online").map(d=>extenderRowHtml(d,cls,home)).join("")}
    ${cls.online.length?cls.online.map(d=>deviceRowHtml(d,"online",home)).join("")
      :`<p class="muted">لا أجهزة عملاء ظاهرة في آخر مسح حديث — العدد الحقيقي صفر الآن.</p>`}
    <h4>⚪ ساكنة (${cls.counts.idle})</h4>
-   <p class="small muted">معروفة سابقاً وغير ظاهرة في آخر مسح؛ IP الأخير قديم وغير مؤكد، وزر الحظر معطّل بشرح حتى تعود وتظهر في مسح جديد فيعمل الحظر على MAC نفسه ولو تغيّر IP.</p>
+   <p class="small muted">معروفة سابقاً وغير ظاهرة الآن. عند عودتها تنتقل وحدها إلى «تعمل الآن» ولو تغيرت شبكتها أو نقطة اتصالها.</p>
+   ${(cls.extenders||[]).filter(d=>d._presence!=="online").map(d=>extenderRowHtml(d,cls,home)).join("")}
    ${cls.idle.length?cls.idle.map(d=>deviceRowHtml(d,"idle",home)).join("")
      :`<p class="muted">لا أجهزة ساكنة — كل المعروف ظهر في آخر مسح حديث.</p>`}
   </div>`;
@@ -3320,15 +3357,16 @@ function simpleDevicesHtml(){return devicesSectionsHtml();}
 
 function simpleHomeHtml(){
   const st=simpleLinkState();
+  const linked=st.key==="linked";
   return linkRequestsHtml()+`<div class="card">
    <h2 style="margin-top:0">🏠 شبكتي وأجهزتي</h2>
-   <p class="simple-status">الحالة: ${esc(st.label)}</p>
-   <ol class="simple-steps">
+   <p class="simple-status">الحالة: ${esc(st.label)}${linked?" — شبكتاك وموسعاتك وأجهزتك أسفل، وتُكشف وتتحدث تلقائياً.":""}</p>
+   ${linked?"":`<ol class="simple-steps">
     <li>اضغط الزر الأخضر أسفل.</li>
     <li>افتح الملف المنزّل بنقرتين على ويندوز متصل بشبكة البيت.</li>
     <li>أجهزتك تظهر هنا — اعتمد ما تعرفه.</li>
    </ol>
-   <p class="small muted">${esc(st.hint)} بعد أول مرة يعمل مساعد المنزل وحده مخفياً، وزر إيقافه يظهر أسفل الزر الأخضر متى كان يعمل.</p>
+   <p class="small muted">${esc(st.hint)}</p>`}
    <div id="homeAgentSlot"><p class="muted">جارٍ تجهيز الزر الأخضر…</p></div>
   </div>`+simpleDevicesHtml()+deviceEventsHtml();
 }
@@ -3919,13 +3957,21 @@ function addDevice(){if(!guardEdit())return;const c=canAdd(myPlan(),"devices",ac
   if(!c.ok)return notify(c.reason);const name=$("d_name").value.trim();if(!name)return notify("أدخل اسم الجهاز.");
   const macRaw=$("d_mac").value.trim();
   if(macRaw&&!validMac(macRaw))return notify("صيغة MAC غير صحيحة؛ اكتبه مثل AA:BB:CC:DD:EE:FF أو اتركه فارغاً.");
+  if(macRaw&&activeOnly(S.devices).some(x=>normMacP(x.mac)&&normMacP(x.mac)===normMacP(macRaw)))
+    return notify("هذا MAC مسجل أصلاً لجهاز في قائمتك؛ الهوية بـMAC فلا نكرر الجهاز ولو اختلف IP أو الشبكة. حدّث الأجهزة وستتحدث بياناته في صفه نفسه.");
   // الجهاز المضاف يدوياً من المالك معتمد ضمنياً
   S.devices.push({id:uid("dev"),name,mac:normalizeMac(macRaw)||macRaw,homeId:$("d_home").value,memberId:$("d_member").value,blocked:false,archived:false,approvalStatus:"approved",source:"manual"});
   persist("devices");render();}
 function renameDevice(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);const n=prompt("اسم الجهاز:",d.name);
   if(n&&n.trim()){d.name=n.trim();persist("devices");render();}}
 function transferDevice(id,memberId){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);d.memberId=memberId;persist("devices");render();}
-function toggleBlock(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);if(!d)return;const cb=canBlockDevice(d,activeOnly(S.homes)[0]||null,Date.now());if(!cb.ok&&!d.blocked){notify(cb.reason);return;}const prevBlocked=!!d.blocked;
+async function toggleBlock(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);if(!d)return;const cb=canBlockDevice(d,activeOnly(S.homes)[0]||null,Date.now(),d.blocked?"unblock":"block");if(!cb.ok){notify(cb.reason);return;}const prevBlocked=!!d.blocked;
+  if(!isPhoneHotspotHome(homeById(d.homeId))){
+    const warn=prevBlocked
+      ?"إلغاء حظر «"+d.name+"»؟ سيعود له الإنترنت على شبكتي المودم وخلف الموسع إن اتصل به. الحظر وإلغاؤه على MAC الجهاز ("+(d.mac||"--")+") لا على IP."
+      :"⚠️ حظر «"+d.name+"»؟ سينقطع عنه الإنترنت على شبكتي المودم وخلف الموسع إن اتصل به، ولو تغير IP. الحظر على MAC الجهاز ("+(d.mac||"--")+") لا على IP. يمكنك إلغاء الحظر لاحقاً من الصف نفسه.";
+    if(!await confirmAsync(warn))return;
+  }
   const home=homeById(d.homeId);
   if(isPhoneHotspotHome(home)){d.blocked=!d.blocked;persist("devices");render();if(d.blocked)manualHotspotReminder(home,"block");return;}
   const type=prevBlocked?"unblock_device":"block_device";
@@ -5780,7 +5826,7 @@ function assistantHtml(){
    <p class="small muted">خطوات المساعد على كمبيوترك مرقمة: <strong>1</strong> التأكد أن الكمبيوتر متصل بشبكة البيت،
    <strong>2</strong> البحث عن الأجهزة المتصلة، <strong>3</strong> التعرف على المودم، <strong>4</strong> إرسال النتيجة لحسابك.
    وفي النهاية نتيجة عربية: نجاح أو لم يكتمل مع السبب والخطوة التالية، وتبقى النافذة مفتوحة حتى تضغط Enter.
-   مودم Huawei OptiXstar LG8245X6-10 مدعوم جزئياً: مساعد المنزل home-agent-10 يتعرّف عليه ويفحص الدخول فعلياً بحساب user قبل حفظ كلمة المرور، والحظر لا يُعلن إلا بدليل إعادة قراءة قائمة فلترة MAC من المودم نفسه.</p>
+   مودم Huawei OptiXstar LG8245X6-10 مدعوم جزئياً: مساعد المنزل home-agent-11 يتعرّف عليه ويفحص الدخول فعلياً بحساب user قبل حفظ كلمة المرور، والحظر لا يُعلن إلا بدليل إعادة قراءة قائمة فلترة MAC من المودم نفسه.</p>
    <p class="small muted">🔐 <strong>حماية الأسرة:</strong> يقرأ المساعد MAC مودمك من جدول ARP فيُسجل شبكتك لحسابك وحده،
    ولا يستطيع حساب آخر ربطها إلا بموافقتك على طلب يصلك. وكل جهاز جديد بMAC لم يُرَ من قبل يدخل «بانتظار اعتمادك»
    فلا يُعد موثوقاً حتى تعتمده. ${esc(FAMILY_PROTECTION_NOTE)}</p>
@@ -5876,7 +5922,8 @@ async function checkAssistant(){
     }
     /*DEVICE_IDENTITY_END*/
 
-/*DEVICE_PRESENCE_START 1.19.15: تعمل الآن / ساكنة — هوية MAC، IP يتحدث،
+/*DEVICE_PRESENCE_START 1.19.16: شبكتا المودم تُكشفان تلقائياً (لا إدخال
+   يدوي ولا أسماء مزروعة)، تعمل الآن / ساكنة — هوية MAC، IP يتحدث،
    المودم بطاقة مستقلة لا عميل، والساكن لا يُعرض متصلاً أبداً.
    السبب الجذري لبلاغ حسين: النبضة كانت كل 20 ثانية لكن المسح لا يحدث إلا
    بأمر اكتشاف عند الربط، فبقيت لقطة ما قبل إعادة الضبط. home-agent-10
@@ -5885,6 +5932,57 @@ var SCAN_FRESH_MS=10*60*1000;
 function normMacP(v){var hex=String(v==null?"":v).replace(/[^0-9a-fA-F]/g,"").toUpperCase();
   if(hex.length!==12||hex==="000000000000"||hex==="FFFFFFFFFFFF")return "";
   return hex.match(/.{2}/g).join(":");}
+/* شبكتا المودم من كشف المساعد فقط: ssidNetworks/ssids في نتيجة المسح
+   (داخل resultsJson) أو المحفوظة على المنزل، مع ssid القديم للتوافق.
+   اسم واحد مقروء = الثانية غير مقروءة صراحة، ولا نخترع اسماً ولا
+   نطلب من العميل إدخاله. */
+function normalizeSsidNetworks(src,fallbackSsid){
+  var out=[],seen={};
+  function add(name,band,status,source){
+    name=String(name==null?"":name).trim();if(!name||seen[name])return;
+    seen[name]=1;out.push({name:name,band:String(band||"").trim(),
+      status:String(status||"").trim(),source:String(source||"").trim()});}
+  var list=(src&&(src.ssidNetworks||src.networks))||[];
+  if(Array.isArray(list))list.forEach(function(n){
+    if(typeof n==="string")add(n,"","","scan");
+    else if(n)add(n.name||n.ssid,n.band,n.status,n.source);});
+  var names=(src&&src.ssids)||[];
+  if(Array.isArray(names))names.forEach(function(n){add(n,"","","scan");});
+  if(src&&src.ssid)add(src.ssid,"","connected","scan");
+  if(fallbackSsid)add(fallbackSsid,"","connected","scan");
+  var secondUnknown=out.length<2||!!(src&&src.secondSsidUnknown&&out.length<2);
+  return{networks:out,ssids:out.map(function(n){return n.name;}),
+    secondSsidUnknown:secondUnknown,knownCount:out.length};
+}
+function deviceNetworkLabel(d){
+  var v=d&&(d.currentSsid||d.ssid||d.networkSsid);
+  v=String(v==null?"":v).trim();
+  return v||"غير معروفة";
+}
+/* موسع شبكة: فقط إن قالته بيانات مقروءة (دور/نوع من المودم أو اسم أعلنه
+   الجهاز نفسه)؛ لا أسماء مزروعة ولا تخمين من IP. */
+function isExtenderDevice(d){
+  if(!d)return false;
+  if(d.isExtender===true||d.role==="extender"||d.nodeType==="extender")return true;
+  var hay=[d.name,d.hostname,d.deviceType,d.deviceModel,d.manufacturer].join(" ");
+  return /extender|repeater|mesh|موسع|مقوي/i.test(hay);
+}
+function deviceAccessPointMac(d){
+  return normMacP(d&&(d.accessPointMac||d.apMac||d.parentMac||d.uplinkMac||d.nodeMac));
+}
+/* نقطة الاتصال: عبر موسع معروف، أو مباشرة على المودم، أو غير معروفة
+   صراحة — لا تخمين. devices/home للبحث عن اسم العقدة بـMAC. */
+function deviceAccessLabel(d,devices,home){
+  var ap=deviceAccessPointMac(d);
+  if(!ap)return "نقطة الاتصال غير معروفة";
+  var gm=normMacP(home&&home.gatewayMac);
+  if(gm&&ap===gm)return "مباشرة على المودم";
+  var node=(devices||[]).find(function(x){return normMacP(x.mac)===ap;});
+  if(node&&isExtenderDevice(node))return "عبر الموسع «"+(node.name||"موسع الشبكة")+"»";
+  if(node&&isGatewayDevice(node,home))return "مباشرة على المودم";
+  if(d.accessPointName)return "عبر «"+d.accessPointName+"»";
+  return "نقطة الاتصال غير معروفة";
+}
 function isGatewayDevice(d,home){
   if(!d)return false;
   if(d.isGateway===true||d.role==="gateway")return true;
@@ -5905,28 +6003,54 @@ function classifyDevices(devices,home,nowMs){
   var scanMs=lastScanMsOf(devices,home);
   var scanAgeMs=scanMs?now-scanMs:Infinity;
   var scanFresh=scanMs>0&&scanAgeMs<=SCAN_FRESH_MS&&scanAgeMs>=-SCAN_FRESH_MS;
-  var online=[],idle=[],gateway=null,pending=0;
+  var online=[],idle=[],gateway=null,pending=0,extenders=[];
+  /* عدّاد وعرض على MAC: صفوف مكررة لنفس MAC (انتقال بين الشبكتين أو
+     سجل قديم) تُعرض مرة واحدة — الأحدث/الأونلاين/المحظور أولاً. */
+  var byMac={},deduped=[];
   (devices||[]).filter(function(d){return d&&!d.archived;}).forEach(function(d){
+    var mac=normMacP(d.mac);
+    if(!mac){deduped.push(d);return;}
+    var prev=byMac[mac];
+    if(!prev){byMac[mac]=d;deduped.push(d);return;}
+    var score=function(x){return (x.presence==="online"?2:0)+(x.blocked?1:0);};
+    var tPrev=Date.parse(prev.lastSeenAt||prev.seenAt||"")||0;
+    var tCur=Date.parse(d.lastSeenAt||d.seenAt||"")||0;
+    if(score(d)>score(prev)||(score(d)===score(prev)&&tCur>tPrev)){
+      deduped[deduped.indexOf(prev)]=d;byMac[mac]=d;}
+  });
+  deduped.forEach(function(d){
     if(isGatewayDevice(d,home)){gateway=d;return;}
+    if(isExtenderDevice(d)){
+      var seenE=Date.parse(d.lastSeenAt||d.seenAt||"");
+      var inE=d.presence==="online"||(!isNaN(seenE)&&scanMs>0&&Math.abs(seenE-scanMs)<2000);
+      extenders.push(Object.assign({},d,{_presence:(inE&&scanFresh)?"online":"idle"}));
+      return;}
     if(d.approvalStatus==="pending")pending++;
     var seen=Date.parse(d.lastSeenAt||d.seenAt||"");
     var inLastScan=d.presence==="online"||(!isNaN(seen)&&scanMs>0&&Math.abs(seen-scanMs)<2000);
     if(inLastScan&&scanFresh)online.push(d);else idle.push(d);
   });
-  return{online:online,idle:idle,gateway:gateway,pending:pending,
+  var extOnline=extenders.filter(function(d){return d._presence==="online";}).length;
+  return{online:online,idle:idle,gateway:gateway,pending:pending,extenders:extenders,
     counts:{online:online.length,idle:idle.length,clients:online.length+idle.length,
-      pending:pending,gateway:gateway?1:0},
+      pending:pending,gateway:gateway?1:0,extenders:extenders.length,extendersOnline:extOnline},
     lastScanMs:scanMs,scanAgeMs:scanAgeMs,scanFresh:scanFresh,
     stale:!scanFresh};
 }
-function canBlockDevice(d,home,nowMs){
+function canBlockDevice(d,home,nowMs,action){
   if(!d)return{ok:false,reason:"الجهاز غير موجود."};
   if(isGatewayDevice(d,home))return{ok:false,code:"gateway",
     reason:"هذا هو المودم/البوابة نفسه، ولا زر حظر له؛ حظره يقطع الشبكة كلها."};
+  if(isExtenderDevice(d))return{ok:false,code:"extender",
+    reason:"هذا موسع شبكة (عقدة وسيطة) ولا زر حظر له؛ حظره يقطع كل الأجهزة خلفه. احظر الجهاز نفسه بـMAC من صفه."};
+  if(!normMacP(d.mac))return{ok:false,code:"no_mac",
+    reason:"الحظر معطّل: عنوان MAC لهذا الجهاز غير مقروء، والحظر على MAC فقط ولا نحظر بـIP أبداً لأن IP يتغير ولا يثبت هوية الجهاز. "
+      +"الخطوة التالية: تأكد أن الجهاز متصل بشبكة البيت ثم اضغط «تحديث الأجهزة الآن» حتى يقرأ المساعد MAC من مسح فعلي، ثم فعّل الحظر."};
+  if(action==="unblock")return{ok:true,code:"ok",reason:""};
   var c=classifyDevices([d],home,nowMs);
   if(!c.online.length)return{ok:false,code:"idle",
     reason:"الجهاز ساكن: غير ظاهر في آخر مسح حديث، فزر الحظر معطّل الآن. "
-      +"الحظر مرتبط بـMAC لا IP؛ إن عاد الجهاز وظهر في مسح جديد فعّل الحظر عندها وسيُطبق على MAC نفسه ولو تغيّر IP."};
+      +"الحظر مرتبط بـMAC لا IP ولا بشبكة بعينها؛ إن عاد الجهاز وظهر في مسح جديد على أي من شبكتي المودم فعّل الحظر عندها وسيُطبق على MAC نفسه ولو تغيّر IP."};
   return{ok:true,code:"ok",reason:""};
 }
 /* تطبيق مسح حقيقي على القائمة بهوية MAC:
@@ -5938,7 +6062,17 @@ function applyScanToDevices(devices,scan,opts){
   opts=opts||{};
   var list=JSON.parse(JSON.stringify(devices||[]));
   var scannedAt=(scan&&scan.scannedAt)||new Date().toISOString();
-  var scanDevs=((scan&&scan.devices)||[]).filter(function(d){return d&&normMacP(d.mac);});
+  /* نفس MAC على الشبكتين في مسح واحد = جهاز واحد: ندمج قبل التطبيق
+     (نفضّل من يعرف شبكته/دور البوابة) فلا تكرار ولا عدّ مزدوج. */
+  var scanByMac={},scanDevs=[];
+  ((scan&&scan.devices)||[]).filter(function(d){return d&&normMacP(d.mac);})
+  .forEach(function(d){
+    var mac=normMacP(d.mac),prev=scanByMac[mac];
+    if(!prev){scanByMac[mac]=d;scanDevs.push(d);return;}
+    var score=function(x){return (x.role==="gateway"?2:0)
+      +((x.ssid||x.currentSsid||x.networkSsid)?1:0);};
+    if(score(d)>score(prev)){scanDevs[scanDevs.indexOf(prev)]=d;scanByMac[mac]=d;}
+  });
   if(!scanDevs.length)return{devices:list,added:0,updated:0,idle:0,online:0,
     emptyScan:true,scannedAt:scannedAt,gatewayMac:normMacP(scan&&scan.gatewayMac)};
   var gwMac=normMacP(scan.gatewayMac);
@@ -5948,16 +6082,34 @@ function applyScanToDevices(devices,scan,opts){
   scanDevs.forEach(function(d){
     var mac=normMacP(d.mac);seenMacs[mac]=1;
     var isGw=d.role==="gateway"||(gwMac&&mac===gwMac);
+    var isExt=!isGw&&isExtenderDevice(d);
     var ex=list.find(function(x){return !x.archived&&normMacP(x.mac)===mac;});
     var idn=opts.identity?opts.identity(d):{};
     if(ex){
       if(d.ip&&ex.ip&&d.ip!==ex.ip){ex.prevIp=ex.ip;ex.ipChangedAt=scannedAt;}
       if(d.ip)ex.ip=d.ip;
+      /* انتقال بين شبكتي المودم: نفس MAC = نفس الجهاز؛ تتحدث الشبكة
+         وIP فقط، ولا يُفك الحظر ولا يُنشأ جهاز جديد ولا اعتماد جديد. */
+      var newSsid=String(d.currentSsid||d.ssid||d.networkSsid||"").trim();
+      if(newSsid&&!isGw){
+        var oldSsid=deviceNetworkLabel(ex);
+        if(oldSsid!=="غير معروفة"&&oldSsid!==newSsid){
+          ex.prevSsid=oldSsid;ex.ssidChangedAt=scannedAt;}
+        ex.currentSsid=newSsid;ex.ssid=newSsid;ex.networkSsid=newSsid;
+        if(d.ssidSource)ex.ssidSource=d.ssidSource;
+      }
       ex.firstSeenAt=ex.firstSeenAt||ex.seenAt||scannedAt;
       ex.seenCount=(Number(ex.seenCount)||0)+1;
       ex.mac=mac;ex.seenAt=scannedAt;ex.lastSeenAt=scannedAt;ex.lastScanAt=scannedAt;
-      ex.presence="online";ex.role=isGw?"gateway":(d.role||ex.role||"");
-      ex.isGateway=!!isGw;
+      ex.presence="online";ex.role=isGw?"gateway":(isExt?"extender":(d.role||ex.role||""));
+      ex.isGateway=!!isGw;ex.isExtender=!!isExt;if(isExt)ex.nodeType="extender";
+      var apMac=deviceAccessPointMac(d);
+      if(apMac&&!isGw&&!isExt){
+        var oldAp=deviceAccessPointMac(ex);
+        if(oldAp&&oldAp!==apMac){ex.prevAccessPointMac=oldAp;ex.accessPointChangedAt=scannedAt;}
+        ex.accessPointMac=apMac;
+        if(d.accessPointName)ex.accessPointName=d.accessPointName;
+      }
       ex.hostname=idn.hostname||ex.hostname||"";
       ex.manufacturer=idn.manufacturer||ex.manufacturer||"";
       ex.deviceType=idn.deviceType||ex.deviceType||"";
@@ -5967,6 +6119,7 @@ function applyScanToDevices(devices,scan,opts){
       if(idn.displayName&&(!ex.name||/^جهاز \d+\.\d+\.\d+\.\d+$/.test(ex.name)))ex.name=idn.displayName;
       if(isGw){ex.approvalStatus="approved";ex.blocked=false;
         if(!ex.name||/^جهاز \d/.test(ex.name))ex.name="المودم / بوابة الشبكة";}
+      else if(isExt){ex.approvalStatus="approved";ex.blocked=false;}
       else if(!ex.approvalStatus)ex.approvalStatus="approved";
       updated++;
     }else{
@@ -5976,10 +6129,16 @@ function applyScanToDevices(devices,scan,opts){
         deviceType:idn.deviceType||"",deviceModel:idn.deviceModel||"",
         nameSource:idn.nameSource||"",identityNote:idn.identityNote||"",
         mac:mac,ip:d.ip||"",memberId:"",blocked:false,archived:false,
+        currentSsid:isGw?"":String(d.currentSsid||d.ssid||d.networkSsid||"").trim(),
+        ssid:isGw?"":String(d.currentSsid||d.ssid||d.networkSsid||"").trim(),
+        networkSsid:isGw?"":String(d.currentSsid||d.ssid||d.networkSsid||"").trim(),
+        ssidSource:d.ssidSource||"",
         source:"assistant",seenAt:scannedAt,lastSeenAt:scannedAt,lastScanAt:scannedAt,
         firstSeenAt:scannedAt,seenCount:1,
-        presence:"online",role:isGw?"gateway":(d.role||""),isGateway:!!isGw,
-        approvalStatus:isGw?"approved":
+        presence:"online",role:isGw?"gateway":(isExt?"extender":(d.role||"")),isGateway:!!isGw,
+        isExtender:!!isExt,nodeType:isExt?"extender":(d.nodeType||""),
+        accessPointMac:deviceAccessPointMac(d),accessPointName:d.accessPointName||"",
+        approvalStatus:(isGw||isExt)?"approved":
           (opts.approvalFor?opts.approvalFor(list,mac):"pending")});
       added++;
     }
@@ -5993,9 +6152,10 @@ function applyScanToDevices(devices,scan,opts){
       if(d.presence!=="idle")idle++;
       d.presence="idle";d.lastScanAt=scannedAt;
       if(isGatewayDevice(d,{gatewayMac:gwMac})){d.isGateway=true;d.role="gateway";d.blocked=false;}
+      if(isExtenderDevice(d)){d.isExtender=true;d.role="extender";d.blocked=false;}
     }
   });
-  var online=list.filter(function(d){return !d.archived&&d.presence==="online"&&!d.isGateway;}).length;
+  var online=list.filter(function(d){return !d.archived&&d.presence==="online"&&!d.isGateway&&!isExtenderDevice(d);}).length;
   return{devices:list,added:added,updated:updated,idle:idle,online:online,
     emptyScan:false,scannedAt:scannedAt,gatewayMac:gwMac};
 }
@@ -6016,7 +6176,7 @@ function refreshPreflight(agent,nowMs){
         +"الخطوة التالية: شغّل كمبيوتر البيت المتصل بشبكة المودم، وانتظر الشارة الخضراء «متصل بالنظام الآن»، ثم اضغط «تحديث الأجهزة الآن» مجدداً."};
   var m=String(agent.agentVersion||"").match(/(\d+)\s*$/),ver=m?Number(m[1]):0;
   return{ok:true,code:"ok",agentVersion:ver,
-    note:ver<10?"مساعدك أقدم من home-agent-10: هذا التحديث اليدوي يعمل، لكن المسح الفوري عند التشغيل والدوري كل 3 دقائق يحتاج تحديثه مرة واحدة من الزر الأخضر.":""};
+    note:ver<11?"مساعدك أقدم من home-agent-11: هذا التحديث اليدوي يعمل، لكن المسح الفوري عند التشغيل والدوري كل 3 دقائق وقراءة شبكتي المودم تحتاج تحديثه مرة واحدة من الزر الأخضر.":""};
 }
 /*DEVICE_PRESENCE_END*/
 
@@ -6033,6 +6193,10 @@ async function mergeScan(scan){
   S.devices=res.devices;
   const home=activeOnly(S.homes)[0];
   if(home){if(scan.ssid)home.ssid=scan.ssid;
+    var nets=normalizeSsidNetworks(scan,scan.ssid||"");
+    if(nets.networks.length){home.ssidNetworks=nets.networks;home.ssids=nets.ssids;
+      home.secondSsidUnknown=nets.secondSsidUnknown;
+      if(!home.ssid)home.ssid=nets.ssids[0];}
     if(scan.gatewayIp)home.gatewayIp=scan.gatewayIp;
     if(gatewayMac){home.gatewayMac=gatewayMac;home.verificationStatus="verified";home.verifiedAt=scan.scannedAt||new Date().toISOString();}
     if(fp.fingerprint){home.networkFingerprint=fp.fingerprint;home.fingerprintSource=fp.source;}
@@ -6185,7 +6349,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.15', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.16', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -6546,7 +6710,7 @@ setInterval(checkForUpdate,60*60*1000);
 })();
 </script>
   <script>
-  /* MODEM_SUPPORT_START v2.1.36/1.19.15: تعرّف الطراز، طلب دعم تلقائي للمشترك،
+  /* MODEM_SUPPORT_START v2.1.36/1.19.16: تعرّف الطراز، طلب دعم تلقائي للمشترك،
      وفحص زائر قبل الاشتراك دون حساب أو كلمة مرور مودم إطلاقاً. */
   (function(){
     var OWNER_EMAIL='halshuhiyb@gmail.com';
@@ -6740,7 +6904,7 @@ setInterval(checkForUpdate,60*60*1000);
         +'<li>سيفتح هذه الصفحة بالنتيجة تلقائياً: مدعوم ومثبت للتحكم، أو معروف غير مدعوم بعد، أو تعذّر التعرّف.</li></ol>'
         +(user?'<p>أنت مسجل دخولك؛ إن كان طرازك غير مدعوم سيُرسل طلب دعم مرتبط بحسابك تلقائياً دون تكرار.</p>'
               :'<p>أنت زائر دون حساب؛ لن يُرسل تقرير طرازك لمدير البوابة إلا إن ضغطت بنفسك «أرسل طلب دعم هذا الطراز» بعد النتيجة.</p>')
-        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.15" download="modem-check.bat" '
+        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.16" download="modem-check.bat" '
         +'style="display:inline-block;background:#22c55e;color:#052e16;font-weight:900;padding:12px 18px;border-radius:14px;text-decoration:none">⬇️ نزّل ملف فحص المودم المجاني</a></p>'
         +'<p id="modemCheckWait">⏳ بانتظار نتيجة الفحص من كمبيوترك… إن لم يفتح الملف أو لم تظهر نتيجة، تأكد أن الكمبيوتر على شبكة البيت ثم أعد تشغيله؛ لن نعرض نتيجة افتراضية.</p>');
       var a=document.getElementById('modemCheckDownload');
