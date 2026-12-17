@@ -1,20 +1,20 @@
-// 1.19.15: فحص مسبق قبل حظر/إلغاء حظر — لا طلب معلق إن كان مساعد المنزل غير متصل أو أقدم من home-agent-9 المثبت حياً (سياسة موحدة)
+// 1.19.16: فحص مسبق قبل حظر/إلغاء حظر — لا طلب معلق إن كان مساعد المنزل غير متصل أو أقدم من home-agent-9 المثبت حياً (سياسة موحدة)
 const fs = require('fs'), assert = require('assert');
 const h = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
-assert(h.includes('APP_VERSION="1.19.15"'));
-assert(h.includes('assistant/home-agent.bat?v=1.19.15'));
-assert(sw.includes('home-net-v1.19.15'));
+assert(h.includes('APP_VERSION="1.19.16"'));
+assert(h.includes('assistant/home-agent.bat?v=1.19.16'));
+assert(sw.includes('home-net-v1.19.16'));
 
 // toggleBlock يفحص قبل قلب حالة الجهاز، وqueueCommand حارس ثانٍ
-const seg = h.slice(h.indexOf('function toggleBlock'), h.indexOf('function toggleBlock') + 1400);
+const seg = h.slice(h.indexOf('function toggleBlock'), h.indexOf('function toggleBlock') + 3200);
 assert(seg.includes('isPhoneHotspotHome'), 'hotspot manual path kept');
 assert(seg.indexOf('blockPreflight(currentHomeAgent()') > -1, 'preflight in toggleBlock');
 assert(seg.indexOf('blockPreflight(currentHomeAgent()') < seg.indexOf('d.blocked=!prevBlocked'),
   'preflight runs before device state flips');
 assert(seg.includes('recordRejectedBlock(type'), 'rejection recorded as event');
 assert(seg.includes('notify(pf.reason)'), 'friendly Arabic modal on rejection');
-const q = h.slice(h.indexOf('function queueCommand'), h.indexOf('function queueCommand') + 700);
+const q = h.slice(h.indexOf('function queueCommand'), h.indexOf('function queueCommand') + 1800);
 assert(q.includes('blockPreflight(currentHomeAgent()'), 'queueCommand guard');
 assert(q.includes('return null'), 'no pending command created on rejection');
 assert(h.includes('${esc(c.result||x[2])}'), 'event log shows clear recorded reason');
@@ -30,7 +30,7 @@ eval(m[0]);
 
 const now = Date.parse('2026-12-16T22:50:00+03:00');
 const fresh = (over) => Object.assign({
-  agentStatus: 'running', desiredState: 'running', agentVersion: 'home-agent-10',
+  agentStatus: 'running', desiredState: 'running', agentVersion: 'home-agent-11',
   lastSeenAt: new Date(now - 10000).toISOString()
 }, over || {});
 
@@ -63,7 +63,7 @@ assert.strictEqual(blockPreflight(fresh({ agentVersion: '' }), now, 'حظر', 'i
 
 // نبضة حديثة وإصدار حديث: يمر
 assert.strictEqual(blockPreflight(fresh(), now, 'حظر', 'iPhone').ok, true);
-assert.strictEqual(blockPreflight(fresh({ agentVersion: 'home-agent-10' }), now, 'إلغاء حظر', 'iPhone').ok, true);
+assert.strictEqual(blockPreflight(fresh({ agentVersion: 'home-agent-11' }), now, 'إلغاء حظر', 'iPhone').ok, true);
 
 // الرفض يُسجل حدثاً فاشلاً بسبب واضح، لا طلباً معلقاً، والجهاز لا يتغير
 const cmd = recordRejectedBlock('block_device', 'home1',
