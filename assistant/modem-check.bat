@@ -1,7 +1,8 @@
 @echo off
 chcp 65001 >nul
 title فحص دعم المودم — مجاني ودون كلمة مرور
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText('%~f0',[Text.Encoding]::UTF8); $i=$s.IndexOf('#PSSTART'); Invoke-Expression $s.Substring($i+8)"
+set "MC_SELF=%~f0"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:MC_SELF,[Text.Encoding]::UTF8); iex (($s -split ('#PS'+'START'),2)[1])"
 pause
 exit /b
 #PSSTART
