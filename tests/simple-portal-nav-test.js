@@ -4,7 +4,7 @@
 "use strict";
 const fs = require("fs"), path = require("path"), assert = require("assert"), vm = require("vm");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-assert(html.includes('var APP_VERSION="1.19.24"'), "version 1.19.24");
+assert(html.includes('var APP_VERSION="1.19.25"'), "version 1.19.25");
 assert(!html.includes('class="tabs"'), "no horizontal tabs remain");
 assert(html.includes(".portal-layout") && html.includes("flex-direction:column"), "vertical nav css");
 assert(html.includes("homeAgentSlot"), "green button slot in simple page");

@@ -11,7 +11,7 @@ const rules=fs.readFileSync(root+'/firestore.rules','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات
-ok(html.includes('APP_VERSION="1.19.24"'),'portal 1.19.24');
+ok(html.includes('APP_VERSION="1.19.25"'),'portal 1.19.24');
 ok(bat.includes("agentVersion=(FsStr 'home-agent-17')"),'agent 17');
 ok(html.includes('BLOCK_AGENT_MIN_VERSION=17'),'block min 17');
 

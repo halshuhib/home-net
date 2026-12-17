@@ -2,9 +2,9 @@
 const fs = require('fs'), assert = require('assert');
 const h = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
-assert(h.includes('APP_VERSION="1.19.24"'));
-assert(h.includes('assistant/home-agent.bat?v=1.19.24'));
-assert(sw.includes('home-net-v1.19.24'));
+assert(h.includes('APP_VERSION="1.19.25"'));
+assert(h.includes('assistant/home-agent.bat?v=1.19.25'));
+assert(sw.includes('home-net-v1.19.25'));
 
 // toggleBlock يفحص قبل قلب حالة الجهاز، وqueueCommand حارس ثانٍ
 const seg = h.slice(h.indexOf('function toggleBlock'), h.indexOf('function toggleBlock') + 3200);

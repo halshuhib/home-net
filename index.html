@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.24</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.25</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -92,6 +92,37 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border
 .simple-steps{margin:10px 0;padding-inline-start:24px;font-size:1.06rem}.simple-steps li{margin:8px 0}
 .simple-status{font-size:1.15rem;font-weight:800}
 @media(max-width:760px){.portal-layout{grid-template-columns:minmax(0,1fr)}.side-nav{position:static}}
+/* 1.19.25 إعادة تصميم لوحة «إدارة شبكة المنزل»: قائمة جانبية يمنى RTL
+   (أول عمود في اتجاه RTL) وبطاقات وخريطة وجدول ومفاتيح تحكم سريع.
+   كل قيمة حقيقية أو -- مع حالة فارغة صريحة؛ لا أرقام توضيحية. */
+.dash-topbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--surface);border:var(--border-width) solid var(--border);border-radius:var(--radius);padding:10px 14px;box-shadow:var(--shadow);margin-bottom:14px}
+.dash-search{flex:1 1 220px;min-width:0}
+.dash-title-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
+.dash-title-row h2{margin:0;font-size:clamp(1.4rem,3.5vw,2rem)}
+.dash-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:14px 0}
+.dash-cards .card{margin:0}
+.dash-card h3{margin-top:0}
+.dash-big{font-size:2rem;font-weight:800;color:var(--accent);line-height:1.3}
+.dash-empty{border:1px dashed var(--border);border-radius:12px;padding:14px;text-align:center;color:var(--muted)}
+.topo{display:flex;flex-direction:column;align-items:center;gap:0;text-align:center;padding:8px 0}
+.topo-node{background:var(--surface2);border:2px solid var(--accent);border-radius:14px;padding:10px 18px;min-width:min(320px,100%);font-weight:700}
+.topo-link{width:2px;height:26px;background:var(--accent)}
+.topo-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:100%}
+.topo-branch{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px}
+.topo-count{font-size:1.6rem;font-weight:800;color:var(--accent)}
+.dash-table-wrap{overflow-x:auto}
+.dash-table{min-width:640px}
+.switch-row{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--surface)}
+.switch{position:relative;display:inline-block;width:56px;height:32px;flex:0 0 auto}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch .track{position:absolute;inset:0;border-radius:999px;background:var(--surface2);border:1px solid var(--border);transition:.2s;cursor:pointer}
+.switch .track::before{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:var(--surface);border:1px solid var(--border);transition:.2s}
+.switch input:checked+.track{background:var(--accent2);border-color:var(--accent2)}
+.switch input:checked+.track::before{transform:translateX(-24px)}
+.switch input:disabled+.track{opacity:.45;cursor:not-allowed}
+.switch input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:900px){.dash-cards{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
+@media(max-width:640px){.dash-cards{grid-template-columns:minmax(0,1fr)}.dash-topbar{flex-direction:column;align-items:stretch}.dash-title-row .btn{flex:1 1 auto}.topo-branches{grid-template-columns:minmax(0,1fr)}.switch-row{flex-wrap:wrap}.dash-table{min-width:560px}}
 table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--border);text-align:right;vertical-align:top}
 .badge{display:inline-block;padding:1px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);font-size:.85rem;font-weight:700}
 .badge.ok{color:var(--accent2)}.badge.bad{color:var(--danger)}.badge.warnb{color:var(--warn)}
@@ -144,7 +175,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.24</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.25</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -187,7 +218,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.24";
+var APP_VERSION="1.19.25";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -3894,6 +3925,352 @@ function simpleHomeHtml(){
    <div id="homeAgentSlot"><p class="muted">جارٍ تجهيز الزر الأخضر…</p></div>
   </div>`+sharedServicesHtml()+simpleDevicesHtml()+deviceEventsHtml();
 }
+/* ---------- 1.19.25 إعادة تصميم «إدارة شبكة المنزل» ----------
+   نفس شكل اللوحة المطلوبة ومميزاتها، بقيم حقيقية من بيانات العميل فقط:
+   ما لم يُقرأ أو يُقَس يظهر -- مع حالة فارغة صريحة، ولا زر وهمي؛
+   غير المدعوم موسوم صراحة مع الخطوة التالية، والحظر بمحول مثبت
+   وإثبات ثلاثي فقط كما في صف الجهاز. */
+function dashHome(){return activeOnly(S.homes)[0]||{};}
+function dashSpeedHist(){try{return JSON.parse(localStorage.getItem("hn_speed_history")||"[]");}catch(e){return[];}}
+function dashSearch(q){
+  q=String(q||"").trim().toLowerCase();
+  document.querySelectorAll(".dash-dev-row,.dev-row").forEach(function(el){
+    el.style.display=(!q||(el.getAttribute("data-search")||"").includes(q))?"":"none";});
+}
+async function restartRouterUnsupported(){
+  if(!await confirmAsync("⚠️ إعادة تشغيل الراوتر تقطع الإنترنت عن كل أجهزة البيت دقائق حتى يعود. لا يوجد عندنا أمر إعادة تشغيل مثبت لمودمك، فلن نرسل أمراً وهمياً. تابع لترى الخطوة اليدوية الآمنة وفحص الدعم؟"))return;
+  notify("إعادة تشغيل الراوتر غير مدعومة كأمر من المنصة لمودمك بعد — لم يُرسل أي أمر ولم يتغير شيء. الخطوة اليدوية: افصل كهرباء المودم 30 ثانية ثم أعدها وانتظر عودة لمبات الإنترنت، أو أعد التشغيل من صفحة المودم نفسه إن أتاحها حسابك. ولفحص ما يدعمه طرازك فعلياً استخدم زر «افحص دعم مودمك» في «الإعدادات والراوتر».");
+}
+async function dashToggleGuest(id,turnOn){
+  const g=guestById(id);if(!g){render();return;}
+  const warn=turnOn
+    ?"⚠️ تشغيل شبكة الضيوف «"+(g.ssid||"--")+"»؟ يُكتب أمر تشغيل للبوابة، ولا تُعد مفعّلة على الراوتر حتى يصل دليل تنفيذ؛ ويمكنك إيقافها فوراً من المفتاح نفسه."
+    :"⚠️ إيقاف شبكة الضيوف «"+(g.ssid||"--")+"» فوراً؟ ينقطع ضيوفها، ويُكتب أمر إيقاف للبوابة؛ ويمكنك إعادة تشغيلها من المفتاح نفسه.";
+  if(!await confirmAsync(warn)){render();return;}
+  toggleGuest(id,turnOn);
+}
+async function stopFocusMode(){
+  const kids=activeOnly(S.members).filter(m=>m.paused&&m.focusUntil);
+  if(!kids.length){notify("لا وضع تركيز عامل الآن لإيقافه.");render();return;}
+  if(!await confirmAsync("إنهاء وضع التركيز الآن واستئناف إنترنت "+kids.length+" من الأبناء؟ يمكنك إعادة تشغيله متى شئت.")) {render();return;}
+  kids.forEach(m=>{m.paused=false;m.focusUntil="";
+    const home=S.homes.find(h=>h.id===m.homeId);
+    if(home&&!isPhoneHotspotHome(home))queueCommand("resume_member",m.homeId,{memberId:m.id},"إنهاء وضع التركيز يدوياً: استئناف "+m.name);});
+  persist("members");render();
+  notify("أُنهي وضع التركيز وكُتبت أوامر الاستئناف؛ التنفيذ الفعلي على الشبكة عند اتصال البوابة/المساعد.");
+}
+function dashToggleFocus(turnOn){if(turnOn)startFocusMode(2);else stopFocusMode();}
+function dashTopbarHtml(){
+  const st=simpleLinkState();
+  const name=(S.profile&&S.profile.name)||(S.tenant&&S.tenant.name)||(S.user&&S.user.email)||"--";
+  const unread=unreadCount();
+  return `<div class="dash-topbar" role="search">
+   <input class="dash-search" type="search" aria-label="بحث في الأجهزة" placeholder="🔎 ابحث عن جهاز بالاسم أو MAC أو IP…" oninput="dashSearch(this.value)">
+   <span class="badge ${st.key==="linked"?"ok":st.key==="linking"?"warnb":""}">حالة الشبكة: ${esc(st.label)}</span>
+   <button class="btn sm" type="button" onclick="goTenantTab('inbox')" aria-label="التنبيهات">🔔 التنبيهات${unread?` <span class="badge bad">${unread}</span>`:""}</button>
+   <button class="btn sm" type="button" onclick="goTenantTab('overview')" aria-label="حسابي">👤 ${esc(name)}</button>
+  </div>`;
+}
+function dashAdapterCap(home){
+  return adapterCapabilityFor({brand:home.modemBrand||"",model:home.modemModel||"",
+    firmware:home.modemFirmware||"",provider:home.modemProvider||"",
+    accountRole:home.modemAccountRole||"",operatingMode:home.modemOperatingMode||"",
+    family:home.modemFamily||""});
+}
+function dashSecurityCardHtml(cls,home){
+  const unknown=cls.online.filter(d=>!d.memberId&&d.approvalStatus!=="pending");
+  const blocked=activeOnly(S.devices).filter(d=>deviceBlockState(d,S.commands,Date.now()).key==="blocked");
+  const cap=dashAdapterCap(home);
+  const hist=dashSpeedHist();
+  const children=activeOnly(S.members).filter(m=>m.kind==="child"||m.isChild);
+  const noLimits=children.filter(m=>!(Number(m.dailyLimitMin)>0)&&!m.bedStart).length;
+  const month=todayStr().slice(0,7);
+  const quota=Number(S.tenant&&S.tenant.simQuotaGB)||0;
+  const hasData=cls.counts.clients>0||hist.length>0;
+  const h=hasData?networkHealthScore({mbps:hist.length?hist[0].mbps:0,unknownDevices:unknown.length,
+    childrenWithoutLimits:noLimits,quotaPct:quota?Math.round(usageSum(u=>String(u.date||"").startsWith(month))/quota*100):null,
+    guestsActive:activeOnly(S.guestNetworks).some(g=>g.enabled),guestIsolated:true}):null;
+  return `<div class="card dash-card"><h3>🛡️ الأمان والحماية</h3>
+   ${h?`<div class="dash-big">${h.score}/100</div><p class="small muted">درجة صحة شبكتك — ${esc(h.label)} (من قياسك وأجهزتك وحدود أبنائك الحقيقية)</p>`
+      :`<div class="dash-big">--</div><p class="small muted">لا بيانات كافية بعد لحساب درجة صحة صادقة؛ اربط شبكتك وقس السرعة أولاً.</p>`}
+   <p class="small">أجهزة غريبة تعمل الآن: <strong>${unknown.length}</strong> · بانتظار اعتمادك: <strong>${cls.counts.pending}</strong><br>
+   محظورة مثبتة بقائمة المودم: <strong>${blocked.length}</strong><br>
+   محول حظر مودمك: <strong>${esc(cap.matched?SUPPORT_STATE_LABELS[cap.supportState]:"غير مثبت بعد")}</strong>${home.modemModel?" ("+esc(((home.modemBrand||"")+" "+home.modemModel).trim())+")":" (الطراز: -- لم يُقرأ بعد)"}</p>
+   <button class="btn sm" type="button" onclick="goTenantTab('security')">الأمان والجدار الناري</button></div>`;
+}
+function dashWifiCardHtml(home,cls){
+  const nets=normalizeSsidNetworks(home,home.ssid||"");
+  const guests=activeOnly(S.guestNetworks).filter(g=>!guestExpired(g));
+  return `<div class="card dash-card"><h3>📶 شبكات واي فاي نشطة</h3>
+   ${nets.networks.length?`<div class="dash-big">${nets.networks.length}</div>
+     ${nets.networks.map(n=>`<p class="small" style="margin:4px 0"><strong>${esc(n.name)}</strong> · النطاق: ${esc(n.band||"--")} · أجهزة تعمل عليها الآن: <strong>${cls.online.filter(d=>deviceNetworkLabel(d)===n.name).length}</strong></p>`).join("")}
+     ${nets.secondSsidUnknown?`<p class="small muted">الشبكة الثانية: -- غير مقروءة بعد؛ تُكشف تلقائياً من المودم دون إدخال منك.</p>`:""}`
+    :`<div class="dash-big">--</div><div class="dash-empty">لم تُقرأ أي شبكة واي فاي من مودمك بعد، فلا نعرض أسماء وهمية.<br>
+      <button class="btn sm primary" type="button" onclick="refreshDevicesNow()">🔄 تحديث الأجهزة الآن</button></div>`}
+   <p class="small">شبكات ضيوف مفعّلة في النظام: <strong>${guests.length}</strong></p>
+   <button class="btn sm" type="button" onclick="goTenantTab('wifi')">شبكات الواي فاي</button></div>`;
+}
+function dashGuestQrCardHtml(){
+  const guests=activeOnly(S.guestNetworks);
+  const active=guests.find(g=>!guestExpired(g)&&g.ssid&&g.password);
+  const any=guests[0];
+  if(active)return `<div class="card dash-card" style="text-align:center"><h3>🛜 رمز QR — شبكة الضيوف</h3>
+   <div class="qrbox" id="qr_${esc(active.id)}" role="img" aria-label="رمز QR للاتصال بشبكة الضيوف"></div>
+   <p class="small"><strong>${esc(active.ssid)}</strong>${active.expiresAt?" · تنتهي "+esc(String(active.expiresAt).slice(0,16).replace("T"," ")):""}</p>
+   <p class="small muted">يُرسَم محلياً في متصفحك من شبكة ضيوفك الحقيقية؛ كلمة المرور لا تُرسل لأي خدمة.</p>
+   <div class="row" style="justify-content:center"><button class="btn sm" type="button" onclick="downloadGuestQr('${esc(active.id)}')">⬇ تنزيل QR</button>
+   <button class="btn sm" type="button" onclick="shareGuestQr('${esc(active.id)}')">مشاركة QR</button>
+   <button class="btn sm" type="button" onclick="goTenantTab('guests')">إعداد الضيوف</button></div></div>`;
+  return `<div class="card dash-card"><h3>🛜 رمز QR — شبكة الضيوف</h3>
+   <div class="dash-empty">${any?"شبكة ضيوفك «"+esc(any.ssid||"--")+"» موقوفة/منتهية الآن، فلا نعرض رمز QR لشبكة لا تعمل."
+     :"لا شبكة ضيوف حقيقية بعد، فلا رمز QR وهمياً."}<br>
+   <button class="btn sm primary" type="button" onclick="goTenantTab('guests')">${any?"إعداد/تشغيل شبكة الضيوف":"إنشاء شبكة ضيوف"}</button></div></div>`;
+}
+function dashDevicesCardHtml(cls){
+  const lastScan=cls.lastScanMs?fmtSeenAt(new Date(cls.lastScanMs).toISOString()):"--";
+  return `<div class="card dash-card"><h3>📱 الأجهزة النشطة</h3>
+   <div class="dash-big">${cls.counts.online}</div>
+   <p class="small">تعمل الآن بدليل حضور حديث · ساكنة: <strong>${cls.counts.idle}</strong> · بانتظار اعتمادك: <strong>${cls.counts.pending}</strong>${cls.counts.extenders?" · موسعات: <strong>"+cls.counts.extenders+"</strong>":""}<br>
+   آخر مسح أجهزة: ${esc(lastScan)}</p>
+   <button class="btn sm" type="button" onclick="goTenantTab('connected')">الأجهزة المتصلة</button>
+   <button class="btn sm" type="button" onclick="refreshDevicesNow()">🔄 تحديث الآن</button></div>`;
+}
+function dashInternetCardHtml(home,withResult){
+  const hist=dashSpeedHist();const last=hist[0]||null;
+  const st=simpleLinkState();
+  return `<div class="card dash-card"><h3>🌐 حالة اتصال الإنترنت</h3>
+   <p class="small">حالة الربط: <strong>${esc(st.label)}</strong><br>
+   سرعة التنزيل: ${last?`<strong>${esc(last.mbps)} Mbps</strong> <span class="muted">(آخر قياس من متصفحك ${esc(last.at||"--")})</span>`:"<strong>--</strong> لم تُقَس بعد"}<br>
+   سرعة الرفع: <strong>--</strong> <span class="muted">(لا قياس رفع في المنصة بعد، فلا نخترع رقماً)</span><br>
+   Ping (زمن الاستجابة): ${last&&last.ping&&last.ping!=="—"?`<strong>${esc(last.ping)} مللي ثانية</strong>`:"<strong>--</strong>"}<br>
+   مزود الخدمة: <strong>${esc(home.modemProvider||"--")}</strong>${home.modemProvider?"":" <span class=\"muted\">(لم يُقرأ من المودم بعد)</span>"}</p>
+   <button class="btn sm primary" type="button" onclick="${withResult?"runSpeedTest()":"goTenantTab('speed')"}">🚀 اختبار سرعة جديد</button>
+   ${withResult?`<div id="speed_result"></div>`:""}
+   <p class="small muted">القياس تنزيل متصفح هذا الجهاز على اتصاله الحالي فقط، لا سرعة كل جهاز ولا السرعة التعاقدية.</p></div>`;
+}
+function dashTopologyHtml(home,cls){
+  const nets=normalizeSsidNetworks(home,home.ssid||"");
+  const model=home.routerModel||((home.modemBrand||"")+" "+(home.modemModel||"")).trim()||"--";
+  const gwIp=home.gatewayIp||"--",gwMac=home.gatewayMac||(cls.gateway&&cls.gateway.mac)||"--";
+  let five=0,two=0,lan=0,unknownBand=0;
+  cls.online.forEach(d=>{
+    const net=nets.networks.find(n=>n.name===deviceNetworkLabel(d));
+    const band=String(d.band||(net&&net.band)||"");
+    const wired=/ethernet|wired|سلكي/i.test(String(d.connectionType||d.interfaceType||""));
+    if(/5\s*ghz|5g/i.test(band))five++;
+    else if(/2[.,]4/.test(band))two++;
+    else if(wired)lan++;
+    else unknownBand++;});
+  const bandKnown=b=>nets.networks.some(n=>b==="5"?/5\s*ghz|5g/i.test(n.band||""):/2[.,]4/.test(n.band||""));
+  const branch=(label,count,known,note)=>`<div class="topo-branch"><div>${label}</div>
+    <div class="topo-count">${known?count:"--"}</div>
+    <div class="small muted">${known?"جهاز يعمل الآن":esc(note)}</div></div>`;
+  const extenders=cls.extenders||[];
+  return `<div class="card"><h3>🗺️ خريطة الشبكة Topology</h3>
+   <div class="topo">
+    <div class="topo-node">🌐 مزود الإنترنت<br><span class="small">${esc(home.modemProvider||"-- لم يُقرأ من المودم بعد")}${home.modemTopology?" · "+esc(home.modemTopology):" · نوع الخط: --"}</span></div>
+    <div class="topo-link" aria-hidden="true"></div>
+    <div class="topo-node">📡 الراوتر الرئيسي<br><span class="small">${esc(model)} · IP البوابة: <span dir="ltr">${esc(gwIp)}</span> · MAC: <span dir="ltr">${esc(gwMac)}</span></span></div>
+    <div class="topo-link" aria-hidden="true"></div>
+    <div class="topo-branches">
+     ${branch("📶 5GHz",five,bandKnown("5")||five>0,"نطاق 5GHz غير مقروء من المودم بعد")}
+     ${branch("📶 2.4GHz",two,bandKnown("2.4")||two>0,"نطاق 2.4GHz غير مقروء من المودم بعد")}
+     ${branch("🔌 LAN سلكي",lan,lan>0,"الاتصال السلكي غير مقروء من بيانات المسح بعد")}
+    </div>
+   </div>
+   <p class="small muted">أجهزة تعمل الآن ونطاقها غير معروف: <strong>${unknownBand}</strong> — لا نوزعها تخميناً على النطاقات.${extenders.length?" موسعات مكشوفة: <strong>"+extenders.length+"</strong> ("+cls.counts.extendersOnline+" تعمل الآن): "+extenders.map(d=>esc(d.name||"موسع الشبكة")).join("، ")+".":" لم يُكشف موسع بعد من بيانات المودم/المسح."}</p>
+   <button class="btn sm" type="button" onclick="refreshDevicesNow()">🔄 تحديث الأجهزة والخريطة الآن</button></div>`;
+}
+function dashUsageChartHtml(){
+  const now=Date.now(),buckets={};
+  (S.usage||[]).filter(u=>!u.archived&&u.createdAt&&(Number(u.gb)||0)>0).forEach(u=>{
+    const t=Date.parse(u.createdAt);
+    if(isNaN(t)||now-t>24*3600*1000||t>now)return;
+    const d=new Date(t),key=String(d.getHours()).padStart(2,"0")+":00";
+    buckets[key]=(buckets[key]||0)+(Number(u.gb)||0);});
+  const hours=Object.keys(buckets).sort();
+  if(hours.length)return `<div class="card"><h3>📈 مخطط الاستهلاك — آخر 24 ساعة</h3>
+   <p class="small muted">من سجلات استهلاك مؤرخة بوقت فعلي في حسابك (GB لكل ساعة)، لا تقدير فوري.</p>
+   ${chartBars(hours.map(k=>({label:k,value:Math.round(buckets[k]*100)/100,suffix:"GB"})),"لا بيانات.")}</div>`;
+  const days=[];for(let i=6;i>=0;i--){const d=addDays(todayStr(),-i);
+    days.push({label:d.slice(5),value:Math.round(usageSum(u=>u.date===d)*100)/100,suffix:"GB"});}
+  return `<div class="card"><h3>📈 مخطط الاستهلاك — آخر 24 ساعة</h3>
+   <div class="dash-empty">الاستهلاك الفوري/الساعي: <strong>--</strong> لا بيانات زمنية حقيقية لكل ساعة بعد، فلا نرسم منحنى وهمياً.</div>
+   <h4>المسجل فعلياً يومياً — آخر 7 أيام (ليس فورياً)</h4>
+   ${chartBars(days,"لا استهلاك مسجل في آخر 7 أيام بعد؛ سجّله من «الاستهلاك والسرعة» أو تبلّغه البوابة ليظهر هنا.")}
+   <button class="btn sm" type="button" onclick="goTenantTab('usage')">الاستهلاك والسرعة</button></div>`;
+}
+function dashTopDevicesHtml(home,cls){
+  const recorded={};
+  (S.usage||[]).filter(u=>!u.archived&&u.deviceId).forEach(u=>{
+    recorded[u.deviceId]=(recorded[u.deviceId]||0)+(Number(u.gb)||0);});
+  const all=cls.online.concat(cls.idle);
+  const hasRecorded=all.some(d=>(recorded[d.id]||0)>0);
+  const rows=all.slice().sort((a,b)=>(recorded[b.id]||0)-(recorded[a.id]||0)).slice(0,8);
+  const control=d=>{
+    const bs=deviceBlockState(d,S.commands,Date.now());
+    const cb=canBlockDevice(d,home,Date.now(),bs.key==="blocked"?"unblock":"block");
+    if(d.approvalStatus==="pending")return `<button class="btn sm primary" type="button" onclick="approveDevice('${esc(d.id)}')">✓ اعتماد</button>
+      <button class="btn sm warn" type="button" onclick="rejectDevice('${esc(d.id)}')">رفض وأرشفة</button>`;
+    if(bs.listedButWorking||bs.unconfirmed)return `<button class="btn sm" type="button" onclick="refreshDevicesNow()">🔄 إعادة تحقق</button>
+      <button class="btn sm" type="button" onclick="toggleBlock('${esc(d.id)}','unblock')">إلغاء إدراج</button>`;
+    return `<button class="btn sm ${bs.key==="blocked"?"":"danger"}" type="button" ${(cb.ok&&bs.key!=="pending")?"":"disabled title=\""+esc(bs.key==="pending"?bs.detail:cb.reason)+"\""}
+      onclick="toggleBlock('${esc(d.id)}')">${bs.key==="pending"?"⏳ قيد التنفيذ…":bs.key==="blocked"?"إلغاء الحظر":"🚫 حظر"}</button>`;};
+  return `<div class="card"><h3>📊 الأجهزة الأكثر استهلاكاً</h3>
+   ${hasRecorded?`<p class="small muted">مرتبة بالاستهلاك المسجل فعلياً في حسابك؛ الاستهلاك الحالي الفوري لكل جهاز -- لأنه لا قياس لحظياً بعد.</p>`
+     :`<p class="small muted">لا استهلاك مسجلاً لأي جهاز بعد، فالترتيب والاستهلاك الحالي <strong>--</strong>؛ الأجهزة المعروفة أسفل للتحكم فقط.</p>`}
+   ${rows.length?`<div class="dash-table-wrap"><table class="dash-table"><tr><th>الاسم</th><th>نوع الاتصال</th><th>MAC / IP</th><th>الاستهلاك الحالي</th><th>الأولوية</th><th>تحكم</th></tr>
+    ${rows.map(d=>{const net=deviceNetworkLabel(d),access=deviceAccessLabel(d,S.devices,home);
+      const search=([d.name,d.mac,d.ip,net,access].join(" ")).toLowerCase();
+      return `<tr class="dash-dev-row" data-search="${esc(search)}">
+       <td><strong>${esc(d.name||"جهاز")}</strong><br><span class="badge ${d._presenceBasis&&cls.online.includes(d)?"ok":"warnb"}">${cls.online.includes(d)?"تعمل الآن":"ساكن"}</span></td>
+       <td>${esc(net)}<br><span class="small muted">${esc(access)}</span></td>
+       <td><span dir="ltr">${esc(d.mac||"--")}</span><br><span dir="ltr">${esc(d.ip||"--")}</span></td>
+       <td>-- فوري غير مقاس${(recorded[d.id]||0)>0?"<br><span class=\"small muted\">مسجل: "+recorded[d.id].toFixed(2)+" GB</span>":"<br><span class=\"small muted\">مسجل: --</span>"}</td>
+       <td>--<br><span class="small muted">أولوية QoS غير مدعومة بمحول مثبت</span></td>
+       <td>${control(d)}</td></tr>`;}).join("")}</table></div>`
+    :`<div class="dash-empty">لا أجهزة معروفة بعد. اربط شبكتك من «🏠 شبكتي وأجهزتي» أو أضف جهازاً يدوياً.<br>
+      <button class="btn sm primary" type="button" onclick="goTenantTab('simple')">🏠 شبكتي وأجهزتي</button>
+      <button class="btn sm" type="button" onclick="goTenantTab('devices')">إضافة جهاز</button></div>`}
+   <p class="small muted">الحظر على MAC فقط وبمحول مثبت وإثبات ثلاثي لكل SSID؛ الزر المعطّل يشرح سببه عند تمرير المؤشر، والتفاصيل في صف الجهاز.</p></div>`;
+}
+function dashParentalSummaryHtml(){
+  const children=activeOnly(S.members).filter(m=>m.kind==="child"||m.isChild);
+  const withLimits=children.filter(m=>(Number(m.dailyLimitMin)>0)||m.bedStart);
+  const blockedNow=children.filter(m=>memberTimeStatus(m,memberUsedMinToday(m.id),nowHHMM()).blocked);
+  const paused=children.filter(m=>m.paused);
+  return `<div class="card dash-card"><h3>👨‍👩‍👧 الرقابة الأبوية</h3>
+   ${children.length?`<p class="small">أبناء مسجلون: <strong>${children.length}</strong> · لهم حدود وقت/نوم: <strong>${withLimits.length}</strong><br>
+     موقوفون الآن بحد أو نوم أو إيقاف: <strong>${blockedNow.length}</strong> · موقوفون يدوياً/تركيز: <strong>${paused.length}</strong></p>
+     ${children.map(m=>{const st=memberTimeStatus(m,memberUsedMinToday(m.id),nowHHMM());
+       return `<p class="small" style="margin:4px 0"><strong>${esc(m.name)}</strong> · حد يومي: ${m.dailyLimitMin?esc(m.dailyLimitMin)+" دقيقة":"بلا حد"} · نوم: ${esc(m.bedStart||"--")} ← ${esc(m.bedEnd||"--")} · استُخدم اليوم: ${memberUsedMinToday(m.id)} دقيقة · <span class="badge ${st.blocked?"bad":"ok"}">${st.blocked?"موقوف الآن: "+esc(st.reason):"مسموح الآن"}</span></p>`;}).join("")}`
+    :`<div class="dash-empty">لا أبناء مسجلون بعد، فلا حدود تُعرض وهمياً.<br>
+      <button class="btn sm primary" type="button" onclick="goTenantTab('members')">إضافة ابن وضبط حدوده</button></div>`}
+   <button class="btn sm" type="button" onclick="goTenantTab('parental')">الرقابة الأبوية</button>
+   <button class="btn sm" type="button" onclick="goTenantTab('members')">الأعضاء والأبناء</button></div>`;
+}
+function dashQuickControlsHtml(home){
+  const guest=activeOnly(S.guestNetworks).find(g=>g.homeId===(home&&home.id))||activeOnly(S.guestNetworks)[0];
+  const guestOn=!!guest&&!guestExpired(guest);
+  const guestState=guest?guestActivationStatus(guest,S.commands,home):null;
+  const children=activeOnly(S.members).filter(m=>m.kind==="child"||m.isChild);
+  const limitsOn=children.some(m=>(Number(m.dailyLimitMin)>0)||m.bedStart);
+  const focusOn=activeOnly(S.members).some(m=>m.paused&&m.focusUntil&&m.focusUntil>new Date().toISOString());
+  const sw=(label,desc,checked,disabled,onchange,badge)=>`<div class="switch-row">
+    <span><strong>${label}</strong>${badge?` <span class="badge warnb">${badge}</span>`:""}<br><span class="small muted">${desc}</span></span>
+    <label class="switch"><input type="checkbox" ${checked?"checked":""} ${disabled?"disabled":""} ${onchange?`onchange="${onchange}"`:""} aria-label="${label}"><span class="track"></span></label></div>`;
+  return `<div class="card dash-card"><h3>⚡ تحكم سريع</h3>
+   ${guest?sw("شبكة الضيوف","«"+esc(guest.ssid||"--")+"» — "+esc(guestState.label)+". الإيقاف والتشغيل من هنا بتأكيد، والتنفيذ على الراوتر بدليل بوابة.",guestOn,false,`dashToggleGuest('${esc(guest.id)}',this.checked)`)
+     :sw("شبكة الضيوف","لا شبكة ضيوف منشأة بعد؛ المفتاح معطّل حتى تنشئها فعلياً.",false,true,"","غير منشأة بعد")
+       +`<button class="btn sm primary" type="button" onclick="goTenantTab('guests')">إنشاء شبكة ضيوف</button>`}
+   ${sw("تحديد وقت الشاشة",children.length?(limitsOn?"حدود وقت/نوم مضبوطة لبعض أبنائك؛ اضغط المفتاح لضبط كل ابن على حدة في الأعضاء.":"لا حدود مضبوطة بعد؛ اضغط المفتاح لضبط حد يومي وموعد نوم لكل ابن."):"لا أبناء مسجلون بعد؛ أضفهم أولاً من الأعضاء والأبناء.",limitsOn,false,"goTenantTab('members')")}
+   ${sw("حظر المواقع","لا زر فوري مثبت في المنصة؛ الرقابة الفعلية عبر DNS في راوترك مرة واحدة (دليل صادق في الرقابة الأبوية)، فالمفتاح معطّل دون تبديل وهمي.",false,true,"","غير مدعوم كزر فوري")}
+   <button class="btn sm" type="button" onclick="goTenantTab('parental')">دليل حظر المواقع عبر DNS</button>
+   ${sw("وضع الألعاب","أولوية QoS للألعاب غير مدعومة بمحول مودم مثبت بعد، فالمفتاح معطّل ولا ندّعي تحسيناً وهمياً.",false,true,"","غير مدعوم بعد")}
+   ${sw("وضع التركيز","يوقف أبناءك ساعتين ثم يستأنف وحده؛ وإيقافه من المفتاح نفسه زر معاكس واضح.",focusOn,false,"dashToggleFocus(this.checked)")}
+  </div>`;
+}
+function dashboardHtml(){
+  const home=dashHome();
+  const cls=classifyDevices(S.devices,home.id?home:null,Date.now());
+  return dashTopbarHtml()+pendingDevicesHtml()+`<div class="dash-title-row">
+   <span><h2>إدارة شبكة المنزل</h2><span class="small muted">${esc(home.name||"منزلك: -- لم يُضف منزل بعد")}${home.modemModel?" · "+esc(((home.modemBrand||"")+" "+home.modemModel).trim()):""}</span></span>
+   <span class="spacer"></span>
+   <button class="btn warn" type="button" onclick="restartRouterUnsupported()">🔄 إعادة تشغيل الراوتر</button>
+   <button class="btn" type="button" onclick="goTenantTab('devices')">➕ إضافة جهاز</button>
+   <button class="btn primary" type="button" onclick="goTenantTab('speed')">🚀 اختبار سرعة جديد</button>
+  </div>
+  <div class="dash-cards">${dashSecurityCardHtml(cls,home)}${dashWifiCardHtml(home,cls)}${dashGuestQrCardHtml()}${dashDevicesCardHtml(cls)}${dashInternetCardHtml(home,true)}</div>
+  <div class="dash-cards" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">${dashTopologyHtml(home,cls)}${dashUsageChartHtml()}</div>
+  ${dashTopDevicesHtml(home,cls)}
+  <div class="dash-cards" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">${dashParentalSummaryHtml()}${dashQuickControlsHtml(home)}</div>`;
+}
+function connectedHtml(){
+  const home=dashHome();
+  const cls=classifyDevices(S.devices,home.id?home:null,Date.now());
+  return dashTopbarHtml()+`<h2>الأجهزة المتصلة (${cls.counts.online} تعمل الآن)</h2>`
+    +devicesSectionsHtml()+dashTopDevicesHtml(home,cls);
+}
+function topologyPageHtml(){
+  const home=dashHome();
+  const cls=classifyDevices(S.devices,home.id?home:null,Date.now());
+  return `<h2>خريطة الشبكة Topology</h2>`+dashTopologyHtml(home,cls)
+    +`<div class="card"><h3>العقد والأجهزة خلفها</h3>
+      ${cls.extenders.length?cls.extenders.map(d=>extenderRowHtml(d,cls,home)).join("")
+        :`<div class="dash-empty">لا موسعات مكشوفة بعد من بيانات المودم/المسح؛ إن وُجد موسع وظهر في مسح سيظهر هنا تلقائياً دون إدخال منك.</div>`}
+      <p class="small muted">نقطة اتصال كل جهاز (مباشرة على المودم أو عبر موسع أو غير معروفة) في صفه في «الأجهزة المتصلة»؛ لا نخمّنها.</p>
+      <button class="btn sm" type="button" onclick="goTenantTab('connected')">الأجهزة المتصلة</button></div>`;
+}
+function wifiPageHtml(){
+  const home=dashHome();
+  const cls=classifyDevices(S.devices,home.id?home:null,Date.now());
+  const nets=normalizeSsidNetworks(home,home.ssid||"");
+  const guests=activeOnly(S.guestNetworks);
+  return `<h2>شبكات الواي فاي</h2><div class="dash-cards">${dashWifiCardHtml(home,cls)}${dashGuestQrCardHtml()}</div>
+   <div class="card"><h3>الشبكات المقروءة من مودمك</h3>
+   ${nets.networks.length?nets.networks.map((n,i)=>`<div class="notice info"><strong>الشبكة ${i+1}: ${esc(n.name)}</strong> · النطاق: ${esc(n.band||"-- غير مقروء")} · الحالة: ${esc(n.status==="connected"?"متصل بها كمبيوتر البيت الآن":n.status==="visible"?"ظاهرة/مقروءة من المودم":"مقروءة من المودم")} · أجهزة تعمل عليها الآن: <strong>${cls.online.filter(d=>deviceNetworkLabel(d)===n.name).length}</strong></div>`).join("")
+     :`<div class="dash-empty">لم تُقرأ أي شبكة واي فاي من مودمك بعد (--). حدّث الأجهزة ومساعد المنزل متصل بشبكة البيت، وتُكشف الشبكتان تلقائياً دون إدخال أسماء منك.</div>`}
+   ${nets.secondSsidUnknown&&nets.networks.length?`<p class="small muted">الشبكة الثانية: -- غير مقروءة بعد.</p>`:""}
+   <p class="small">شبكات ضيوف في النظام: <strong>${guests.length}</strong> · مفعّلة الآن: <strong>${guests.filter(g=>!guestExpired(g)).length}</strong></p>
+   <div class="row"><button class="btn primary" type="button" onclick="refreshDevicesNow()">🔄 تحديث الأجهزة الآن</button>
+   <button class="btn" type="button" onclick="goTenantTab('guests')">شبكة الضيوف</button>
+   <button class="btn" type="button" data-modem-check-open>🔍 افحص دعم مودمك</button></div></div>`;
+}
+function securityPageHtml(){
+  const home=dashHome();
+  const cls=classifyDevices(S.devices,home.id?home:null,Date.now());
+  const cap=dashAdapterCap(home);
+  const unknown=cls.online.filter(d=>!d.memberId&&d.approvalStatus!=="pending");
+  return `<h2>الأمان والجدار الناري</h2><div class="dash-cards">${dashSecurityCardHtml(cls,home)}${dashDevicesCardHtml(cls)}</div>
+   <div class="card"><h3>🧱 الجدار الناري وحظر الأجهزة — بصدق</h3>
+   <p>حالة محول مودمك: <strong>${esc(cap.matched?SUPPORT_STATE_LABELS[cap.supportState]:"غير مثبت بعد")}</strong>${home.modemModel?" ("+esc(((home.modemBrand||"")+" "+home.modemModel).trim())+(home.modemFirmware?" · برنامج "+esc(home.modemFirmware):"")+")":" (الطراز والبرنامج: -- لم يُقرآ بعد)"}.</p>
+   <p class="small">لا تحكم جدار ناري عاماً مثبتاً في المنصة بعد، فلا أزرار وهمية له. الحظر المتاح طريقاً واحداً صادقاً: Wi-Fi Filtering لكل SSID (قاعدتا SSID1 وSSID5 معاً) بMAC الجهاز فقط لا IP، ولا يُعرض «محظور» إلا بإثبات ثلاثي لكل شبكة: إدراج وفلترة مفعلة + غياب من عملاء المودم + عدم رد. إن بقي الجهاز يعمل أُعلن «مدرج لكنه يعمل» لا محظوراً كاذباً، وإلغاء الحظر زر معاكس من صف الجهاز نفسه.</p>
+   ${unknown.length?`<div class="notice">⚠️ <strong>${unknown.length} جهاز غريب يعمل الآن</strong>: ${unknown.map(d=>esc(d.name||d.mac||"جهاز")).join("، ")} — صنّفه لعضو أو احظره من «الأجهزة المتصلة».</div>`
+     :`<p class="small muted">لا أجهزة غريبة تعمل الآن في آخر مسح.</p>`}
+   <div class="row"><button class="btn primary" type="button" onclick="goTenantTab('connected')">الأجهزة المتصلة والحظر</button>
+   <button class="btn" type="button" data-modem-check-open>🔍 افحص دعم مودمك</button>
+   <button class="btn" type="button" onclick="goTenantTab('homes')">حماية الأسرة وبصمة الشبكة</button></div></div>`;
+}
+function parentalPageHtml(){
+  const home=dashHome();
+  return `<h2>الرقابة الأبوية</h2>
+   <div class="dash-cards" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">${dashParentalSummaryHtml()}${dashQuickControlsHtml(home)}</div>`
+   +dnsGuideHtml()
+   +`<div class="card"><h3>ضبط الحدود لكل ابن</h3>
+     <p class="small muted">حد الوقت اليومي وموعد النوم والإيقاف الفوري واستئنافه لكل ابن من «الأعضاء والأبناء»؛ التنفيذ الفعلي على الشبكة عبر البوابة/المساعد أو يدوياً في نقطة اتصال الجوال، ولا ندّعي تنفيذاً لم يصل دليله.</p>
+     <button class="btn primary" type="button" onclick="goTenantTab('members')">الأعضاء والأبناء والحدود</button></div>`;
+}
+function speedPageHtml(){
+  const home=dashHome();
+  return `<h2>اختبار السرعة</h2><div class="dash-cards">${dashInternetCardHtml(home,false)}</div>`
+    +speedTestHtml()
+    +`<div class="card"><h3>حدود القياس بصدق</h3>
+      <p class="small">الموجود قياس تنزيل وPing من متصفح هذا الجهاز على اتصاله الحالي فقط. سرعة الرفع <strong>--</strong> لأنه لا قياس رفع آمناً منفذاً في المنصة بعد، والمزود من بيانات مودمك المقروءة أو <strong>--</strong>. قارن النتيجة بقياس مرجعي على الجهاز والشبكة نفسيهما قبل الحكم على باقتك.</p>
+      <button class="btn" type="button" onclick="goTenantTab('usage')">الاستهلاك والسرعة</button></div>`;
+}
+function settingsPageHtml(){
+  const home=dashHome();
+  const nets=normalizeSsidNetworks(home,home.ssid||"");
+  const cap=dashAdapterCap(home);
+  const row=(k,v)=>`<p class="small" style="margin:4px 0">${k}: <strong>${esc(v||"--")}</strong></p>`;
+  return `<h2>الإعدادات والراوتر</h2>
+   <div class="card"><h3>📡 راوترك كما قُرئ فعلاً</h3>
+   ${row("المنزل",home.name)}${row("الشركة والطراز",((home.modemBrand||"")+" "+(home.modemModel||"")).trim()||home.routerModel)}
+   ${row("برنامج المودم",home.modemFirmware)}${row("مزود الخدمة",home.modemProvider)}
+   ${row("IP البوابة",home.gatewayIp)}${row("MAC المودم",home.gatewayMac)}
+   ${row("شبكات الواي فاي المقروءة",nets.networks.map(n=>n.name+(n.band?" ("+n.band+")":"")).join(" · "))}
+   ${row("حالة محول التحكم",cap.matched?SUPPORT_STATE_LABELS[cap.supportState]:"غير مثبت بعد")}
+   <p class="small muted">ما لم يُقرأ من مودمك يظهر --؛ لا قيم افتراضية ولا أسماء مزروعة.</p>
+   <div class="row"><button class="btn warn" type="button" onclick="restartRouterUnsupported()">🔄 إعادة تشغيل الراوتر</button>
+   <button class="btn primary" type="button" data-modem-check-open>🔍 افحص دعم مودمك</button>
+   <button class="btn" type="button" onclick="refreshDevicesNow()">🔄 تحديث الأجهزة الآن</button></div></div>
+   <div class="card"><h3>إعدادات أخرى حقيقية</h3>
+   <div class="row"><button class="btn" type="button" onclick="goTenantTab('homes')">المنازل والبوابة</button>
+   <button class="btn" type="button" onclick="goTenantTab('more')">🧰 خدمات إضافية</button>
+   <button class="btn" type="button" onclick="goTenantTab('backup')">نسخة احتياطية</button>
+   <button class="btn" type="button" onclick="goTenantTab('overview')">نظرة عامة وحسابي</button></div>
+   <p class="small muted">الثيم والمظهر من الشريط العلوي للصفحة، وإعدادات المنصة للمالك في لوحته كما هي دون تغيير.</p></div>`;
+}
 /* ---------- 1.19.1 قوائم عمودية مجمّعة من أعلى لأسفل ---------- */
 function navGroupsHtml(groups,active,handler){
   return `<nav class="side-nav" aria-label="قائمة التنقل">`+groups.map(g=>{
@@ -3907,10 +4284,18 @@ function navGroupsHtml(groups,active,handler){
   }).join("")+`</nav>`;
 }
 function tenantNavHtml(active){
+  /* 1.19.25 قائمة اللوحة الجديدة يمنى RTL بعدّاد أجهزة حقيقي، وكل بند
+     مربوط بتبويب/قسم حقيقي؛ المجموعات والمتقدم المطوي كما هي حتى لا
+     تضيع وظيفة قائمة. */
+  const online=classifyDevices(S.devices,activeOnly(S.homes)[0]||null,Date.now()).counts.online;
   return navGroupsHtml([
-    {title:"شبكتي",items:[["simple","🏠 شبكتي وأجهزتي"],["overview","نظرة عامة"]]},
-    {title:"أسرتي وضيوفي",items:[["members","الأعضاء والأبناء"],["guests","شبكة الضيوف"]]},
-    {title:"متابعة ودعم",items:[["usage","الاستهلاك والسرعة"],["inbox","🔔 التنبيهات والبريد"],["support","🎫 الدعم"]]},
+    {title:"شبكتي",items:[["dashboard","🏠 الرئيسية"],["simple","🏠 شبكتي وأجهزتي"],
+      ["connected","📱 الأجهزة المتصلة ("+online+")"],["topology","🗺️ خريطة الشبكة Topology"],
+      ["wifi","📶 شبكات الواي فاي"],["overview","نظرة عامة"]]},
+    {title:"أسرتي وضيوفي",items:[["security","🛡️ الأمان والجدار الناري"],["parental","👨‍👩‍👧 الرقابة الأبوية"],
+      ["members","الأعضاء والأبناء"],["guests","🛜 شبكة الضيوف"]]},
+    {title:"متابعة ودعم",items:[["speed","🚀 اختبار السرعة"],["usage","الاستهلاك والسرعة"],
+      ["inbox","🔔 التنبيهات والبريد"],["support","🎫 الدعم"],["settings","⚙️ الإعدادات والراوتر"]]},
     {title:"خيارات إضافية",folded:true,items:[["homes","المنازل والبوابة"],["devices","الأجهزة — إدارة متقدمة"],["commands","أوامر البوابة"],["more","🧰 خدمات إضافية"],["ads","إعلاناتي"],["backup","نسخة احتياطية"]]}
   ],active,k=>`goTenantTab('${k}')`);
 }
@@ -4796,7 +5181,10 @@ function ownerMyHomeHtml(){
     tenantContentHtml(S.myTab);
 }
 function tenantContentHtml(tab){
-  return tab==="simple"?simpleHomeHtml():tab==="homes"?homesHtml():tab==="members"?membersHtml():tab==="guests"?guestsHtml():tab==="devices"?devicesHtml()
+  return tab==="dashboard"?dashboardHtml():tab==="connected"?connectedHtml():tab==="topology"?topologyPageHtml()
+    :tab==="wifi"?wifiPageHtml():tab==="security"?securityPageHtml():tab==="parental"?parentalPageHtml()
+    :tab==="speed"?speedPageHtml():tab==="settings"?settingsPageHtml()
+    :tab==="simple"?simpleHomeHtml():tab==="homes"?homesHtml():tab==="members"?membersHtml():tab==="guests"?guestsHtml():tab==="devices"?devicesHtml()
     :tab==="usage"?usageHtml():tab==="commands"?commandsHtml():tab==="inbox"?inboxHtml():tab==="support"?supportHtml()
     :tab==="more"?tenantMoreHtml():tab==="ads"?myAdsHtml():tab==="backup"?backupHtml():tenantOverview();
 }
@@ -7119,7 +7507,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.24', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.25', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -7723,7 +8111,7 @@ setInterval(checkForUpdate,60*60*1000);
         +'<li>سيفتح هذه الصفحة بالنتيجة تلقائياً بثلاث حالات فقط: مدعوم ومثبت للتحكم، أو معروف غير مدعوم، أو غير مثبت بعد (ومنها تعذّر التعرّف)، مع بصمة بأقل بيانات وما لم يُقرأ --.</li></ol>'
         +(user?'<p>أنت مسجل دخولك؛ إن كان طرازك غير مدعوم سيُرسل طلب دعم مرتبط بحسابك تلقائياً دون تكرار.</p>'
               :'<p>أنت زائر دون حساب؛ لن يُرسل تقرير طرازك لمدير البوابة إلا إن ضغطت بنفسك «أرسل طلب دعم هذا الطراز» بعد النتيجة.</p>')
-        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.24" download="modem-check.bat" '
+        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.25" download="modem-check.bat" '
         +'style="display:inline-block;background:#22c55e;color:#052e16;font-weight:900;padding:12px 18px;border-radius:14px;text-decoration:none">⬇️ نزّل ملف فحص المودم المجاني</a></p>'
         +'<p id="modemCheckWait">⏳ بانتظار نتيجة الفحص من كمبيوترك… إن لم يفتح الملف أو لم تظهر نتيجة، تأكد أن الكمبيوتر على شبكة البيت ثم أعد تشغيله؛ لن نعرض نتيجة افتراضية.</p>');
       var a=document.getElementById('modemCheckDownload');

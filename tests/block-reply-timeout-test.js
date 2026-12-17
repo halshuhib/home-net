@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('assert');
 const h=fs.readFileSync(__dirname+'/../index.html','utf8');
 const bat=fs.readFileSync(__dirname+'/../assistant/home-agent.bat','utf8');
-assert(h.includes('APP_VERSION="1.19.24"'));
+assert(h.includes('APP_VERSION="1.19.25"'));
 assert(h.includes("mirrored=''"),'mirror retries after failed write');
 assert(h.includes('expireDiscoverCommands(true)'),'periodic deadline enforcement');
 assert(h.includes('lateResultNoted'),'late reply recorded without silent flip');

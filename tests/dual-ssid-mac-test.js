@@ -8,12 +8,12 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وحد قبول الحظر وعدم زرع أسماء
-ok(html.includes('APP_VERSION="1.19.24"'),'portal 1.19.24');
-ok(html.includes('assistant/home-agent.bat?v=1.19.24'),'fresh bat url');
-ok(html.includes('assistant/modem-check.bat?v=1.19.24'),'fresh modem-check url');
+ok(html.includes('APP_VERSION="1.19.25"'),'portal 1.19.24');
+ok(html.includes('assistant/home-agent.bat?v=1.19.25'),'fresh bat url');
+ok(html.includes('assistant/modem-check.bat?v=1.19.25'),'fresh modem-check url');
 ok(html.includes('BLOCK_AGENT_MIN_VERSION=17'),'block min agent 14 scope proof');
 ok(bat.includes("agentVersion=(FsStr 'home-agent-17')"),'agent 12 heartbeat');
-ok(sw.includes('home-net-v1.19.24'),'sw cache 1.19.24');
+ok(sw.includes('home-net-v1.19.25'),'sw cache 1.19.24');
 ok(!/Zain-[45]G/.test(html)&&!/Zain-[45]G/.test(bat),'no seeded network names in production');
 
 // المساعد: كشف تلقائي، لا جيران netsh، بيانات محفوظة فقط، لا حظر IP

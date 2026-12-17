@@ -12,10 +12,10 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وسياسات موحدة
-ok(html.includes('APP_VERSION="1.19.24"'),'portal 1.19.24');
-ok(html.includes('assistant/home-agent.bat?v=1.19.24'),'fresh bat url');
+ok(html.includes('APP_VERSION="1.19.25"'),'portal 1.19.24');
+ok(html.includes('assistant/home-agent.bat?v=1.19.25'),'fresh bat url');
 ok(bat.includes("agentVersion=(FsStr 'home-agent-17')"),'agent 12 heartbeat');
-ok(sw.includes('home-net-v1.19.24'),'sw cache bumped');
+ok(sw.includes('home-net-v1.19.25'),'sw cache bumped');
 ok(html.includes('BLOCK_AGENT_MIN_VERSION=17'),'block min agent 14 scope proof');
 ok(bat.includes('$scanIntervalSec=180'),'scan every 3 minutes kept');
 ok(html.includes('SCAN_FRESH_MS=10*60*1000'),'freshness 10 minutes kept');
