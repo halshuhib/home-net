@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.13</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.14</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -136,7 +136,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.13</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.14</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -172,7 +172,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.13";
+var APP_VERSION="1.19.14";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -915,7 +915,7 @@ var DEFAULT_SUPPORTED_ROUTERS=[
   {brand:"Huawei",brandAr:"هواوي",model:"H122-373",level:"full",note:"راوتر 5G CPE Pro — الدعم الكلي عبر البوابة الوسيطة"},
   {brand:"Huawei",brandAr:"هواوي",model:"H112-372",level:"full",note:"راوتر 5G CPE Pro — الدعم الكلي عبر البوابة الوسيطة"},
   {brand:"Huawei",brandAr:"هواوي",model:"H158-381",level:"partial",note:"طراز 5G حديث: دعم جزئي حتى اكتمال اختباره"},
-  {brand:"Huawei",brandAr:"هواوي",model:"LG8245X6-10",level:"partial",note:"Huawei OptiXstar LG8245X6-10 (مودم ألياف): دعم جزئي — تعرّف الطراز وفحص دخول فعلي بحساب user من home-agent-8، والحظر لا يُعلن إلا بعد إعادة قراءة قائمة فلترة MAC من المودم؛ إن لم تتحها صلاحية الحساب يفشل صراحة دون ادعاء"},
+  {brand:"Huawei",brandAr:"هواوي",model:"LG8245X6-10",level:"partial",note:"Huawei OptiXstar LG8245X6-10 (مودم ألياف): دعم جزئي — تعرّف الطراز وفحص دخول فعلي بحساب user من home-agent-9، والحظر لا يُعلن إلا بعد إعادة قراءة قائمة فلترة MAC من المودم؛ إن لم تتحها صلاحية الحساب يفشل صراحة دون ادعاء"},
   {brand:"Huawei",brandAr:"هواوي",model:"",level:"partial",note:"أي راوتر هواوي/بروفي آخر: دعم جزئي (إعدادات ومنصة، وتنفيذ بحسب واجهته)"},
   {brand:"Brovi",brandAr:"بروفي",model:"",level:"partial",note:"أي راوتر بروفي آخر: دعم جزئي"}
 ];
@@ -3010,7 +3010,7 @@ function sweepFailedBlockCommands(){
 /*BLOCK_REVERT_END*/
 /*BLOCK_PREFLIGHT_START 1.19.11: no pending block/unblock without a fresh home-agent heartbeat*/
 const BLOCK_AGENT_FRESH_MS=60000;
-const BLOCK_AGENT_MIN_VERSION=8;
+const BLOCK_AGENT_MIN_VERSION=9;
 function agentHeartbeatMs(agent){
   const v=agent&&(agent.lastSeenAt||agent.heartbeatAt);
   if(!v)return 0;
@@ -3038,7 +3038,7 @@ function blockPreflight(agent,nowMs,action,deviceName){
       +"الخطوة التالية: شغّل كمبيوتر البيت وتأكد أنه متصل بشبكة البيت، وانتظر ظهور الشارة الخضراء «متصل بالنظام الآن»، ثم أعد المحاولة."};
   const v=agentVersionNumber(agent);
   if(v<BLOCK_AGENT_MIN_VERSION)return{ok:false,code:"agent_old",
-    reason:"تعذر "+act+" الجهاز"+name+" الآن: مساعد المنزل متصل لكن إصداره أقدم من home-agent-8"
+    reason:"تعذر "+act+" الجهاز"+name+" الآن: مساعد المنزل متصل لكن إصداره أقدم من home-agent-9"
       +(agent.agentVersion?" (الحالي: "+agent.agentVersion+")":" (لا إصدار معلن منه)")
       +"، فلا نعلّق طلباً قد لا ينفذه بأمان. لم ننشئ طلباً معلقاً، وبقي الجهاز على حالته السابقة. "
       +"الخطوة التالية: حدّث مساعد المنزل مرة واحدة من الزر الأخضر «تشغيل مساعد المنزل» على كمبيوتر البيت، ثم أعد المحاولة."};
@@ -5656,7 +5656,7 @@ function assistantHtml(){
    <p class="small muted">خطوات المساعد على كمبيوترك مرقمة: <strong>1</strong> التأكد أن الكمبيوتر متصل بشبكة البيت،
    <strong>2</strong> البحث عن الأجهزة المتصلة، <strong>3</strong> التعرف على المودم، <strong>4</strong> إرسال النتيجة لحسابك.
    وفي النهاية نتيجة عربية: نجاح أو لم يكتمل مع السبب والخطوة التالية، وتبقى النافذة مفتوحة حتى تضغط Enter.
-   مودم Huawei OptiXstar LG8245X6-10 مدعوم جزئياً: مساعد المنزل home-agent-8 يتعرّف عليه ويفحص الدخول فعلياً بحساب user قبل حفظ كلمة المرور، والحظر لا يُعلن إلا بدليل إعادة قراءة قائمة فلترة MAC من المودم نفسه.</p>
+   مودم Huawei OptiXstar LG8245X6-10 مدعوم جزئياً: مساعد المنزل home-agent-9 يتعرّف عليه ويفحص الدخول فعلياً بحساب user قبل حفظ كلمة المرور، والحظر لا يُعلن إلا بدليل إعادة قراءة قائمة فلترة MAC من المودم نفسه.</p>
    <p class="small muted">🔐 <strong>حماية الأسرة:</strong> يقرأ المساعد MAC مودمك من جدول ARP فيُسجل شبكتك لحسابك وحده،
    ولا يستطيع حساب آخر ربطها إلا بموافقتك على طلب يصلك. وكل جهاز جديد بMAC لم يُرَ من قبل يدخل «بانتظار اعتمادك»
    فلا يُعد موثوقاً حتى تعتمده. ${esc(FAMILY_PROTECTION_NOTE)}</p>
@@ -5922,7 +5922,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.13', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.14', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -6281,7 +6281,7 @@ setInterval(checkForUpdate,60*60*1000);
 })();
 </script>
   <script>
-  /* MODEM_SUPPORT_START v2.1.36/1.19.13: تعرّف الطراز، طلب دعم تلقائي للمشترك،
+  /* MODEM_SUPPORT_START v2.1.36/1.19.14: تعرّف الطراز، طلب دعم تلقائي للمشترك،
      وفحص زائر قبل الاشتراك دون حساب أو كلمة مرور مودم إطلاقاً. */
   (function(){
     var OWNER_EMAIL='halshuhiyb@gmail.com';
@@ -6297,6 +6297,13 @@ setInterval(checkForUpdate,60*60*1000);
           lvl=clean(idn.supportLevel||idn.modemSupport,30).toLowerCase();
       var reachable=idn.reachable!==false&&lvl!=='unreachable';
       var name=(brand+' '+model).trim();
+      if(lvl==='refused')
+        return {category:'unsupported',brand:brand,model:model||'طراز غير مؤكد — صفحات التعرّف مرفوضة 403',family:family,gateway:gateway,
+          name:(brand+' '+(model||'طراز غير مؤكد — صفحات التعرّف مرفوضة 403')).trim(),
+          title:'المودم رفض صفحات التعرّف',
+          text:'استجاب مودمك لكنه رفض صفحات التعرّف من مساعد المنزل (403) وأغلق الاتصال، فلا ندّعي معرفة طرازه ولن نطلب منك اسمه. أرسلنا طلب دعم لمدير البوابة ببيانات تقنية فقط دون أي كلمة مرور، ولن تُحفظ كلمة مرور المودم حتى يتوفر الدعم المثبت. الخطوة التالية: افتح لوحة المودم من متصفح كمبيوتر البيت وتأكد أن صفحة الدخول تظهر ثم أعد الفحص.',
+          works:'إن اشتركت الآن تعمل مزايا المنصة الإدارية والتجربة وتنظيم الأجهزة والتنبيهات.',
+          wont:'لن يعمل حظر الأجهزة أو التحكم بالمودم من المنصة حتى يُطوَّر دعم هذا الرفض ويُثبت على مودمك فعلياً.'};
       if(!reachable||(!brand&&!model))
         return {category:'unknown',brand:brand,model:model,family:family,gateway:gateway,name:name,
           title:'تعذّر التعرّف على مودمك',
@@ -6468,7 +6475,7 @@ setInterval(checkForUpdate,60*60*1000);
         +'<li>سيفتح هذه الصفحة بالنتيجة تلقائياً: مدعوم ومثبت للتحكم، أو معروف غير مدعوم بعد، أو تعذّر التعرّف.</li></ol>'
         +(user?'<p>أنت مسجل دخولك؛ إن كان طرازك غير مدعوم سيُرسل طلب دعم مرتبط بحسابك تلقائياً دون تكرار.</p>'
               :'<p>أنت زائر دون حساب؛ لن يُرسل تقرير طرازك لمدير البوابة إلا إن ضغطت بنفسك «أرسل طلب دعم هذا الطراز» بعد النتيجة.</p>')
-        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.13" download="modem-check.bat" '
+        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.14" download="modem-check.bat" '
         +'style="display:inline-block;background:#22c55e;color:#052e16;font-weight:900;padding:12px 18px;border-radius:14px;text-decoration:none">⬇️ نزّل ملف فحص المودم المجاني</a></p>'
         +'<p id="modemCheckWait">⏳ بانتظار نتيجة الفحص من كمبيوترك… إن لم يفتح الملف أو لم تظهر نتيجة، تأكد أن الكمبيوتر على شبكة البيت ثم أعد تشغيله؛ لن نعرض نتيجة افتراضية.</p>');
       var a=document.getElementById('modemCheckDownload');

@@ -24,14 +24,26 @@ if($gateway){
   # Unauthenticated /index.asp may be only a frameset/refresh shell;
   # follow same-gateway frame/meta/JS links and probe login paths.
   # Read-only, no credentials are ever sent.
-  $queue=@('/index.asp','/','/login.asp','/html/login.asp','/asp/login.asp')
+  $queue=@('/login.asp','/html/login.asp','/asp/login.asp','/index.asp','/'); $forbidden=0; $responses=0
   $visited=@{}; $requests=0
   while($queue.Count -gt 0 -and $requests -lt 10 -and -not $model){
     $path=$queue[0]; if($queue.Count -gt 1){$queue=$queue[1..($queue.Count-1)]}else{$queue=@()}
     if($visited.ContainsKey($path)){ continue }; $visited[$path]=$true
     try{
-      $r=Invoke-WebRequest -Uri ('http://'+$gateway+$path) -UseBasicParsing -TimeoutSec 5 -MaximumRedirection 3
-      $body=[string]$r.Content; $reachable=$true; $requests++
+      $status=0; $body=''
+      try{
+        $r=Invoke-WebRequest -Uri ('http://'+$gateway+$path) -UseBasicParsing -TimeoutSec 5 -MaximumRedirection 3
+        $status=[int]$r.StatusCode; $body=[string]$r.Content
+      }catch{
+        # A 403 still proves the modem answered; inspect its body for
+        # same-gateway links and keep probing the remaining paths on
+        # fresh connections instead of stopping at the first refusal.
+        $resp=$_.Exception.Response
+        if(-not $resp){ throw }
+        $status=[int]$resp.StatusCode
+        try{ $sr=New-Object IO.StreamReader($resp.GetResponseStream()); $body=$sr.ReadToEnd(); $sr.Close() }catch{}
+      }
+      $reachable=$true; $requests++; $responses++; if($status -eq 403){ $forbidden++ }
       if($body -match '(LG8245X6-10|LG8245X6|HG8245X6|EG8145X6|HG8145X6|HN8145X6)'){ $model=$Matches[1].ToUpper(); $brand='Huawei'; $family='OptiXstar'; $level='partial'; break }
       if($body -match '(?i)optixstar|txt_Username|GetRandCount|safelogin|login\.cgi'){ $model='OptiXstar'; $brand='Huawei'; $family='OptiXstar'; $level='partial'; break }
       if($body -match '(H155-381|H122-373|H112-372|H158-381|B535-235|B618s-22d|MC888|MC801A|F660|NX510v|Archer [A-Z0-9]+|Deco [A-Z0-9]+|G-2425G-A|Beacon 3|RT-AX[0-9]+U)'){ $model=$Matches[1] }
@@ -45,6 +57,7 @@ if($gateway){
       foreach($m in [regex]::Matches($body,'(?is)<meta[^>]+http-equiv\s*=\s*["'']?refresh["'']?[^>]+content\s*=\s*["''][^"'']*?url\s*=\s*([^"''\s>]+)')){ $links+=$m.Groups[1].Value }
       foreach($m in [regex]::Matches($body,'(?is)<(?:frame|iframe)[^>]+src\s*=\s*["'']([^"'']+)["'']')){ $links+=$m.Groups[1].Value }
       foreach($m in [regex]::Matches($body,'(?is)(?:window\.location(?:\.href)?|location\.href|location\.replace)\s*(?:=|\()\s*["'']([^"'']+)["'']')){ $links+=$m.Groups[1].Value }
+      foreach($m in [regex]::Matches($body,'(?is)<a[^>]+href\s*=\s*["'']([^"'']+)["'']')){ $links+=$m.Groups[1].Value }
       $resolved=@()
       foreach($l in $links){
         $h=([string]$l).Trim(); if(-not $h -or $h -match '^(?i)(javascript:|data:|#)'){ continue }
@@ -61,6 +74,7 @@ if($gateway){
 if($model -in @('H155-381','H122-373','H112-372')){ $level='full' }
 elseif($level -ne 'partial' -and $model){ $level='unsupported' }
 if(-not $reachable){ $level='unreachable' }
+elseif($level -eq 'unknown' -and $responses -gt 0 -and $forbidden -eq $responses){ $level='refused'; $model='طراز غير مؤكد — صفحات التعرّف مرفوضة 403' }
 Write-Host ('  عنوان بوابة المودم: '+$(if($gateway){$gateway}else{'غير معروف'}))
 if($brand -or $model){ Write-Host ('  مودمك كما تعرفنا عليه: '+$brand+' '+$model) -ForegroundColor Green }
 else{ Write-Host '  تعذر التعرف على طراز المودم من هذا الكمبيوتر.' -ForegroundColor Yellow }
