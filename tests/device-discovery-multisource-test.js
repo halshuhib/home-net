@@ -1,4 +1,4 @@
-// 1.19.22 / home-agent-12: كشف متعدد المصادر بعد بلاغ حسين الحي
+// 1.19.23 / home-agent-12: كشف متعدد المصادر بعد بلاغ حسين الحي
 // 2026-12-17 21:06-21:11 (v2.1.40/1.19.16): آيفونه على الشبكة الثانية
 // IP .19 لم يجده النظام، تعمل الآن 6 + المودم، ساكنة 3 وآيفونه آخر
 // ظهور قبل دقيقتين ساكن، الشبكة الثانية والموسعات غير مقروءة،
@@ -12,11 +12,11 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وسياسات موحدة
-ok(html.includes('APP_VERSION="1.19.22"'),'portal 1.19.22');
-ok(html.includes('assistant/home-agent.bat?v=1.19.22'),'fresh bat url');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-15')"),'agent 12 heartbeat');
-ok(sw.includes('home-net-v1.19.22'),'sw cache bumped');
-ok(html.includes('BLOCK_AGENT_MIN_VERSION=15'),'block min agent 14 scope proof');
+ok(html.includes('APP_VERSION="1.19.23"'),'portal 1.19.23');
+ok(html.includes('assistant/home-agent.bat?v=1.19.23'),'fresh bat url');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-16')"),'agent 12 heartbeat');
+ok(sw.includes('home-net-v1.19.23'),'sw cache bumped');
+ok(html.includes('BLOCK_AGENT_MIN_VERSION=16'),'block min agent 14 scope proof');
 ok(bat.includes('$scanIntervalSec=180'),'scan every 3 minutes kept');
 ok(html.includes('SCAN_FRESH_MS=10*60*1000'),'freshness 10 minutes kept');
 ok(!/Zain/.test(html)&&!/Zain/.test(bat),'no seeded network names in production');
@@ -113,7 +113,7 @@ ok(scanDiagnosticText(scan1.scanDiagnostic).includes('قائمة المودم 3'
 
 // 3) autoscan=8: المودم+6 عملاء+موسع، وآيفون معروف غاب عن هذا
 //    المسح لكن دليله (رد قبل 3 دقائق، ظهور متكرر) داخل نافذة
-//    10 دقائق فيبقى «يعمل الآن» بمصدره (1.19.22، لقطة حسين)،
+//    10 دقائق فيبقى «يعمل الآن» بمصدره (1.19.23، لقطة حسين)،
 //    لا «ظاهر دون رد»؛ وينتهي بعد النافذة في الخطوة 4.
 const t3='2026-12-17T18:13:08.000Z';
 const others=['31:22:33:44:55:01','31:22:33:44:55:02','31:22:33:44:55:03','31:22:33:44:55:04']
@@ -162,4 +162,4 @@ ok(bat.includes('if($backoff){')&&bat.includes('-not $force'),'backoff skipped o
 ok(bat.includes('stale modem clients are never reused')||bat.includes('never reused as presence'),
   'stale modem clients not reused as presence');
 
-console.log('1.19.22 multisource discovery OK ('+n+' checks)');
+console.log('1.19.23 multisource discovery OK ('+n+' checks)');

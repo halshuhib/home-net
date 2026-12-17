@@ -1,4 +1,4 @@
-// 1.19.22 / home-agent-15: حالة حظر واحدة صادقة — لا «مطلوب حظره» غامضة.
+// 1.19.23 / home-agent-16: حالة حظر واحدة صادقة — لا «مطلوب حظره» غامضة.
 // سيناريو لقطة حسين: آيفون يعمل الآن على Zain-5G ‏(192.168.1.19،
 // MAC ‏CE:1A:88:D6:B3:52 خاص/محلي) وبطاقته تقول مطلوب حظره والشبكة
 // تعمل رغم الحظر. + حظر شبكة ثانية وخلف موسع بدليل قائمة المودم
@@ -10,9 +10,9 @@ const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
 const bat = fs.readFileSync(__dirname + '/../assistant/home-agent.bat', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
-ok(h.includes('APP_VERSION="1.19.22"'), 'portal 1.19.22');
-ok(h.includes('assistant/home-agent.bat?v=1.19.22'), 'fresh bat url');
-ok(sw.includes('home-net-v1.19.22'), 'sw cache bumped');
+ok(h.includes('APP_VERSION="1.19.23"'), 'portal 1.19.23');
+ok(h.includes('assistant/home-agent.bat?v=1.19.23'), 'fresh bat url');
+ok(sw.includes('home-net-v1.19.23'), 'sw cache bumped');
 ok(!h.includes('محظور/مطلوب حظره'), 'ambiguous badge gone');
 ok(!h.includes('مطلوب حظره على MAC — الحظر غير مؤكد التنفيذ'), 'ambiguous alert gone');
 
@@ -138,7 +138,7 @@ ok(h.includes('deviceBlockState(d,S.commands,Date.now())'), 'row uses single sta
 ok(h.includes('حالة الحظر:'), 'row shows explicit block state line');
 
 // 9) مساعد 14: نطاق + انقطاع فعلي أو فشل صريح مع تراجع، ونتيجة فورية قبل المسح
-ok(bat.includes("home-agent-15"), 'agent 14');
+ok(bat.includes("home-agent-16"), 'agent 14');
 ok(bat.includes('BLOCK_VERIFIED mac='), 'structured block evidence');
 ok(bat.includes('UNBLOCK_VERIFIED mac='), 'structured unblock evidence');
 ok(bat.includes('scope=not-associated'), 'scope disconnect evidence');

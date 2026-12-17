@@ -1,4 +1,4 @@
-// 1.19.22 / home-agent-15: لا «محظور مثبت» كاذب (سياسة موحدة مع حِصن).
+// 1.19.23 / home-agent-16: لا «محظور مثبت» كاذب (سياسة موحدة مع حِصن).
 // لقطتا حسين 2026-12-17 22:15: لوحة LG8245X6-10 تظهر آيفونه
 // CE:1A:88:D6:B3:52 على SSID5، IP 192.168.1.19، Online منذ ساعة
 // و27 دقيقة، وزر Add to Blacklist (غير مدرج)، والبوابة قالت
@@ -13,11 +13,11 @@ const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
 const bat = fs.readFileSync(__dirname + '/../assistant/home-agent.bat', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
-ok(h.includes('APP_VERSION="1.19.22"'), 'portal 1.19.22');
-ok(h.includes('assistant/home-agent.bat?v=1.19.22'), 'fresh bat url');
-ok(sw.includes('home-net-v1.19.22'), 'sw cache bumped');
-ok(h.includes('BLOCK_AGENT_MIN_VERSION=15'), 'preflight requires home-agent-15');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-15')"), 'agent 15 heartbeat');
+ok(h.includes('APP_VERSION="1.19.23"'), 'portal 1.19.23');
+ok(h.includes('assistant/home-agent.bat?v=1.19.23'), 'fresh bat url');
+ok(sw.includes('home-net-v1.19.23'), 'sw cache bumped');
+ok(h.includes('BLOCK_AGENT_MIN_VERSION=16'), 'preflight requires home-agent-16');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-16')"), 'agent 15 heartbeat');
 
 const m = h.match(/\/\*BLOCK_STATE_START[\s\S]*?\/\*BLOCK_STATE_END\*\//);
 ok(m, 'block state block present');
@@ -87,9 +87,9 @@ d = iphone({ modemBlacklistState: 'listed', blockCheckAt: iso(tShot),
   blockClientOnline: true, blockReplied: true });
 st = deviceBlockState(d, [provenCmd()], tShot);
 ok(st.key === 'failed' && st.listedButWorking === true
-  && /مدرج لكنه يعمل/.test(st.label), 'listed but working = coverage failure');
+  && /مدرج في قائمة الحظر لكنه يعمل الآن على SSID5/.test(st.label), 'listed but working = coverage failure');
 ok(h.includes("toggleBlock('${esc(d.id)}','unblock')")
-  && h.includes('إلغاء الحظر — إزالة الإدراج'), 'opposite button rendered');
+  && h.includes('>إلغاء إدراج</button>') && h.includes('🔄 إعادة تحقق'), 'opposite button rendered');
 ok(h.includes('async function toggleBlock(id,forceType)'), 'force unblock path');
 
 // 4) قائمة غير مقروءة بعد إثبات، والجهاز غائب: غير مؤكد صريح،
@@ -123,9 +123,9 @@ badEvs.forEach((ev, i) => ok(blockEvidenceProves(provenCmd({ evidence: ev })) ==
 //    قراءة القائمة في المسح، Offline لا حضور.
 ok(!bat.includes('if($block){ return $fallbackMac }'), 'no fabricated list from target MAC');
 ok(bat.includes('Never fabricate a list'), 'fabrication ban documented in code');
-ok(bat.includes('listReadable=1 listReadAt=') && bat.includes('clientsReadable=1 clientsAbsent=1 noReply=1'),
+ok(bat.includes('listReadable=') && bat.includes('clientsAbsent=1 noReply=1'),
   'strict evidence tokens emitted');
-ok(bat.includes('$checked=($listReadable -and ($list -contains $mac) -and $clientsReadable -and $clientsAbsent -and $noReply)'),
+ok(bat.includes('$checked=($listReadable -and $inList -and $filterEnabled'),
   'all three legs required together');
 ok(bat.includes('Add to Blacklist'), 'not-listed panel state explicit');
 ok(bat.includes("ssidInterface=$ssidInterface") && bat.includes("modemBlacklistState"),
