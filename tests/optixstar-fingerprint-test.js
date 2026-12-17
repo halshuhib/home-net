@@ -1,4 +1,4 @@
-// 1.19.16: OptiXstar fingerprint must follow frameset/meta-refresh to the
+// 1.19.17: OptiXstar fingerprint must follow frameset/meta-refresh to the
 // login page (live failure 2026-12-17 19:25: unauthenticated /index.asp
 // shell carried no model markers, agent fell back to "unsupported model"
 // with username admin). Fixture + static checks, no password in fingerprint.
@@ -8,10 +8,10 @@ const batBuf=fs.readFileSync(__dirname+'/../assistant/home-agent.bat');
 const bat=batBuf.toString('utf8');
 const chk=fs.readFileSync(__dirname+'/../assistant/modem-check.bat','utf8');
 let n=0; const ok=(c,m)=>{assert(c,m);n++;};
-ok(idx.includes('APP_VERSION="1.19.16"'),'portal version');
-ok(idx.includes('assistant/home-agent.bat?v=1.19.16'),'fresh agent download');
+ok(idx.includes('APP_VERSION="1.19.17"'),'portal version');
+ok(idx.includes('assistant/home-agent.bat?v=1.19.17'),'fresh agent download');
 ok(idx.includes('MIN_AGENT=9')||idx.includes('BLOCK_AGENT_MIN_VERSION=9'),'preflight requires home-agent-9 unified');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-11')")||bat.includes('home-agent-11'),'agent 9');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-12')")||bat.includes('home-agent-11'),'agent 9');
 ok(batBuf.toString('binary').split('\n').every((l,i,a)=>i===a.length-1||l.endsWith('\r')),'CRLF preserved');
 for(const s of ['function Resolve-ModemPath','function Get-ModemPageLinks','function Get-OptiXstarMarkers',
   "'/login.asp'","'/html/login.asp'","'/asp/login.asp'",'Accept-Encoding: gzip, deflate',
@@ -126,5 +126,5 @@ function rawClient(port){ return new Promise((resolve,reject)=>{
   a=await attempt('user','correct-horse');
   ok(a.sid&&a.idx.body.includes('Network connection status: normal'),'correct login verified'); a.cl.close();
   server.close();
-  console.log('1.19.16 OptiXstar fingerprint fixture OK ('+n+' checks)');
+  console.log('1.19.17 OptiXstar fingerprint fixture OK ('+n+' checks)');
 })().catch(e=>{console.error(e);process.exit(1);});
