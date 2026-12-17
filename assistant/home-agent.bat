@@ -112,7 +112,7 @@ function Scan-Network{
   }
   $gw=$devices|Where-Object{$_.role -eq 'gateway'}|Select-Object -First 1
   $mid=Get-ModemIdentity $net.gateway
-  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-7';modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
+  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-8';modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
 }
 
 $CredFile=Join-Path $InstallDir 'modem-cred.txt'
@@ -145,7 +145,7 @@ function Prompt-ModemCred{
     $f.Text='تهيئة التحكم بالمودم — مرة واحدة'; $f.Width=460; $f.Height=345; $f.RightToLeft='Yes'; $f.RightToLeftLayout=$true; $f.StartPosition='CenterScreen'; $f.TopMost=$true
     $lbl=New-Object System.Windows.Forms.Label; $lbl.Text='لتنفيذ الحظر فعلياً على المودم، أدخل اسم مستخدم المودم وكلمة مروره مرة واحدة. سنفحص الدخول إلى المودم فوراً قبل الحفظ، وتُحفظ مشفرة على هذا الكمبيوتر فقط ولا تُرسل للسحابة. يمكنك التخطي الآن وإدخالها لاحقاً بإعادة تشغيل الملف. لمودم LG8245X6-10 اسم المستخدم غالباً user كما يظهر في لوحته.'; $lbl.Width=420; $lbl.Height=70; $lbl.Left=15; $lbl.Top=10; $f.Controls.Add($lbl)
     $lu=New-Object System.Windows.Forms.Label; $lu.Text='اسم المستخدم'; $lu.Left=320; $lu.Top=90; $lu.Width=110; $f.Controls.Add($lu)
-    $savedCred=Get-ModemCred; $tu=New-Object System.Windows.Forms.TextBox; $tu.Text=$(if($savedCred -and $savedCred.user){$savedCred.user}else{'admin'}); $tu.Left=15; $tu.Top=88; $tu.Width=290; $f.Controls.Add($tu)
+    $savedCred=Get-ModemCred; $detectedModel=''; $defaultUser='admin'; try{ $preNet=Get-NetInfo; if($preNet.gateway){ $preFp=Get-OptiXstarFingerprint $preNet.gateway; if($preFp.isOptix){ $detectedModel=$(if($preFp.model){$preFp.model}else{'OptiXstar'}); $defaultUser='user'; Log ('modem prompt fingerprint model='+$detectedModel+' diag='+($preFp.diagnostics -join ' | ')) }; Close-RawHttpSession $preFp.session } }catch{}; if($detectedModel){ $lbl.Text=$lbl.Text+' تعرّفنا على مودمك '+$detectedModel+'، واسم المستخدم له user.' }; $tu=New-Object System.Windows.Forms.TextBox; $tu.Text=$(if($savedCred -and $savedCred.user -and -not ($detectedModel -and $savedCred.user -eq 'admin')){$savedCred.user}else{$defaultUser}); $tu.Left=15; $tu.Top=88; $tu.Width=290; $f.Controls.Add($tu)
     $lp=New-Object System.Windows.Forms.Label; $lp.Text='كلمة مرور المودم'; $lp.Left=320; $lp.Top=130; $lp.Width=110; $f.Controls.Add($lp)
     $tp=New-Object System.Windows.Forms.TextBox; $tp.UseSystemPasswordChar=$true; $tp.Left=15; $tp.Top=128; $tp.Width=290; $f.Controls.Add($tp)
     $eye=New-Object System.Windows.Forms.CheckBox; $eye.Text='إظهار'; $eye.Left=15; $eye.Top=160; $eye.Width=80
@@ -170,6 +170,8 @@ function Prompt-ModemCred{
             $status.ForeColor=[System.Drawing.Color]::DarkRed; $status.Text='نجح الدخول إلى المودم، لكن تعذر حفظ كلمة المرور مشفرة على هذا الكمبيوتر. لم يُفعَّل الحظر بعد؛ أعد المحاولة.'
             $ok.Enabled=$true; $skip.Enabled=$true
           }
+        }elseif($check.kind -eq 'wrong-username'){
+          $status.ForeColor=[System.Drawing.Color]::DarkOrange; $status.Text=$check.message; $tu.Text='user'; $ok.Enabled=$true; $skip.Enabled=$true; $tp.Focus(); $tp.SelectAll()
         }elseif($check.kind -eq 'rejected'){
           $status.ForeColor=[System.Drawing.Color]::DarkRed; $status.Text='❌ كلمة مرور المودم غير صحيحة أو اسم المستخدم غير صحيح. لم تُحفظ الكلمة الخاطئة ولم تتغير المحفوظة الحالية. صحّحها ثم اضغط «فحص وحفظ وتفعيل الحظر» مرة أخرى. انتبه: تكرار الخطأ قد يقفل المودم الدخول نحو دقيقة.'
           $ok.Enabled=$true; $skip.Enabled=$true; $tp.Focus(); $tp.SelectAll()
@@ -215,7 +217,7 @@ function Read-RawHttpExact($stream,[int]$count){
 }
 function Invoke-RawHttp($sess,$method,$path,$body,$cookie,$referer){
   $bodyBytes=New-Object byte[] 0; if($null -ne $body){ $bodyBytes=[Text.Encoding]::UTF8.GetBytes([string]$body) }
-  $lines=@(($method+' '+$path+' HTTP/1.1'),('Host: '+$sess.gateway),'Connection: keep-alive','User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36','Accept: text/html,application/xhtml+xml,*/*;q=0.8','Accept-Language: en','Pragma: no-cache','Cache-Control: no-cache')
+  $lines=@(($method+' '+$path+' HTTP/1.1'),('Host: '+$sess.gateway),'Connection: keep-alive','User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36','Accept: text/html,application/xhtml+xml,*/*;q=0.8','Accept-Language: en','Accept-Encoding: gzip, deflate','Pragma: no-cache','Cache-Control: no-cache')
   if($referer){ $lines+=('Referer: '+$referer); $lines+=('Origin: http://'+$sess.gateway) }
   if($cookie){ $lines+=('Cookie: '+$cookie) }
   if($method -eq 'POST'){ $lines+='Content-Type: application/x-www-form-urlencoded'; $lines+=('Content-Length: '+$bodyBytes.Length) }
@@ -229,7 +231,7 @@ function Invoke-RawHttp($sess,$method,$path,$body,$cookie,$referer){
   while($true){ $line=Read-RawHttpLine $sess.stream; if(-not $line){ break }
     $i=$line.IndexOf(':'); if($i -gt 0){ $k=$line.Substring(0,$i).Trim().ToLower(); $v=$line.Substring($i+1).Trim()
       if($headers.ContainsKey($k)){ $headers[$k]=$headers[$k]+'; '+$v }else{ $headers[$k]=$v } } }
-  $bodyOut=''
+  $bodyBytes=New-Object byte[] 0
   if($headers['transfer-encoding'] -and $headers['transfer-encoding'] -match 'chunked'){
     $all=New-Object Collections.Generic.List[byte]
     while($true){ $sizeLine=(Read-RawHttpLine $sess.stream).Trim(); $size=0
@@ -237,38 +239,118 @@ function Invoke-RawHttp($sess,$method,$path,$body,$cookie,$referer){
       if($size -eq 0){ while($true){ $t=Read-RawHttpLine $sess.stream; if(-not $t){break} }; break }
       $chunk=Read-RawHttpExact $sess.stream $size; $all.AddRange($chunk)
       $crlf=Read-RawHttpExact $sess.stream 2 }
-    $bodyOut=[Text.Encoding]::UTF8.GetString($all.ToArray())
+    $bodyBytes=$all.ToArray()
   }elseif($headers['content-length']){
     $len=[int]$headers['content-length']
-    if($len -gt 0){ $bodyOut=[Text.Encoding]::UTF8.GetString((Read-RawHttpExact $sess.stream $len)) }
+    if($len -gt 0){ $bodyBytes=Read-RawHttpExact $sess.stream $len }
   }
+  $rawLen=$bodyBytes.Length
+  if($bodyBytes.Length -gt 0 -and $headers['content-encoding'] -match 'gzip|deflate'){
+    try{
+      $ms=New-Object IO.MemoryStream(,$bodyBytes)
+      $zs=if($headers['content-encoding'] -match 'gzip'){ New-Object IO.Compression.GZipStream($ms,[IO.Compression.CompressionMode]::Decompress) }else{ New-Object IO.Compression.DeflateStream($ms,[IO.Compression.CompressionMode]::Decompress) }
+      $out=New-Object IO.MemoryStream; $zs.CopyTo($out); $bodyBytes=$out.ToArray(); $zs.Close(); $ms.Close()
+    }catch{ Log ('modem body decompress failed: '+$_.Exception.Message) }
+  }
+  $bodyOut=[Text.Encoding]::UTF8.GetString($bodyBytes)
   $setCookie=''; if($headers['set-cookie']){ $setCookie=[string]$headers['set-cookie'] }
   if($setCookie -match '(Cookie=[^;]+)'){ $sess.cookie=$Matches[1] }
-  return [PSCustomObject]@{status=$status;headers=$headers;body=$bodyOut;setCookie=$setCookie}
+  return [PSCustomObject]@{status=$status;headers=$headers;body=$bodyOut;bodyLength=$bodyBytes.Length;rawLength=$rawLen;contentType=[string]$headers['content-type'];server=[string]$headers['server'];setCookie=$setCookie}
+}
+function Resolve-ModemPath($current,$href,$gateway){
+  # Same-gateway relative/absolute links only; never follow off-box.
+  if(-not $href){ return '' }
+  $h=([string]$href).Trim().Trim('"').Trim("'")
+  if(-not $h -or $h -match '^(?i)(javascript:|data:|mailto:|#)'){ return '' }
+  $h=($h -split '#')[0]
+  if($h -match '^https?://([^/]+)(/.*)?$'){
+    if($Matches[1] -ne $gateway){ return '' }
+    $h=if($Matches[2]){$Matches[2]}else{'/'}
+  }elseif($h.StartsWith('//')){ return '' }
+  elseif(-not $h.StartsWith('/')){
+    $dir=$current.Substring(0,$current.LastIndexOf('/')+1); $h=$dir+$h
+  }
+  # Normalise ./ and ../ segments without leaving the gateway root.
+  $parts=@(); foreach($seg in ($h -split '/')){ if($seg -eq '' -or $seg -eq '.'){continue}; if($seg -eq '..'){ if($parts.Count -gt 0){$parts=$parts[0..($parts.Count-2)]}; continue }; $parts+=$seg }
+  $path='/'+($parts -join '/')
+  if($h.EndsWith('/') -and -not $path.EndsWith('/')){ $path+='/' }
+  return $path
+}
+function Get-ModemPageLinks($body,$current,$gateway){
+  $links=@()
+  foreach($m in [regex]::Matches([string]$body,'(?is)<meta[^>]+http-equiv\s*=\s*["'']?refresh["'']?[^>]+content\s*=\s*["''][^"'']*?url\s*=\s*([^"''\s>]+)')){ $links+=$m.Groups[1].Value }
+  foreach($m in [regex]::Matches([string]$body,'(?is)<(?:frame|iframe)[^>]+src\s*=\s*["'']([^"'']+)["'']')){ $links+=$m.Groups[1].Value }
+  foreach($m in [regex]::Matches([string]$body,'(?is)(?:window\.location(?:\.href)?|location\.href|location\.replace|document\.location)\s*(?:=|\()\s*["'']([^"'']+)["'']')){ $links+=$m.Groups[1].Value }
+  $out=@(); foreach($l in $links){ $p=Resolve-ModemPath $current $l $gateway; if($p -and $out -notcontains $p){ $out+=$p } }
+  return $out
+}
+function Get-OptiXstarMarkers($body,$headers){
+  $hay=[string]$body; $found=@()
+  $defs=@(
+    @('model','(?i)(LG8245X6-10|LG8245X6|HG8245X6|EG8145X6|HG8145X6|HN8145X6)'),
+    @('optixstar','(?i)optixstar'),@('echolife','(?i)echolife'),
+    @('txt_Username','txt_Username'),@('txt_Password','txt_Password'),
+    @('GetRandCount','GetRandCount'),@('safelogin','(?i)safelogin'),
+    @('login.cgi','login\.cgi'),@('login.asp','login\.asp'),
+    @('errlogin','(?i)errlogin'),@('hwonttoken','hwonttoken'),
+    @('X_HW_Token','X_HW_Token'),@('RndSecurityFormat','RndSecurityFormat'),
+    @('frameset','(?i)<frameset'),@('meta-refresh','(?i)http-equiv\s*=\s*["'']?refresh'))
+  foreach($d in $defs){ if($hay -match $d[1]){ $found+=$d[0] } }
+  if($headers -and [string]$headers['server'] -match '(?i)huawei|optixstar|echolife'){ $found+='server-huawei' }
+  if($headers -and [string]$headers['set-cookie'] -match '(?i)Cookie=sid=|Language:'){ $found+='cookie-optixstar' }
+  return $found
 }
 function Get-OptiXstarFingerprint($gateway){
-  # Read-only fingerprint of the Huawei OptiXstar/ONT .asp interface
-  # (LG8245X6-10 seen live 2026-12-17: /index.asp, account user,
-  # "Network connection status: normal"). No password is sent here.
-  $sess=$null
+  # Read-only fingerprint of the Huawei OptiXstar/ONT .asp interface.
+  # Live lesson 2026-12-17: unauthenticated /index.asp on the Zain
+  # LG8245X6-10 may be only a frameset/refresh shell whose login page
+  # carries the model markers, so follow same-gateway frame/meta/JS
+  # links and probe the documented login paths. No password is sent.
+  $sess=$null; $diag=@(); $allBody=''; $markers=@(); $model=''; $reachable=$false
   try{
     $sess=New-RawHttpSession $gateway
-    $r=Invoke-RawHttp $sess 'GET' '/index.asp' $null $null $null
-    $hops=0
-    while(($r.status -eq 301 -or $r.status -eq 302 -or $r.status -eq 303) -and $r.headers['location'] -and $hops -lt 3){
-      $loc=[string]$r.headers['location']
-      if($loc -match '^https?://[^/]+(/.*)$'){ $loc=$Matches[1] }
-      if(-not $loc.StartsWith('/')){ $loc='/'+$loc }
-      $r=Invoke-RawHttp $sess 'GET' $loc $null $sess.cookie ('http://'+$gateway+'/index.asp'); $hops++
+    $queue=@('/index.asp','/','/login.asp','/html/login.asp','/asp/login.asp')
+    $visited=@{}; $requests=0
+    while($queue.Count -gt 0 -and $requests -lt 10){
+      $path=$queue[0]; if($queue.Count -gt 1){$queue=$queue[1..($queue.Count-1)]}else{$queue=@()}
+      if($visited.ContainsKey($path)){ continue }; $visited[$path]=$true
+      try{
+        $r=Invoke-RawHttp $sess 'GET' $path $null $sess.cookie ('http://'+$gateway+'/')
+      }catch{
+        $diag+=($path+' error='+($_.Exception.Message -replace '\s+',' '))
+        if(-not $reachable){ throw }
+        break
+      }
+      $reachable=$true; $requests++
+      $hops=0
+      while(($r.status -in @(301,302,303,307,308)) -and $r.headers['location'] -and $hops -lt 3){
+        $loc=Resolve-ModemPath $path ([string]$r.headers['location']) $gateway
+        if(-not $loc){ break }
+        $diag+=($path+' -> '+$loc+' status='+$r.status)
+        $path=$loc; $visited[$path]=$true
+        $r=Invoke-RawHttp $sess 'GET' $path $null $sess.cookie ('http://'+$gateway+'/'); $requests++; $hops++
+      }
+      $body=[string]$r.body; $allBody+=("`n<!-- "+$path+" -->`n"+$body)
+      $found=@(Get-OptiXstarMarkers $body $r.headers)
+      foreach($f in $found){ if($markers -notcontains $f){ $markers+=$f } }
+      if(-not $model -and $body -match '(?i)(LG8245X6-10|LG8245X6|HG8245X6|EG8145X6|HG8145X6|HN8145X6)'){ $model=$Matches[1].ToUpper() }
+      $cookieNames=@(); if($r.setCookie){ foreach($m in [regex]::Matches([string]$r.setCookie,'([A-Za-z0-9_-]+)=')){ if($cookieNames -notcontains $m.Groups[1].Value){$cookieNames+=$m.Groups[1].Value} } }
+      $diag+=($path+' status='+$r.status+' type='+$r.contentType+' len='+$r.bodyLength+' raw='+$r.rawLength+' server='+$r.server+' cookies='+($cookieNames -join ',')+' markers='+($found -join ','))
+      $strong=($model -or ($markers -contains 'txt_Username') -or ($markers -contains 'GetRandCount') -or ($markers -contains 'safelogin') -or ($markers -contains 'login.cgi') -or ($markers -contains 'optixstar'))
+      if($strong){ break }
+      $links=@(Get-ModemPageLinks $body $path $gateway)
+      # Follow discovered frame/refresh/login links before blind probes.
+      $queue=@($links | Where-Object { -not $visited.ContainsKey($_) }) + @($queue | Where-Object { $links -notcontains $_ })
     }
-    $body=[string]$r.body
-    $isOptix=($body -match 'LG8245X6|OptiXstar|txt_Username|GetRandCount|safelogin|login\.cgi')
-    $model=''; if($body -match '(LG8245X6-10|LG8245X6|HG8245X6|EG8145X6|HG8145X6)'){ $model=$Matches[1] }
-    if(-not $isOptix){ Close-RawHttpSession $sess; return [PSCustomObject]@{reachable=$true;isOptix=$false;model='';session=$null;body=$body;detail='no OptiXstar fingerprint'} }
-    return [PSCustomObject]@{reachable=$true;isOptix=$true;model=$model;session=$sess;body=$body;detail='OptiXstar fingerprint'}
+    $isOptix=[bool]($model -or ($markers -contains 'optixstar') -or ($markers -contains 'txt_Username') -or ($markers -contains 'GetRandCount') -or ($markers -contains 'safelogin') -or ($markers -contains 'login.cgi') -or (($markers -contains 'login.asp') -and ($markers -contains 'txt_Password')))
+    if(-not $isOptix){
+      Close-RawHttpSession $sess
+      return [PSCustomObject]@{reachable=$reachable;isOptix=$false;model='';session=$null;body=$allBody;markers=$markers;diagnostics=$diag;detail='no OptiXstar fingerprint: '+($diag -join ' | ')}
+    }
+    return [PSCustomObject]@{reachable=$true;isOptix=$true;model=$model;session=$sess;body=$allBody;markers=$markers;diagnostics=$diag;detail='OptiXstar fingerprint markers='+($markers -join ',')}
   }catch{
     Close-RawHttpSession $sess
-    return [PSCustomObject]@{reachable=$false;isOptix=$false;model='';session=$null;body='';detail=$_.Exception.Message}
+    return [PSCustomObject]@{reachable=$reachable;isOptix=$false;model=$model;session=$null;body=$allBody;markers=$markers;diagnostics=$diag;detail=$_.Exception.Message}
   }
 }
 function Disconnect-OptiXstar($sess,$indexBody){
@@ -355,11 +437,17 @@ function Test-ModemLogin($cred){
   $net=Get-NetInfo
   if(-not $net.gateway){ return [PSCustomObject]@{ok=$false;kind='unreachable';message='⚠️ تعذر الوصول إلى المودم: لم يُعرف عنوان بوابته من الشبكة الحالية، فلم نتحقق من كلمة المرور ولم تُحفظ. يبدو أن الكمبيوتر على شبكة أخرى أو غير متصل بشبكة البيت؛ اتصل بشبكة البيت نفسها ثم أعد المحاولة، أو تخطَّ الآن.'} }
   $fp=Get-OptiXstarFingerprint $net.gateway
+  Log ('optixstar fingerprint diag: '+($fp.diagnostics -join ' | '))
   if(-not $fp.reachable){
     Log ('modem fingerprint unreachable: '+$fp.detail)
     return [PSCustomObject]@{ok=$false;kind='unreachable';message=('⚠️ المودم لا يستجب على عنوان بوابته ('+$net.gateway+') من هذا الكمبيوتر، فلم نتحقق من كلمة المرور ولم تُحفظ ولا نقول إنها خاطئة. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها لا بشبكة أخرى، وأن المودم مشغّل، ثم أعد المحاولة، أو تخطَّ الآن.')}
   }
   if($fp.isOptix){
+    $knownModel=$(if($fp.model){$fp.model}else{'OptiXstar'})
+    if($cred.user -eq 'admin'){
+      Close-RawHttpSession $fp.session
+      return [PSCustomObject]@{ok=$false;kind='wrong-username';model=$knownModel;message=('⚠️ تعرّفنا على مودم '+$knownModel+'، وحساب دخول لوحته الظاهر هو user لا admin، فلم نجرّب الدخول حتى لا تُستهلك محاولة وقد تقفل اللوحة. غيّرنا اسم المستخدم إلى user؛ اضغط «فحص وحفظ وتفعيل الحظر» مرة أخرى بنفس كلمة المرور.')}
+    }
     $o=Test-OptiXstarLogin $net.gateway $cred $fp
     if($o.ok -or $o.kind -eq 'rejected'){ return $o }
     Log ('optixstar login check '+$o.kind+': '+$o.detail)
@@ -380,6 +468,7 @@ function Get-ModemIdentity($gateway){
   $id=[PSCustomObject]@{brand='';model='';family='';gateway=[string]$gateway;supportLevel='unknown';reachable=$false}
   if(-not $gateway){ $id.supportLevel='unreachable'; return $id }
   $fp=Get-OptiXstarFingerprint $gateway
+  Log ('modem identity fingerprint diag: '+($fp.diagnostics -join ' | '))
   if($fp.isOptix){
     $id.brand='Huawei'; $id.model=$(if($fp.model){$fp.model}else{'OptiXstar'})
     $id.family='OptiXstar'; $id.supportLevel='partial'; $id.reachable=$true
@@ -564,7 +653,7 @@ function Execute-Command($cmd){
   }
   if($type -eq 'check_modem_support'){
     $net=Get-NetInfo; $mid=Get-ModemIdentity $net.gateway
-    $scan=[PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-7';scannedAt=$now;gatewayIp=$net.gateway;modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;devices=@()}
+    $scan=[PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-8';scannedAt=$now;gatewayIp=$net.gateway;modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;devices=@()}
     $label=($mid.brand+' '+$mid.model).Trim()
     return [PSCustomObject]@{id=[string]$cmd.id;status='succeeded';finishedAt=$now;result=$(if($label){'تعرّف مساعد المنزل على مودمك: '+$label+' (دون أي كلمة مرور).'}else{'تعذر تعرف مساعد المنزل على طراز المودم من هذا الكمبيوتر، دون أي كلمة مرور.'});evidence=('بصمة لوحة المودم قراءة فقط على بوابة '+$net.gateway+'، مستوى الدعم '+$mid.supportLevel+'.');scan=($scan|ConvertTo-Json -Depth 6 -Compress)}
   }
@@ -614,7 +703,7 @@ if($env:HOME_AGENT_MODE -ne 'hidden'){
 }
 # Hidden background loop. No window, no tray icon; stop only from platform.
 $created=$false
-$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v7'),[ref]$created)
+$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v8'),[ref]$created)
 if(-not $created){ Log 'another copy already running; exiting'; exit 0 }
 Log 'started hidden'
 while($true){
@@ -645,7 +734,7 @@ while($true){
     }
     if($results.Count -gt 30){ $results=@($results|Select-Object -Last 30) }
     $net=Get-NetInfo; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-7')}
+    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-8')}
     if($changed){ $fields.resultsJson=FsStr ($results|ConvertTo-Json -Depth 8 -Compress) }
     Patch-Agent $fields
   }catch{ Log ('loop error: '+$_.Exception.Message) }
