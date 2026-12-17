@@ -1,4 +1,4 @@
-// 1.19.18: LG8245X6-10 (Huawei OptiXstar, Zain) login + MAC filter.
+// 1.19.19: LG8245X6-10 (Huawei OptiXstar, Zain) login + MAC filter.
 // Fixture simulation of the modem .asp interface, including the X6
 // behaviour where the one-time token is bound to the TCP connection
 // that requested it, plus static checks that home-agent-11 implements
@@ -7,10 +7,10 @@ const fs=require('fs'),assert=require('assert'),net=require('net');
 const idx=fs.readFileSync(__dirname+'/../index.html','utf8');
 const batBuf=fs.readFileSync(__dirname+'/../assistant/home-agent.bat');
 const bat=batBuf.toString('utf8');
-assert(idx.includes('APP_VERSION="1.19.18"'),'portal version');
-assert(idx.includes('assistant/home-agent.bat?v=1.19.18'),'fresh agent download');
+assert(idx.includes('APP_VERSION="1.19.19"'),'portal version');
+assert(idx.includes('assistant/home-agent.bat?v=1.19.19'),'fresh agent download');
 assert(idx.includes('BLOCK_AGENT_MIN_VERSION=9'),'preflight requires home-agent-9 unified');
-assert(bat.includes("agentVersion=(FsStr 'home-agent-12')"),'agent 7');
+assert(bat.includes("agentVersion=(FsStr 'home-agent-13')"),'agent 7');
 assert(bat.includes('HomeAgent-v8'),'mutex v7');
 assert(batBuf.toString('binary').split('\n').every((l,i,a)=>i===a.length-1||l.endsWith('\r')),'CRLF preserved');
 for(const s of ['function Get-OptiXstarFingerprint','function Connect-OptiXstar','function Test-OptiXstarLogin',
@@ -158,5 +158,5 @@ async function loginAttempt(port,user,pass){
   a.c.close(); server.close();
   // Unreachable modem: connection refused is its own kind, never "wrong password".
   await assert.rejects(rawClient(port),'unreachable fixture refuses');
-  console.log('1.19.18 OptiXstar LG8245X6-10 fixture OK');
+  console.log('1.19.19 OptiXstar LG8245X6-10 fixture OK');
 })().catch(e=>{console.error(e);process.exit(1);});
