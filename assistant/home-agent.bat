@@ -98,6 +98,9 @@ function Scan-Network{
     $base=$Matches[1];$pings=@()
     foreach($i in 1..254){$p=New-Object Net.NetworkInformation.Ping;$pings+=$p.SendPingAsync("$base.$i",600)}
     try{[Threading.Tasks.Task]::WaitAll($pings,5000)|Out-Null}catch{}
+    # Ping the modem/gateway itself explicitly so it appears in ARP as the
+    # gateway device (its own row in the portal), not only the clients.
+    if($net.gateway){ try{ $gp=New-Object Net.NetworkInformation.Ping; $gp.Send($net.gateway,800)|Out-Null }catch{} }
     $seen=@{}
     foreach($line in (arp -a)){
       if($line -match '^\s*(\d+\.\d+\.\d+\.\d+)\s+([0-9a-fA-F-]{17})\s+'){
@@ -112,7 +115,7 @@ function Scan-Network{
   }
   $gw=$devices|Where-Object{$_.role -eq 'gateway'}|Select-Object -First 1
   $mid=Get-ModemIdentity $net.gateway
-  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-9';modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
+  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-10';modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
 }
 
 $CredFile=Join-Path $InstallDir 'modem-cred.txt'
@@ -668,7 +671,7 @@ function Execute-Command($cmd){
   }
   if($type -eq 'check_modem_support'){
     $net=Get-NetInfo; $mid=Get-ModemIdentity $net.gateway
-    $scan=[PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-9';scannedAt=$now;gatewayIp=$net.gateway;modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;devices=@()}
+    $scan=[PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-10';scannedAt=$now;gatewayIp=$net.gateway;modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;devices=@()}
     $label=($mid.brand+' '+$mid.model).Trim()
     return [PSCustomObject]@{id=[string]$cmd.id;status='succeeded';finishedAt=$now;result=$(if($label){'تعرّف مساعد المنزل على مودمك: '+$label+' (دون أي كلمة مرور).'}else{'تعذر تعرف مساعد المنزل على طراز المودم من هذا الكمبيوتر، دون أي كلمة مرور.'});evidence=('بصمة لوحة المودم قراءة فقط على بوابة '+$net.gateway+'، مستوى الدعم '+$mid.supportLevel+'.');scan=($scan|ConvertTo-Json -Depth 6 -Compress)}
   }
@@ -721,6 +724,11 @@ $created=$false
 $mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v8'),[ref]$created)
 if(-not $created){ Log 'another copy already running; exiting'; exit 0 }
 Log 'started hidden'
+# home-agent-10: scan IMMEDIATELY on first run after install/update, then
+# every 180s with the heartbeat, and right after a block/unblock. Before
+# this, heartbeat ran every 20s but scanning only happened on a discover
+# command at linking time, so the portal kept a stale pre-reset snapshot.
+$lastScanAt=$null; $scanIntervalSec=180
 while($true){
   try{
     $hbNow=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
@@ -737,19 +745,34 @@ while($true){
     $commands=@(); if($doc.commandsJson){ try{$commands=@($doc.commandsJson|ConvertFrom-Json)}catch{} }
     $results=@(); if($doc.resultsJson){ try{$results=@($doc.resultsJson|ConvertFrom-Json)}catch{} }
     $done=@{}; foreach($r in $results){ if($r.id){$done[[string]$r.id]=$true} }
-    $changed=$false
+    $changed=$false; $forceScan=$false
     foreach($cmd in $commands){
       if($cmd.id -and -not $done.ContainsKey([string]$cmd.id)){
         $ageMin=0; try{ if($cmd.createdAt){ $ct=[DateTimeOffset]::FromUnixTimeMilliseconds([long]$cmd.createdAt); $ageMin=((Get-Date).ToUniversalTime()-$ct.UtcDateTime).TotalMinutes } }catch{ try{ $ageMin=((Get-Date).ToUniversalTime()-[DateTime]::Parse([string]$cmd.createdAt).ToUniversalTime()).TotalMinutes }catch{} }
         if($ageMin -gt 15){ $results += [PSCustomObject]@{id=[string]$cmd.id;status='failed';finishedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ');result='انتهت مهلة هذا الأمر القديم قبل تنفيذه، فلم يُنفَّذ ولم ندّعِ نجاحه. أعد المحاولة من المنصة.';evidence='أمر قديم تجاوز 15 دقيقة.'} }
-        else{ try{ $results += Execute-Command $cmd }
+        else{ try{ $results += Execute-Command $cmd; if([string]$cmd.type -eq 'block_device' -or [string]$cmd.type -eq 'unblock_device'){ $forceScan=$true } }
         catch{ Log ('command '+[string]$cmd.id+' failed: '+$_.Exception.Message); $results += [PSCustomObject]@{id=[string]$cmd.id;status='failed';finishedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ');result=('وصل الأمر إلى مساعد المنزل وهو يعمل، لكن تنفيذه تعثر. السبب: '+$_.Exception.Message);evidence='استلم المساعد الأمر ونبضته حية.'} } }
         $changed=$true
       }
     }
+    $scanDue=($null -eq $lastScanAt) -or $forceScan -or (((Get-Date)-$lastScanAt).TotalSeconds -ge $scanIntervalSec)
+    if($scanDue){
+      try{
+        $pscan=Scan-Network
+        $scanJson=($pscan|ConvertTo-Json -Depth 6 -Compress)
+        if($scanJson.Length -le 45000){
+          # One fixed-id entry replaced each scan: no new Firestore field,
+          # no results flooding; the portal dedupes by scannedAt.
+          $results=@($results|Where-Object{ [string]$_.id -ne 'periodic-scan' })
+          $results += [PSCustomObject]@{id='periodic-scan';status='succeeded';finishedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ');result='مسح دوري تلقائي للأجهزة من مساعد المنزل.';evidence=('شبكة «'+$pscan.ssid+'»، '+@($pscan.devices).Count+' جهازاً، وقت الفحص '+$pscan.scannedAt+'.');scan=$scanJson}
+          $changed=$true; Log ('periodic scan devices='+@($pscan.devices).Count+' gateway='+$pscan.gatewayIp)
+        } else { Log ('periodic scan skipped: scan json too large '+$scanJson.Length) }
+        $lastScanAt=Get-Date
+      }catch{ Log ('periodic scan error: '+$_.Exception.Message); $lastScanAt=Get-Date }
+    }
     if($results.Count -gt 30){ $results=@($results|Select-Object -Last 30) }
     $net=Get-NetInfo; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-9')}
+    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-10')}
     if($changed){ $fields.resultsJson=FsStr ($results|ConvertTo-Json -Depth 8 -Compress) }
     Patch-Agent $fields
   }catch{ Log ('loop error: '+$_.Exception.Message) }

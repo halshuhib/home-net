@@ -1,10 +1,10 @@
-// اختبار 1.19.10: صفحة «شبكتي وأجهزتي» بثلاث خطوات وحالة واحدة،
+// اختبار 1.19.15: صفحة «شبكتي وأجهزتي» بثلاث خطوات وحالة واحدة،
 // وقوائم عمودية مجمّعة من أعلى لأسفل مع «خيارات إضافية» مطوية.
 // node tests/simple-portal-nav-test.js
 "use strict";
 const fs = require("fs"), path = require("path"), assert = require("assert"), vm = require("vm");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-assert(html.includes('var APP_VERSION="1.19.10"'), "version 1.19.10");
+assert(html.includes('var APP_VERSION="1.19.15"'), "version 1.19.15");
 assert(!html.includes('class="tabs"'), "no horizontal tabs remain");
 assert(html.includes(".portal-layout") && html.includes("flex-direction:column"), "vertical nav css");
 assert(html.includes("homeAgentSlot"), "green button slot in simple page");
@@ -56,7 +56,7 @@ let app = els.app.innerHTML;
 ["🏠 شبكتي وأجهزتي", "الحالة: غير مربوطة بعد",
  "اضغط الزر الأخضر أسفل",
  "افتح الملف المنزّل بنقرتين على ويندوز متصل بشبكة البيت",
- "أجهزتك تظهر هنا — اعتمد ما تعرفه", "homeAgentSlot", "لا أجهزة معروفة بعد"]
+ "أجهزتك تظهر هنا — اعتمد ما تعرفه", "homeAgentSlot", "تعمل الآن (0)", "ساكنة (0)", "المودم / بوابة الشبكة"]
   .forEach(x => assert(app.includes(x), "simple unlinked missing " + x));
 assert.strictEqual((app.match(/<li>/g) || []).length >= 3, true, "three steps");
 // القوائم: مجموعات بترتيب منطقي من أعلى لأسفل، والمتقدم مطوي
@@ -87,7 +87,7 @@ S.commands = [{ id: "c1", type: "block_device", status: "pending", homeId: "home
   label: "حظر جوال حسين", payload: { deviceId: "d1", mac: "AA:BB:CC:DD:EE:01" },
   createdAt: new Date().toISOString(), deadlineAt: Date.now() + 60000 }];
 sandbox.render(); app = els.app.innerHTML;
-["الحالة: ✅ مربوطة", "أجهزة جديدة بانتظار اعتمادك", "approveDevice('d2')",
+["الحالة: ✅ مربوطة", "بانتظار الاعتماد", "تعمل الآن", "ساكنة", "المودم / بوابة الشبكة", "تحديث الأجهزة الآن", "approveDevice('d2')",
  "rejectDevice('d2')", "toggleBlock('d1')", "حظر الجهاز",
  "سجل الأحداث", "آخر 5 أحداث فقط، مجمعة حسب الجهاز", "طلب الحظر مسجل — لم يُحظر بعد"]
   .forEach(x => assert(app.includes(x), "simple linked missing " + x));
