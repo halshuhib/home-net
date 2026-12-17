@@ -112,7 +112,7 @@ function Scan-Network{
   }
   $gw=$devices|Where-Object{$_.role -eq 'gateway'}|Select-Object -First 1
   $mid=Get-ModemIdentity $net.gateway
-  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-8';modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
+  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-9';modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
 }
 
 $CredFile=Join-Path $InstallDir 'modem-cred.txt'
@@ -281,6 +281,7 @@ function Get-ModemPageLinks($body,$current,$gateway){
   foreach($m in [regex]::Matches([string]$body,'(?is)<meta[^>]+http-equiv\s*=\s*["'']?refresh["'']?[^>]+content\s*=\s*["''][^"'']*?url\s*=\s*([^"''\s>]+)')){ $links+=$m.Groups[1].Value }
   foreach($m in [regex]::Matches([string]$body,'(?is)<(?:frame|iframe)[^>]+src\s*=\s*["'']([^"'']+)["'']')){ $links+=$m.Groups[1].Value }
   foreach($m in [regex]::Matches([string]$body,'(?is)(?:window\.location(?:\.href)?|location\.href|location\.replace|document\.location)\s*(?:=|\()\s*["'']([^"'']+)["'']')){ $links+=$m.Groups[1].Value }
+  foreach($m in [regex]::Matches([string]$body,'(?is)<a[^>]+href\s*=\s*["'']([^"'']+)["'']')){ $links+=$m.Groups[1].Value }
   $out=@(); foreach($l in $links){ $p=Resolve-ModemPath $current $l $gateway; if($p -and $out -notcontains $p){ $out+=$p } }
   return $out
 }
@@ -302,56 +303,64 @@ function Get-OptiXstarMarkers($body,$headers){
 }
 function Get-OptiXstarFingerprint($gateway){
   # Read-only fingerprint of the Huawei OptiXstar/ONT .asp interface.
-  # Live lesson 2026-12-17: unauthenticated /index.asp on the Zain
-  # LG8245X6-10 may be only a frameset/refresh shell whose login page
-  # carries the model markers, so follow same-gateway frame/meta/JS
-  # links and probe the documented login paths. No password is sent.
-  $sess=$null; $diag=@(); $allBody=''; $markers=@(); $model=''; $reachable=$false
-  try{
-    $sess=New-RawHttpSession $gateway
-    $queue=@('/index.asp','/','/login.asp','/html/login.asp','/asp/login.asp')
-    $visited=@{}; $requests=0
-    while($queue.Count -gt 0 -and $requests -lt 10){
-      $path=$queue[0]; if($queue.Count -gt 1){$queue=$queue[1..($queue.Count-1)]}else{$queue=@()}
-      if($visited.ContainsKey($path)){ continue }; $visited[$path]=$true
-      try{
-        $r=Invoke-RawHttp $sess 'GET' $path $null $sess.cookie ('http://'+$gateway+'/')
-      }catch{
-        $diag+=($path+' error='+($_.Exception.Message -replace '\s+',' '))
-        if(-not $reachable){ throw }
-        break
-      }
-      $reachable=$true; $requests++
+  # Live log 2026-12-17T19:49:17 (home-agent-9): unauthenticated
+  # /index.asp answered 403 (602 bytes, no markers) and the modem then
+  # CLOSED the shared TCP connection, so the next probe on the same
+  # socket failed on Write and the old catch broke the loop before
+  # /login.asp was ever tried. Fix: login paths first, a FRESH TCP
+  # session per probe path, and no break on a single path error - every
+  # remaining path and discovered link is still tried. Only the session
+  # whose page carries a strong fingerprint is kept, so GetRandCount /
+  # login.cgi / authenticated re-read still share that one connection
+  # as X6 firmware requires. No password is sent here.
+  $diag=@(); $allBody=''; $markers=@(); $model=''; $reachable=$false
+  $forbidden=0; $responses=0; $attempted=@()
+  $queue=@('/login.asp','/html/login.asp','/asp/login.asp','/index.asp','/')
+  $visited=@{}; $requests=0
+  while($queue.Count -gt 0 -and $requests -lt 12){
+    $path=$queue[0]; if($queue.Count -gt 1){$queue=$queue[1..($queue.Count-1)]}else{$queue=@()}
+    if($visited.ContainsKey($path)){ continue }; $visited[$path]=$true; $attempted+=$path
+    $sess=$null; $keep=$false
+    try{
+      $sess=New-RawHttpSession $gateway
+      $r=Invoke-RawHttp $sess 'GET' $path $null $sess.cookie ('http://'+$gateway+'/')
+      $reachable=$true; $requests++; $responses++
       $hops=0
-      while(($r.status -in @(301,302,303,307,308)) -and $r.headers['location'] -and $hops -lt 3){
+      while(($r.status -in @(301,302,303,307,308)) -and $r.headers['location'] -and $hops -lt 3 -and $requests -lt 12){
         $loc=Resolve-ModemPath $path ([string]$r.headers['location']) $gateway
         if(-not $loc){ break }
         $diag+=($path+' -> '+$loc+' status='+$r.status)
         $path=$loc; $visited[$path]=$true
-        $r=Invoke-RawHttp $sess 'GET' $path $null $sess.cookie ('http://'+$gateway+'/'); $requests++; $hops++
+        $r=Invoke-RawHttp $sess 'GET' $path $null $sess.cookie ('http://'+$gateway+'/')
+        $requests++; $responses++; $hops++
       }
+      if($r.status -eq 403){ $forbidden++ }
       $body=[string]$r.body; $allBody+=("`n<!-- "+$path+" -->`n"+$body)
       $found=@(Get-OptiXstarMarkers $body $r.headers)
       foreach($f in $found){ if($markers -notcontains $f){ $markers+=$f } }
       if(-not $model -and $body -match '(?i)(LG8245X6-10|LG8245X6|HG8245X6|EG8145X6|HG8145X6|HN8145X6)'){ $model=$Matches[1].ToUpper() }
       $cookieNames=@(); if($r.setCookie){ foreach($m in [regex]::Matches([string]$r.setCookie,'([A-Za-z0-9_-]+)=')){ if($cookieNames -notcontains $m.Groups[1].Value){$cookieNames+=$m.Groups[1].Value} } }
       $diag+=($path+' status='+$r.status+' type='+$r.contentType+' len='+$r.bodyLength+' raw='+$r.rawLength+' server='+$r.server+' cookies='+($cookieNames -join ',')+' markers='+($found -join ','))
-      $strong=($model -or ($markers -contains 'txt_Username') -or ($markers -contains 'GetRandCount') -or ($markers -contains 'safelogin') -or ($markers -contains 'login.cgi') -or ($markers -contains 'optixstar'))
-      if($strong){ break }
+      $strong=($model -or ($markers -contains 'txt_Username') -or ($markers -contains 'GetRandCount') -or ($markers -contains 'safelogin') -or ($markers -contains 'login.cgi') -or ($markers -contains 'optixstar') -or (($markers -contains 'login.asp') -and ($markers -contains 'txt_Password')))
+      if($strong){
+        $keep=$true
+        return [PSCustomObject]@{reachable=$true;isOptix=$true;refused=$false;forbiddenCount=$forbidden;attemptedPaths=$attempted;model=$model;session=$sess;body=$allBody;markers=$markers;diagnostics=$diag;detail='OptiXstar fingerprint markers='+($markers -join ',')}
+      }
+      # Inspect even a 403 body for same-gateway links before moving on;
+      # a 403 alone never proves the model.
       $links=@(Get-ModemPageLinks $body $path $gateway)
-      # Follow discovered frame/refresh/login links before blind probes.
       $queue=@($links | Where-Object { -not $visited.ContainsKey($_) }) + @($queue | Where-Object { $links -notcontains $_ })
+    }catch{
+      $diag+=($path+' error='+($_.Exception.Message -replace '\s+',' '))
+      # One dead path/connection never stops the remaining probes.
+      continue
+    }finally{
+      if(-not $keep){ Close-RawHttpSession $sess }
     }
-    $isOptix=[bool]($model -or ($markers -contains 'optixstar') -or ($markers -contains 'txt_Username') -or ($markers -contains 'GetRandCount') -or ($markers -contains 'safelogin') -or ($markers -contains 'login.cgi') -or (($markers -contains 'login.asp') -and ($markers -contains 'txt_Password')))
-    if(-not $isOptix){
-      Close-RawHttpSession $sess
-      return [PSCustomObject]@{reachable=$reachable;isOptix=$false;model='';session=$null;body=$allBody;markers=$markers;diagnostics=$diag;detail='no OptiXstar fingerprint: '+($diag -join ' | ')}
-    }
-    return [PSCustomObject]@{reachable=$true;isOptix=$true;model=$model;session=$sess;body=$allBody;markers=$markers;diagnostics=$diag;detail='OptiXstar fingerprint markers='+($markers -join ',')}
-  }catch{
-    Close-RawHttpSession $sess
-    return [PSCustomObject]@{reachable=$reachable;isOptix=$false;model=$model;session=$null;body=$allBody;markers=$markers;diagnostics=$diag;detail=$_.Exception.Message}
   }
+  $refused=[bool]($reachable -and $responses -gt 0 -and $forbidden -eq $responses)
+  $detail=if($refused){'modem refused every fingerprint page with 403: '+($diag -join ' | ')}else{'no OptiXstar fingerprint: '+($diag -join ' | ')}
+  return [PSCustomObject]@{reachable=$reachable;isOptix=$false;refused=$refused;forbiddenCount=$forbidden;attemptedPaths=$attempted;model='';session=$null;body=$allBody;markers=$markers;diagnostics=$diag;detail=$detail}
 }
 function Disconnect-OptiXstar($sess,$indexBody){
   # Best-effort logout so the check does not hold the modem session
@@ -442,6 +451,10 @@ function Test-ModemLogin($cred){
     Log ('modem fingerprint unreachable: '+$fp.detail)
     return [PSCustomObject]@{ok=$false;kind='unreachable';message=('⚠️ المودم لا يستجب على عنوان بوابته ('+$net.gateway+') من هذا الكمبيوتر، فلم نتحقق من كلمة المرور ولم تُحفظ ولا نقول إنها خاطئة. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها لا بشبكة أخرى، وأن المودم مشغّل، ثم أعد المحاولة، أو تخطَّ الآن.')}
   }
+  if($fp.refused){
+    Log ('modem fingerprint refused 403 on all paths: '+($fp.attemptedPaths -join ','))
+    return [PSCustomObject]@{ok=$false;kind='unsupported';message=('⚠️ استجاب مودمك على عنوان بوابته ('+$net.gateway+') لكنه رفض صفحات التعرّف من مساعد المنزل (403) وأغلق الاتصال، فلم نتحقق من كلمة المرور ولم تُحفظ ولا نقول إنها خاطئة، ولن نطلب منك اسم الطراز. سيُرسل طلب دعم تقني تلقائياً من فحص الشبكة ببيانات تقنية فقط دون أي كلمة مرور. الخطوة التالية: افتح لوحة المودم من متصفح هذا الكمبيوتر وتأكد أن صفحة الدخول تظهر، ثم أعد المحاولة مرة واحدة؛ إن تكرر الرفض أرسل لقطة صفحة الدخول فقط دون أي كلمة مرور، أو تخطَّ الآن.')}
+  }
   if($fp.isOptix){
     $knownModel=$(if($fp.model){$fp.model}else{'OptiXstar'})
     if($cred.user -eq 'admin'){
@@ -474,6 +487,7 @@ function Get-ModemIdentity($gateway){
     $id.family='OptiXstar'; $id.supportLevel='partial'; $id.reachable=$true
     Close-RawHttpSession $fp.session; return $id
   }
+  if($fp.refused){ $id.supportLevel='refused'; $id.reachable=$true; return $id }
   if(-not $fp.reachable){ $id.supportLevel='unreachable'; return $id }
   $id.reachable=$true; $body=[string]$fp.body
   foreach($path in @('/','/html/home.html')){
@@ -510,6 +524,7 @@ function Get-OptiXstarMacFilterState($sess){
 function Invoke-OptiXstarMacFilter($gateway,$cred,$mac,$block){
   $fp=Get-OptiXstarFingerprint $gateway
   if(-not $fp.reachable){ throw ('تعذر الوصول إلى المودم ('+$gateway+') من هذا الكمبيوتر، فلم يُنفذ الحظر. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها ثم أعد المحاولة') }
+  if($fp.refused){ throw 'المودم استجاب لكنه رفض صفحات التعرّف من مساعد المنزل (403) وأغلق الاتصال، فلم يُنفذ الحظر ولم يتغير أي إعداد. الخطوة التالية: افتح لوحة المودم من متصفح كمبيوتر البيت وتأكد أن صفحة الدخول تظهر ثم أعد المحاولة' }
   if(-not $fp.isOptix){ throw 'هذا المودم ليس من طراز OptiXstar المتوقع، فلم يُنفذ الحظر بمحول LG8245X6-10' }
   $conn=Connect-OptiXstar $gateway $cred $fp.session
   if(-not $conn.ok){
@@ -653,7 +668,7 @@ function Execute-Command($cmd){
   }
   if($type -eq 'check_modem_support'){
     $net=Get-NetInfo; $mid=Get-ModemIdentity $net.gateway
-    $scan=[PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-8';scannedAt=$now;gatewayIp=$net.gateway;modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;devices=@()}
+    $scan=[PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-9';scannedAt=$now;gatewayIp=$net.gateway;modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;devices=@()}
     $label=($mid.brand+' '+$mid.model).Trim()
     return [PSCustomObject]@{id=[string]$cmd.id;status='succeeded';finishedAt=$now;result=$(if($label){'تعرّف مساعد المنزل على مودمك: '+$label+' (دون أي كلمة مرور).'}else{'تعذر تعرف مساعد المنزل على طراز المودم من هذا الكمبيوتر، دون أي كلمة مرور.'});evidence=('بصمة لوحة المودم قراءة فقط على بوابة '+$net.gateway+'، مستوى الدعم '+$mid.supportLevel+'.');scan=($scan|ConvertTo-Json -Depth 6 -Compress)}
   }
@@ -734,7 +749,7 @@ while($true){
     }
     if($results.Count -gt 30){ $results=@($results|Select-Object -Last 30) }
     $net=Get-NetInfo; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-8')}
+    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-9')}
     if($changed){ $fields.resultsJson=FsStr ($results|ConvertTo-Json -Depth 8 -Compress) }
     Patch-Agent $fields
   }catch{ Log ('loop error: '+$_.Exception.Message) }
