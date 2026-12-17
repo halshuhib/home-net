@@ -10,13 +10,13 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وحد قبول
-ok(html.includes('APP_VERSION="1.19.19"'),'portal 1.19.19');
-ok(html.includes('assistant/home-agent.bat?v=1.19.19'),'fresh bat url');
+ok(html.includes('APP_VERSION="1.19.20"'),'portal 1.19.20');
+ok(html.includes('assistant/home-agent.bat?v=1.19.20'),'fresh bat url');
 ok(html.includes('BLOCK_AGENT_MIN_VERSION=9'),'min agent 9 unified, proven live');
 ok(html.includes('أقدم من home-agent-9'),'old agent message');
 ok(html.includes('SCAN_FRESH_MS=10*60*1000'),'freshness threshold 10 minutes unified');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-13')"),'agent 10 heartbeat');
-ok(sw.includes('home-net-v1.19.19'),'sw cache bumped');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-13')"),'agent 13 heartbeat');
+ok(sw.includes('home-net-v1.19.20'),'sw cache bumped');
 
 // المساعد: مسح فوري أول تشغيل + دوري + بعد الحظر + ping للمودم
 ok(bat.includes('$lastScanAt=$null; $scanIntervalSec=180'),'first run scan immediate, 180s interval');
