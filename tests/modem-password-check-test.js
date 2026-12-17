@@ -1,4 +1,4 @@
-// 1.19.10: فحص كلمة مرور المودم بدخول فعلي قبل الحفظ — الخاطئة لا تُحفظ
+// 1.19.11: فحص كلمة مرور المودم بدخول فعلي قبل الحفظ — الخاطئة لا تُحفظ
 // ولا تستبدل المحفوظة، والنافذة تبقى مفتوحة بالنتيجة، والنجاح برسالة ✅،
 // وتعذر الوصول/الطراز رسالة مختلفة لا تدعي أن كلمة المرور خاطئة.
 const fs=require('fs'),assert=require('assert');
@@ -6,13 +6,13 @@ const h=fs.readFileSync(__dirname+'/../index.html','utf8');
 const sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
 const batBuf=fs.readFileSync(__dirname+'/../assistant/home-agent.bat');
 const bat=batBuf.toString('utf8');
-assert(h.includes('APP_VERSION="1.19.10"'),'version 1.19.10');
-assert(h.includes('assistant/home-agent.bat?v=1.19.10'),'fresh bat download url');
-assert(sw.includes('home-net-v1.19.10'),'sw cache bumped');
-assert(h.includes('BLOCK_AGENT_MIN_VERSION=6'),'preflight requires verified-password agent');
-assert(h.includes('أقدم من home-agent-6'),'outdated message names agent 6');
-assert(bat.includes("agentVersion=(FsStr 'home-agent-6')"),'agent version 6');
-assert(bat.includes('HomeAgent-v6'),'new mutex so old copy cannot block');
+assert(h.includes('APP_VERSION="1.19.11"'),'version 1.19.11');
+assert(h.includes('assistant/home-agent.bat?v=1.19.11'),'fresh bat download url');
+assert(sw.includes('home-net-v1.19.11'),'sw cache bumped');
+assert(h.includes('BLOCK_AGENT_MIN_VERSION=7'),'preflight requires verified-password agent');
+assert(h.includes('أقدم من home-agent-7'),'outdated message names agent 7');
+assert(bat.includes("agentVersion=(FsStr 'home-agent-7')"),'agent version 7');
+assert(bat.includes('HomeAgent-v7'),'new mutex so old copy cannot block');
 assert(batBuf.toString('binary').split('\n').every((l,i,a)=>i===a.length-1||l.endsWith('\r')),'CRLF preserved');
 
 const prompt=bat.slice(bat.indexOf('function Prompt-ModemCred'),bat.indexOf('function Sha256Hex'));
@@ -42,6 +42,6 @@ assert(zte.includes("goformId='LOGIN'"),'ZTE real login attempt');
 assert(zte.includes("kind='rejected'")&&zte.includes("kind='unknown'"),'ZTE rejected vs unknown');
 const both=bat.slice(bat.indexOf('function Test-ModemLogin'),bat.indexOf('function Invoke-HuaweiMacFilter'));
 assert(both.includes("kind='unreachable'"),'unreachable distinct');
-assert(both.includes('فلا نقول إن كلمة المرور خاطئة ولم تُحفظ'),'unknown never claims password wrong');
+assert(both.includes('ولا نقول إنها خاطئة'),'unknown never claims password wrong');
 assert(both.indexOf('Test-HuaweiLogin')<both.indexOf('Test-ZteLogin'),'both adapters tried');
 console.log('modem password check OK');

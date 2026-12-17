@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.10</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.11</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -136,7 +136,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.10</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.11</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -172,7 +172,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.10";
+var APP_VERSION="1.19.11";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -915,7 +915,7 @@ var DEFAULT_SUPPORTED_ROUTERS=[
   {brand:"Huawei",brandAr:"هواوي",model:"H122-373",level:"full",note:"راوتر 5G CPE Pro — الدعم الكلي عبر البوابة الوسيطة"},
   {brand:"Huawei",brandAr:"هواوي",model:"H112-372",level:"full",note:"راوتر 5G CPE Pro — الدعم الكلي عبر البوابة الوسيطة"},
   {brand:"Huawei",brandAr:"هواوي",model:"H158-381",level:"partial",note:"طراز 5G حديث: دعم جزئي حتى اكتمال اختباره"},
-  {brand:"Huawei",brandAr:"هواوي",model:"LG8245X6-10",level:"partial",note:"Huawei OptiXstar LG8245X6-10 (مودم ألياف): دعم جزئي — قراءة وربط عبر مساعد ويندوز فقط، دون وعد بالتحكم بالمودم"},
+  {brand:"Huawei",brandAr:"هواوي",model:"LG8245X6-10",level:"partial",note:"Huawei OptiXstar LG8245X6-10 (مودم ألياف): دعم جزئي — تعرّف الطراز وفحص دخول فعلي بحساب user من home-agent-7، والحظر لا يُعلن إلا بعد إعادة قراءة قائمة فلترة MAC من المودم؛ إن لم تتحها صلاحية الحساب يفشل صراحة دون ادعاء"},
   {brand:"Huawei",brandAr:"هواوي",model:"",level:"partial",note:"أي راوتر هواوي/بروفي آخر: دعم جزئي (إعدادات ومنصة، وتنفيذ بحسب واجهته)"},
   {brand:"Brovi",brandAr:"بروفي",model:"",level:"partial",note:"أي راوتر بروفي آخر: دعم جزئي"}
 ];
@@ -2498,6 +2498,10 @@ function plansHtml(){
   </div>
   <p class="muted" style="text-align:center">الاشتراك السنوي بخصم خاص: تدفع أقل من مجموع 12 شهراً، والتوفير ظاهر في كل خطة نسبةً ومبلغاً.</p>
   ${promoBannerHtml()}
+  <div class="card" style="text-align:center;border:2px solid var(--accent2,#22c55e)">
+    <p><strong>قبل أن تشترك وتدفع:</strong> تأكد بصدق أن التحكم بالحظر يعمل على مودمك أنت.</p>
+    <button type="button" class="btn primary" data-modem-check-open>🔍 افحص دعم مودمك قبل الاشتراك — مجاناً ودون كلمة مرور</button>
+    <p class="small muted">النتيجة صريحة: مدعوم ومثبت للتحكم، أو معروف غير مدعوم بعد، أو تعذّر التعرّف — قبل قرار الشراء.</p></div>
   <div style="text-align:center;margin:10px 0"><button class="btn" onclick="openSupportedDevices()">📡 الأجهزة المدعومة — جدول المودم والموديل</button></div>
   <div class="grid">`+
   S.plans.filter(p=>!p.archived).map((p,i)=>{const pr=planPricing(p,S.settings);
@@ -2558,6 +2562,7 @@ function marketingHtml(){
   <div class="row" style="justify-content:center"><button class="btn primary" onclick="openSubscribe('family')">${esc(ap.texts.primaryButton)}</button>
   <button class="btn" onclick="openLogin()">تسجيل الدخول</button>
   <button class="btn" onclick="openSupportedDevices()">📡 الأجهزة المدعومة</button>
+  <button class="btn primary" type="button" data-modem-check-open>🔍 افحص دعم مودمك قبل الاشتراك</button>
   <button class="btn green" id="btnInstallHero" type="button" onclick="installApp()">📲 ثبّت التطبيق</button></div>
   <p class="small muted">ثبّته كتطبيق على ويندوز أو ماك أو جوالك: أيقونة مع برامجك ونافذة مستقلة دون شريط متصفح.</p></section>
   <div class="grid">${feats.map(f=>`<div class="card">${ap.images[f[0]]
@@ -2817,6 +2822,7 @@ function freeToolsHtml(){
   <p class="muted" style="text-align:center">جرّب بنفسك قبل الاشتراك: كل الأدوات تعمل <strong>محلياً في متصفحك</strong> ولا تُرسل بياناتك ولا تحفظها في أي مكان،
   إلا سجل الراوترات غير المدعومة وبإقرارك الصريح قبل الإرسال فقط. حقول هذه الأدوات ليست حقول دخول، فلا يملؤها متصفحك ببريدك أو كلمة مرورك.</p>
   <div class="card" id="compatCard"><h3>🔍 اختبار توافق راوترك — اتصال مباشر تلقائي</h3>
+    <p><button type="button" class="btn primary" data-modem-check-open>🔍 افحص دعم مودمك قبل الاشتراك — مجاناً ودون كلمة مرور</button></p>
     <p class="small muted"><strong>لا حاجة لإدخال شركة راوترك أو طرازه يدوياً.</strong>
     وأنت متصل بشبكة راوترك واي فاي أو كيبل، تتصل البوابة الوسيطة بالراوتر وتأخذ بياناته تلقائياً
     (الشركة والطراز والإصدار والواجهات) وتعرض نتيجة الفحص مباشرة هنا.</p>
@@ -2982,7 +2988,7 @@ function runQuotaCalc(){
 
 /* ---------- أوامر البوابة ---------- */
 const DISCOVER_TIMEOUT_MS=90000;
-/*BLOCK_REVERT_START 1.19.10: failed block/unblock returns device to prior state*/
+/*BLOCK_REVERT_START 1.19.11: failed block/unblock returns device to prior state*/
 function revertFailedBlockCommand(c){
   if(!c||c.reverted||(c.type!=="block_device"&&c.type!=="unblock_device"))return false;
   const p=c.payload||{};
@@ -3002,9 +3008,9 @@ function sweepFailedBlockCommands(){
   return changed;
 }
 /*BLOCK_REVERT_END*/
-/*BLOCK_PREFLIGHT_START 1.19.10: no pending block/unblock without a fresh home-agent heartbeat*/
+/*BLOCK_PREFLIGHT_START 1.19.11: no pending block/unblock without a fresh home-agent heartbeat*/
 const BLOCK_AGENT_FRESH_MS=60000;
-const BLOCK_AGENT_MIN_VERSION=6;
+const BLOCK_AGENT_MIN_VERSION=7;
 function agentHeartbeatMs(agent){
   const v=agent&&(agent.lastSeenAt||agent.heartbeatAt);
   if(!v)return 0;
@@ -3032,7 +3038,7 @@ function blockPreflight(agent,nowMs,action,deviceName){
       +"الخطوة التالية: شغّل كمبيوتر البيت وتأكد أنه متصل بشبكة البيت، وانتظر ظهور الشارة الخضراء «متصل بالنظام الآن»، ثم أعد المحاولة."};
   const v=agentVersionNumber(agent);
   if(v<BLOCK_AGENT_MIN_VERSION)return{ok:false,code:"agent_old",
-    reason:"تعذر "+act+" الجهاز"+name+" الآن: مساعد المنزل متصل لكن إصداره أقدم من home-agent-6"
+    reason:"تعذر "+act+" الجهاز"+name+" الآن: مساعد المنزل متصل لكن إصداره أقدم من home-agent-7"
       +(agent.agentVersion?" (الحالي: "+agent.agentVersion+")":" (لا إصدار معلن منه)")
       +"، فلا نعلّق طلباً قد لا ينفذه بأمان. لم ننشئ طلباً معلقاً، وبقي الجهاز على حالته السابقة. "
       +"الخطوة التالية: حدّث مساعد المنزل مرة واحدة من الزر الأخضر «تشغيل مساعد المنزل» على كمبيوتر البيت، ثم أعد المحاولة."};
@@ -5035,6 +5041,7 @@ async function ownerDeactivateTenantAd(tid,id){const a=S.allTenantAds.find(x=>x.
 
 
 function ownerRoutersHtml(){
+  if(window.ModemSupport)return `<div class="card"><h3>📡 طلبات دعم طراز مودم — راوترات مطلوبة</h3>${window.ModemSupport.ownerHtml(S.routerRequests||[])}</div>`;
   const agg=aggregateRouterRequests(S.routerRequests);
   const rows=S.routerRequests.slice().sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
   return `<div class="card"><h3>📡 راوترات مطلوبة غير مدعومة — الأكثر تكراراً أولاً</h3>
@@ -5649,7 +5656,7 @@ function assistantHtml(){
    <p class="small muted">خطوات المساعد على كمبيوترك مرقمة: <strong>1</strong> التأكد أن الكمبيوتر متصل بشبكة البيت،
    <strong>2</strong> البحث عن الأجهزة المتصلة، <strong>3</strong> التعرف على المودم، <strong>4</strong> إرسال النتيجة لحسابك.
    وفي النهاية نتيجة عربية: نجاح أو لم يكتمل مع السبب والخطوة التالية، وتبقى النافذة مفتوحة حتى تضغط Enter.
-   مودم Huawei OptiXstar LG8245X6-10 مدعوم جزئياً: قراءة وربط فقط، دون وعد بالتحكم به.</p>
+   مودم Huawei OptiXstar LG8245X6-10 مدعوم جزئياً: مساعد المنزل home-agent-7 يتعرّف عليه ويفحص الدخول فعلياً بحساب user قبل حفظ كلمة المرور، والحظر لا يُعلن إلا بدليل إعادة قراءة قائمة فلترة MAC من المودم نفسه.</p>
    <p class="small muted">🔐 <strong>حماية الأسرة:</strong> يقرأ المساعد MAC مودمك من جدول ARP فيُسجل شبكتك لحسابك وحده،
    ولا يستطيع حساب آخر ربطها إلا بموافقتك على طلب يصلك. وكل جهاز جديد بMAC لم يُرَ من قبل يدخل «بانتظار اعتمادك»
    فلا يُعد موثوقاً حتى تعتمده. ${esc(FAMILY_PROTECTION_NOTE)}</p>
@@ -5746,6 +5753,7 @@ async function checkAssistant(){
     /*DEVICE_IDENTITY_END*/
 
 async function mergeScan(scan){
+  if(window.ModemSupport&&scan&&(scan.modemModel||scan.modemBrand))try{await window.ModemSupport.handleIdentity(scan,{source:"agent-auto"});}catch(e){}
   if(!guardEdit())return{added:0,pending:0,blocked:true};
   const gatewayMac=gatewayMacFromScan(scan);
   const fp=await claimOrCheckNetwork({ssid:scan.ssid||"",gatewayIp:scan.gatewayIp||"",
@@ -5824,12 +5832,12 @@ function familyReportPdf(){
    <tr><td>شبكات ضيوف مفعّلة</td><td>${activeOnly(S.guestNetworks).filter(g=>g.enabled).length}</td></tr></table>
    <p>لا محتوى تصفح في هذا التقرير؛ حجوم إجمالية وأعداد فقط.</p>
    <script>window.onload=function(){window.print()}<\/script>
-   </body></html>`);
+   </body></body></html>`);
   w.document.close();
   notify("فُتح التقرير؛ اختر «حفظ كـ PDF» من نافذة الطباعة.");
 }
 /* مساعد المنزل المخفي: كود صفحة رئيسية فعلي (كان محبوساً داخل قالب تقرير PDF فلا يعمل) */
-/* HOME_AGENT_DAEMON_START v1.19.10 hidden background agent + platform stop */
+/* HOME_AGENT_DAEMON_START v1.19.11 hidden background agent + platform stop */
 (function(){
 'use strict';
 if(typeof firebase==='undefined'||!firebase.auth){window.__homeAgentDaemon={install:function(){try{notify('تعذر تجهيز مساعد المنزل: لم تُحمَّل خدمة الدخول بعد؛ حدّث الصفحة ثم أعد المحاولة.')}catch(e){}},stop:function(){},status:function(){return null},panel:function(){}};return;}
@@ -5914,7 +5922,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.10', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.11', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -6272,5 +6280,291 @@ setInterval(checkForUpdate,60*60*1000);
   if(firebaseReady)auth.onAuthStateChanged(u=>{onAuth(u);});
 })();
 </script>
+  <script>
+  /* MODEM_SUPPORT_START v2.1.35/1.19.11: تعرّف الطراز، طلب دعم تلقائي للمشترك،
+     وفحص زائر قبل الاشتراك دون حساب أو كلمة مرور مودم إطلاقاً. */
+  (function(){
+    var OWNER_EMAIL='halshuhiyb@gmail.com';
+    var FULL_MODELS=['H155-381','H122-373','H112-372'];
+    function clean(v,n){return String(v==null?'':v).replace(/[<>"']/g,'').trim().slice(0,n||80);}
+    function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+    function norm(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+    function modelKey(brand,model){return norm(brand+'-'+model).toLowerCase().slice(0,60)||'unknown';}
+    function classify(idn){
+      idn=idn||{};
+      var brand=clean(idn.brand||idn.modemBrand,60),model=clean(idn.model||idn.modemModel,80),
+          family=clean(idn.family||idn.modemFamily,60),gateway=clean(idn.gateway||idn.gatewayIp,45),
+          lvl=clean(idn.supportLevel||idn.modemSupport,30).toLowerCase();
+      var reachable=idn.reachable!==false&&lvl!=='unreachable';
+      var name=(brand+' '+model).trim();
+      if(!reachable||(!brand&&!model))
+        return {category:'unknown',brand:brand,model:model,family:family,gateway:gateway,name:name,
+          title:'تعذّر التعرّف على مودمك',
+          text:'تعذّر التعرّف على طراز مودمك أو لم يستجب المودم من هذا الكمبيوتر، فلا ندّعي معرفته. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها (واي فاي أو كيبل) وأن المودم مشغّل، ثم أعد الفحص.',
+          works:'إن اشتركت الآن تعمل مزايا المنصة الإدارية والتجربة، لكن التحكم بالحظر غير مثبت لهذا المودم بعد.',
+          wont:'لن يعمل حظر الأجهزة من المنصة حتى ينجح فحص الطراز ويتوفر محول تحكم مثبت له.'};
+      if(FULL_MODELS.indexOf(model.toUpperCase())>=0||lvl==='full')
+        return {category:'full',brand:brand,model:model,family:family,gateway:gateway,name:name,
+          title:'مودمك مدعوم ومثبت للتحكم ✓',
+          text:'تعرّفنا على مودمك '+name+'، وهو مدعوم ومثبت للتحكم بالحظر عبر مساعد المنزل. القدرات المثبتة فقط: تعرّف الطراز، فحص دخول المودم محلياً، وحظر/إلغاء حظر جهاز مع إعادة قراءة قائمة المودم قبل إعلان النجاح.',
+          works:'إن اشتركت الآن يعمل التحكم بالحظر عبر مساعد المنزل على كمبيوتر متصل بشبكة بيتك، مع بقية مزايا باقتك.',
+          wont:'لا يعمل التحكم إن كان كمبيوتر المساعد مطفأً أو على شبكة أخرى؛ عندها يفشل الطلب صراحة ويرجع الجهاز لحالته السابقة.'};
+      if(/LG8245X6/i.test(model)||/OPTIXSTAR/i.test(family+' '+model)||lvl==='partial')
+        return {category:'partial',brand:brand||'Huawei',model:model||'OptiXstar',family:family||'OptiXstar',
+          gateway:gateway,name:((brand||'Huawei')+' '+(model||'OptiXstar')).trim(),
+          title:'تعرّفنا على مودمك — الدعم جزئي صريح',
+          text:'تعرّفنا على مودمك '+((brand||'Huawei')+' '+(model||'OptiXstar')).trim()+'، وفحص دخوله بحساب user مدعوم في مساعد المنزل، لكن التحكم بالحظر لهذا الطراز غير مثبت نهائياً بعد: لا يُعلن إلا بعد إعادة قراءة قائمة فلترة MAC من المودم نفسه، وإن لم تتحها صلاحية الحساب يفشل صراحة دون ادعاء. أرسلنا طلب دعم لمدير البوابة، وستبقى بياناتك محفوظة ولن تُحفظ كلمة مرور المودم حتى يتوفر الدعم المثبت.',
+          works:'إن اشتركت الآن تعمل مزايا المنصة الإدارية وفحص دخول المودم محلياً، ويُجرَّب الحظر بدليل قائمة المودم فقط.',
+          wont:'لا نعدك بأن حظر الأجهزة سيعمل على هذا الطراز حتى يثبت على مودمك فعلياً؛ فلا تشترك من أجل الحظر وحده قبل إثباته.'};
+      if(model)
+        return {category:'unsupported',brand:brand,model:model,family:family,gateway:gateway,name:name,
+          title:'تعرّفنا على مودمك — التحكم غير مدعوم بعد',
+          text:'تعرّفنا على مودمك '+name+'، لكن التحكم بالحظر لهذا الطراز غير مدعوم بعد. أرسلنا طلب دعم لمدير البوابة، وستبقى بياناتك محفوظة ولن تُحفظ كلمة مرور المودم حتى يتوفر الدعم.',
+          works:'إن اشتركت الآن تعمل مزايا المنصة الإدارية والتجربة المجانية وتنظيم الأجهزة والتنبيهات.',
+          wont:'لن يعمل حظر الأجهزة أو التحكم بالمودم من المنصة لهذا الطراز حتى يُطوَّر دعمه ويُثبت؛ فلا تشترك بوعد تحكم غير موجود.'};
+      return {category:'unknown',brand:brand,model:model,family:family,gateway:gateway,name:name,
+        title:'تعذّر التعرّف على طراز مودمك',
+        text:'استجاب جهاز البوابة لكن تعذّر معرفة طرازه بدقة، فلا ندّعي معرفته. تأكد أن الكمبيوتر على شبكة البيت نفسها ثم أعد الفحص، أو أخبرنا بالطراز كما على ملصق المودم دون أي كلمة مرور.',
+        works:'إن اشتركت الآن تعمل مزايا المنصة الإدارية والتجربة.',
+        wont:'التحكم بالحظر غير مثبت لهذا المودم بعد.'};
+    }
+    function currentUser(){
+      try{return (window.firebase&&firebase.auth&&firebase.auth().currentUser)||null;}catch(e){return null;}
+    }
+    function db(){return firebase.firestore();}
+    function requestDocId(user,v){
+      return user?('ms-'+user.uid+'-'+modelKey(v.brand,v.model))
+                 :('msv-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10));
+    }
+    function buildPayload(v,user,source){
+      /* لا اسم مستخدم مودم ولا كلمة مرور ولا SSID ولا MAC في هذا الطلب إطلاقاً. */
+      return {brand:v.brand,model:v.model,family:v.family||'',gateway:v.gateway||'',
+        supportLevel:v.category,status:'new',archived:false,
+        uid:user?user.uid:'',email:user?(user.email||''):'',
+        source:source||(user?'subscriber-check':'visitor-check'),consent:true,
+        isOwnerTest:!!(user&&user.email===OWNER_EMAIL),seenCount:1,
+        isp:'',firmware:'',city:'',interfaces:[],notifiedAt:''};
+    }
+    async function submitRequest(v,opts){
+      opts=opts||{};var user=currentUser();
+      if(v.category==='full'||v.category==='unknown')return {sent:false,reason:v.category};
+      if(!user&&!opts.visitorConsent)return {sent:false,reason:'consent-required'};
+      var key='modemSupportSent:'+modelKey(v.brand,v.model);
+      if(!user){try{if(localStorage.getItem(key))return {sent:false,reason:'duplicate-local'};}catch(e){}}
+      var id=requestDocId(user,v),ref=db().collection('routerRequests').doc(id);
+      var FV=firebase.firestore.FieldValue;
+      if(user){
+        var snap=await ref.get();
+        if(snap.exists){
+          var cur=snap.data()||{};
+          await ref.update({lastSeenAt:FV.serverTimestamp(),updatedAt:FV.serverTimestamp(),
+            seenCount:(Number(cur.seenCount)||1)+1,gateway:v.gateway||cur.gateway||''});
+          return {sent:false,reason:'duplicate-updated',id:id,status:cur.status||'new'};
+        }
+      }
+      var data=buildPayload(v,user,opts.source);
+      data.createdAt=FV.serverTimestamp();data.firstSeenAt=FV.serverTimestamp();
+      data.lastSeenAt=FV.serverTimestamp();data.updatedAt=FV.serverTimestamp();
+      await ref.set(data);
+      if(!user){try{localStorage.setItem(key,id);}catch(e){}}
+      return {sent:true,id:id,status:'new'};
+    }
+    function aggregate(rows){
+      var groups={};
+      (rows||[]).forEach(function(r){
+        if(r.archived&&r.status!=='archived')r=Object.assign({},r,{status:'archived'});
+        var k=modelKey(r.brand,r.model);
+        if(!groups[k])groups[k]={key:k,brand:r.brand||'',model:r.model||'',count:0,
+          subscribers:{},firstSeenAt:null,lastSeenAt:null,statuses:{},ids:[]};
+        var g=groups[k];g.count++;g.ids.push(r.id);
+        if(r.uid&&!r.isOwnerTest)g.subscribers[r.uid]=1;
+        var st=r.status||(r.archived?'archived':'new');g.statuses[st]=(g.statuses[st]||0)+1;
+        var f=r.firstSeenAt||r.createdAt,l=r.lastSeenAt||r.createdAt;
+        if(f&&(!g.firstSeenAt||String(f)<String(g.firstSeenAt)))g.firstSeenAt=f;
+        if(l&&(!g.lastSeenAt||String(l)>String(g.lastSeenAt)))g.lastSeenAt=l;
+      });
+      return Object.keys(groups).map(function(k){var g=groups[k];
+        g.subscriberCount=Object.keys(g.subscribers).length;return g;})
+        .sort(function(a,b){return b.count-a.count;});
+    }
+    var STATUS_AR={new:'جديد',developing:'قيد التطوير',supported:'مدعوم',archived:'مؤرشف'};
+    function fmtTs(v){
+      if(!v)return '--';
+      try{var d=v.toDate?v.toDate():new Date(v);return isNaN(d)?String(v):d.toLocaleString('ar-SA');}
+      catch(e){return String(v);}
+    }
+    function ownerHtml(rows){
+      var active=(rows||[]).filter(function(r){return !r.archived;});
+      var agg=aggregate(rows||[]);
+      var head='<p><strong>طلبات دعم طراز مودم ('+active.length+' نشط)</strong> — الأكثر تكراراً أولاً. '
+        +'طلبك أنت كمالك للاختبار يظهر هنا للتحقق ولا يدخل عدّ العملاء. لا حذف؛ أرشفة واستعادة فقط.</p>';
+      if(!agg.length)return head+'<p>لا طلبات دعم طراز بعد 🌿</p>';
+      var groups=agg.map(function(g){
+        return '<div style="border:1px solid #b45309;border-radius:12px;padding:10px;margin:8px 0">'
+          +'<strong>'+esc((g.brand+' '+g.model).trim()||'طراز غير معروف')+'</strong> — '
+          +g.count+' طلب، '+g.subscriberCount+' مشترك (دون المالك)، أول ظهور '+esc(fmtTs(g.firstSeenAt))
+          +'، آخر ظهور '+esc(fmtTs(g.lastSeenAt))+'، الحالات: '
+          +esc(Object.keys(g.statuses).map(function(s){return (STATUS_AR[s]||s)+' '+g.statuses[s];}).join('، '))
+          +'</div>';}).join('');
+      var list=(rows||[]).slice().sort(function(a,b){
+        return String(b.lastSeenAt||b.createdAt||'').localeCompare(String(a.lastSeenAt||a.createdAt||''));})
+        .map(function(r){
+          var st=r.archived?'archived':(r.status||'new');
+          var opts=['new','developing','supported','archived'].map(function(s){
+            return '<option value="'+s+'"'+(s===st?' selected':'')+'>'+STATUS_AR[s]+'</option>';}).join('');
+          return '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #334155;padding:8px 0">'
+            +'<span><strong>'+esc(((r.brand||'')+' '+(r.model||'')).trim()||'—')+'</strong>'
+            +(r.family?' · '+esc(r.family):'')+(r.gateway?' · بوابة '+esc(r.gateway):'')
+            +'<br><small>'+esc(r.isOwnerTest?'طلب اختبار المالك (لا يدخل عدّ العملاء)':(r.email||'زائر دون حساب'))
+            +' · '+esc(r.source||'')+' · أول '+esc(fmtTs(r.firstSeenAt||r.createdAt))
+            +' · آخر '+esc(fmtTs(r.lastSeenAt||r.createdAt))+' · شوهد '+(Number(r.seenCount)||1)+' مرة</small></span>'
+            +'<span><select data-modem-status="'+esc(r.id)+'" aria-label="حالة طلب دعم الطراز">'+opts+'</select> '
+            +'<button type="button" data-modem-archive="'+esc(r.id)+'" data-archived="'+(r.archived?'1':'0')+'">'
+            +(r.archived?'استعادة':'أرشفة')+'</button></span></div>';}).join('');
+      return head+groups+list;
+    }
+    async function setStatus(id,status){
+      var ref=db().collection('routerRequests').doc(id);
+      var snap=await ref.get();if(!snap.exists)throw new Error('الطلب غير موجود');
+      var r=snap.data()||{},FV=firebase.firestore.FieldValue;
+      await ref.update({status:status,archived:status==='archived',updatedAt:FV.serverTimestamp()});
+      if(status==='supported'&&r.uid&&r.email&&!r.notifiedAt){
+        await db().collection('notifications').add({uid:r.uid,email:r.email,subscriptionNo:'',
+          title:'صار مودمك مدعوماً ✓',
+          body:'تعرّفنا سابقاً على مودمك '+((r.brand||'')+' '+(r.model||'')).trim()
+            +' وصار التحكم به مدعوماً الآن. شغّل مساعد المنزل من كمبيوتر متصل بشبكة بيتك وجرّب الحظر؛ لا يُعلن نجاحه إلا بدليل قائمة المودم.',
+          type:'service',priority:'normal',audience:'single',
+          batchId:'MODEM-'+id.slice(0,24),displayDays:30,expiresAt:'',status:'unread',
+          archived:false,readAt:'',sentBy:OWNER_EMAIL,createdAt:FV.serverTimestamp()});
+        await ref.update({notifiedAt:FV.serverTimestamp(),updatedAt:FV.serverTimestamp()});
+      }
+      return true;
+    }
+    function ensureModal(){
+      var m=document.getElementById('modemCheckModal');
+      if(m)return m;
+      m=document.createElement('div');m.id='modemCheckModal';
+      m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
+      m.style.cssText='position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.82);padding:16px';
+      m.innerHTML='<div style="max-width:560px;width:100%;max-height:92vh;overflow:auto;background:#0f172a;color:#e2e8f0;'
+        +'border:1px solid #155e75;border-radius:20px;padding:20px;line-height:1.9" dir="rtl">'
+        +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'
+        +'<h3 style="margin:0">🔍 افحص دعم مودمك قبل الاشتراك</h3>'
+        +'<button type="button" id="modemCheckClose" aria-label="إغلاق" style="font-size:20px;background:none;border:0;color:inherit;cursor:pointer">×</button></div>'
+        +'<div id="modemCheckBody"></div></div>';
+      document.body.appendChild(m);
+      m.querySelector('#modemCheckClose').onclick=function(){m.style.display='none';};
+      m.addEventListener('click',function(e){if(e.target===m)m.style.display='none';});
+      return m;
+    }
+    function showModal(html){var m=ensureModal();
+      m.querySelector('#modemCheckBody').innerHTML=html;m.style.display='flex';return m;}
+    function openCheck(){
+      var user=currentUser();
+      showModal('<p>الفحص <strong>مجاني ودون إنشاء حساب أو اختيار باقة أو إدخال كلمة مرور مودم إطلاقاً</strong>.</p>'
+        +'<p>بصدق: المتصفح وحده لا يستطيع فحص شبكة بيتك دائماً، فالفحص الحقيقي يتم بملف فحص صغير يعمل محلياً على كمبيوتر ويندوز متصل بشبكة بيتك. '
+        +'يقرأ بصمة لوحة المودم فقط ليتعرّف على الطراز، ولا يطلب كلمة مرور ولا يرسل محتوى تصفح ولا اسم شبكتك.</p>'
+        +'<ol><li>نزّل ملف الفحص مرة واحدة.</li><li>شغّله بنقرتين على كمبيوتر متصل بشبكة البيت.</li>'
+        +'<li>سيفتح هذه الصفحة بالنتيجة تلقائياً: مدعوم ومثبت للتحكم، أو معروف غير مدعوم بعد، أو تعذّر التعرّف.</li></ol>'
+        +(user?'<p>أنت مسجل دخولك؛ إن كان طرازك غير مدعوم سيُرسل طلب دعم مرتبط بحسابك تلقائياً دون تكرار.</p>'
+              :'<p>أنت زائر دون حساب؛ لن يُرسل تقرير طرازك لمدير البوابة إلا إن ضغطت بنفسك «أرسل طلب دعم هذا الطراز» بعد النتيجة.</p>')
+        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat" download="modem-check.bat" '
+        +'style="display:inline-block;background:#22c55e;color:#052e16;font-weight:900;padding:12px 18px;border-radius:14px;text-decoration:none">⬇️ نزّل ملف فحص المودم المجاني</a></p>'
+        +'<p id="modemCheckWait">⏳ بانتظار نتيجة الفحص من كمبيوترك… إن لم يفتح الملف أو لم تظهر نتيجة، تأكد أن الكمبيوتر على شبكة البيت ثم أعد تشغيله؛ لن نعرض نتيجة افتراضية.</p>');
+      var a=document.getElementById('modemCheckDownload');
+      if(a)a.addEventListener('click',function(){
+        var w=document.getElementById('modemCheckWait');
+        if(w)w.textContent='⬇️ نُزّل ملف الفحص. افتحه من تنزيلاتك بنقرتين على كمبيوتر متصل بشبكة البيت، ونحن بانتظار النتيجة هنا…';});
+    }
+    async function handleIdentity(idn,opts){
+      opts=opts||{};var v=classify(idn),user=currentUser(),sentNote='';
+      if(opts.source==='agent-auto'&&v.category!=='unsupported'&&v.category!=='partial')return v;
+      if((v.category==='unsupported'||v.category==='partial')&&user){
+        try{var r=await submitRequest(v,{source:opts.source||'agent-auto'});
+          sentNote=r.sent?' أُرسل طلب دعم الطراز لمدير البوابة تلقائياً.'
+            :(r.reason==='duplicate-updated'?' طلب دعم هذا الطراز مسجل سابقاً لحسابك فلم نكرره، وحدّثنا آخر ظهوره فقط.':'');
+        }catch(e){sentNote=' تعذّر إرسال طلب الدعم الآن ('+clean(e&&e.message,120)+')؛ لم يُحفظ شيء، وأعد المحاولة لاحقاً.';}
+      }
+      var html='<p><strong>'+esc(v.title)+'</strong></p><p>'+esc(v.text+sentNote)+'</p>'
+        +'<p><strong>ما الذي سيعمل إن اشتركت الآن:</strong> '+esc(v.works)+'</p>'
+        +'<p><strong>ما الذي لن يعمل:</strong> '+esc(v.wont)+'</p>';
+      if(!user&&(v.category==='unsupported'||v.category==='partial'))
+        html+='<p>لن يُرسل شيء لمدير البوابة إلا بموافقتك الصريحة، وسيشمل الطراز والشركة وعنوان البوابة المحلي فقط — دون كلمة مرور أو هوية شبكة حساسة، ودون وعد بموعد دعم.</p>'
+          +'<p><button type="button" id="modemCheckSend" style="background:#f59e0b;color:#451a03;font-weight:900;padding:12px 18px;border-radius:14px;border:0;cursor:pointer">أرسل طلب دعم هذا الطراز</button> '
+          +'<button type="button" id="modemCheckDecline" style="padding:12px 18px;border-radius:14px;cursor:pointer">لا ترسل شيئاً</button></p>'
+          +'<p id="modemCheckSendResult"></p>';
+      showModal(html);
+      var send=document.getElementById('modemCheckSend');
+      if(send)send.onclick=async function(){
+        send.disabled=true;send.textContent='⏳ جارٍ الإرسال…';
+        var out=document.getElementById('modemCheckSendResult');
+        try{var r2=await submitRequest(v,{visitorConsent:true,source:'visitor-check'});
+          if(out)out.textContent=r2.sent
+            ?'شكراً لك 🌿 أُرسل طلب دعم طرازك لمدير البوابة وحالته الآن «جديد»، دون وعد بموعد دعم غير مضمون.'
+            :'طلب دعم هذا الطراز أُرسل من هذا المتصفح سابقاً فلم نكرره 🌿 حالته عند مدير البوابة قيد المتابعة.';
+        }catch(e){if(out)out.textContent='تعذّر الإرسال الآن؛ لم يُحفظ شيء. أعد المحاولة لاحقاً.';
+          send.disabled=false;send.textContent='أرسل طلب دعم هذا الطراز';}
+      };
+      var dec=document.getElementById('modemCheckDecline');
+      if(dec)dec.onclick=function(){
+        var out=document.getElementById('modemCheckSendResult');
+        if(out)out.textContent='حسناً 🌿 لن يُرسل أي تقرير، ونتيجتك بقيت على شاشتك فقط.';
+        if(send)send.disabled=true;dec.disabled=true;};
+      return v;
+    }
+    function parseHash(){
+      var m=String(location.hash||'').match(/modemcheck=([A-Za-z0-9\-_]+)/);
+      if(!m)return null;
+      try{var s=m[1].replace(/-/g,'+').replace(/_/g,'/');
+        while(s.length%4)s+='=';
+        return JSON.parse(decodeURIComponent(escape(atob(s))));}catch(e){return null;}
+    }
+    async function checkSupportedNotice(){
+      var user=currentUser();if(!user||user.email===OWNER_EMAIL)return;
+      try{
+        var snap=await db().collection('routerRequests').where('uid','==',user.uid).get();
+        var found=null;snap.forEach(function(d){var r=d.data()||{};
+          if(r.status==='supported'&&!r.archived)found=Object.assign({id:d.id},r);});
+        if(!found)return;
+        var key='modemSupportedSeen:'+found.id;
+        try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch(e){}
+        showModal('<p><strong>صار مودمك مدعوماً ✓</strong></p><p>تعرّفنا سابقاً على مودمك '
+          +esc(((found.brand||'')+' '+(found.model||'')).trim())
+          +' وصار التحكم به مدعوماً الآن. شغّل مساعد المنزل من كمبيوتر متصل بشبكة بيتك وجرّب الحظر؛ لا يُعلن نجاحه إلا بدليل قائمة المودم.</p>');
+      }catch(e){}
+    }
+    document.addEventListener('click',function(e){
+      var open=e.target.closest&&e.target.closest('[data-modem-check-open]');
+      if(open){e.preventDefault();openCheck();return;}
+      var arch=e.target.closest&&e.target.closest('[data-modem-archive]');
+      if(arch){var toArchive=arch.getAttribute('data-archived')!=='1';
+        arch.disabled=true;arch.textContent='⏳ جارٍ…';
+        setStatus(arch.getAttribute('data-modem-archive'),toArchive?'archived':'new')
+          .then(function(){if(window.loadOwnerRouterRequests)window.loadOwnerRouterRequests();
+            if(window.render)try{window.render();}catch(err){}})
+          .catch(function(err){arch.disabled=false;arch.textContent='تعذّر — أعد المحاولة';});}
+    });
+    document.addEventListener('change',function(e){
+      var sel=e.target.closest&&e.target.closest('[data-modem-status]');
+      if(!sel)return;sel.disabled=true;
+      setStatus(sel.getAttribute('data-modem-status'),sel.value)
+        .then(function(){if(window.loadOwnerRouterRequests)window.loadOwnerRouterRequests();
+          if(window.render)try{window.render();}catch(err){}sel.disabled=false;})
+        .catch(function(){sel.disabled=false;showModal('<p>تعذّر تغيير حالة طلب دعم الطراز؛ قد تحتاج قواعد Firestore الجديدة للنشر أولاً.</p>');});
+    });
+    function wire(){
+      var idn=parseHash();
+      if(idn){handleIdentity(idn,{source:currentUser()?'subscriber-check':'visitor-check'});
+        try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
+      if(window.firebase&&firebase.auth)firebase.auth().onAuthStateChanged(function(u){
+        if(u)setTimeout(checkSupportedNotice,1500);});
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
+    window.ModemSupport={classify:classify,submitRequest:submitRequest,handleIdentity:handleIdentity,
+      aggregate:aggregate,ownerHtml:ownerHtml,setStatus:setStatus,openCheck:openCheck,
+      buildPayload:buildPayload,requestDocId:requestDocId,modelKey:modelKey,STATUS_AR:STATUS_AR};
+  })();
+  /* MODEM_SUPPORT_END */
+  </script>
 </body>
 </html>

@@ -264,12 +264,43 @@ service cloud.firestore {
     }
 
 
-    // راوترات غير مدعومة: إنشاء عام بموافقة صريحة وبيانات تقنية فقط
-    // (شركة وطراز وإصدار وواجهات ومدينة اختيارية) — لا محتوى ولا كلمات مرور
-    // ولا اسم ولا بريد؛ القراءة والتحديث (أرشفة) للمالك فقط، ولا حذف.
+    // سجل «راوترات مطلوبة» وطلبات دعم طراز المودم: انظر modemSupportCreateOk.
+
+    // طلب دعم طراز مودم (v2.1.35/1.19.11): طراز وشركة وعائلة وبوابة محلية
+    // فقط — لا اسم مستخدم مودم ولا كلمة مرور ولا SSID ولا MAC ولا محتوى.
+    // زائر بموافقة صريحة فقط، ومشترك تلقائياً بمعرّف حتمي يمنع التكرار،
+    // وطلب اختبار المالك موسوم ولا يدخل عدّ العملاء. قراءة المالك أو صاحب
+    // الطلب فقط، وتغيير حالة التطوير للمالك وحده، ولا حذف إطلاقاً.
+    function modemSupportCreateOk(d) {
+      return d.keys().hasOnly(['brand','model','family','gateway','supportLevel',
+               'status','archived','uid','email','source','consent','isOwnerTest',
+               'seenCount','isp','firmware','city','interfaces','notifiedAt',
+               'createdAt','firstSeenAt','lastSeenAt','updatedAt'])
+        && d.consent == true && d.archived == false && d.status == 'new'
+        && d.supportLevel in ['unsupported','partial']
+        && d.brand is string && d.brand.size() <= 60
+        && d.model is string && d.model.size() > 0 && d.model.size() <= 80
+        && d.family is string && d.family.size() <= 60
+        && d.gateway is string && d.gateway.size() <= 45
+        && d.email is string && d.email.size() <= 120
+        && d.isp is string && d.isp.size() <= 60
+        && d.firmware is string && d.firmware.size() <= 60
+        && d.city is string && d.city.size() <= 60
+        && d.interfaces is list && d.interfaces.size() <= 8
+        && d.seenCount == 1 && d.notifiedAt == ''
+        && d.source in ['agent-auto','subscriber-check','visitor-check']
+        && d.createdAt == request.time && d.firstSeenAt == request.time
+        && d.lastSeenAt == request.time && d.updatedAt == request.time
+        && (request.auth == null
+            ? (d.uid == '' && d.email == '' && d.isOwnerTest == false
+               && d.source == 'visitor-check')
+            : (d.uid == request.auth.uid
+               && d.email == request.auth.token.email
+               && d.isOwnerTest == (d.email == 'halshuhiyb@gmail.com')));
+    }
     match /routerRequests/{reqId} {
-      allow read: if isOwner();
-      allow create: if request.resource.data.consent == true
+      allow create: if modemSupportCreateOk(request.resource.data)
+        || (request.resource.data.consent == true
         && request.resource.data.archived == false
         && request.resource.data.keys().hasOnly(
              ['brand','model','firmware','city','interfaces','consent','archived','createdAt'])
@@ -284,8 +315,29 @@ service cloud.firestore {
         && request.resource.data.interfaces is list
         && request.resource.data.interfaces.size() <= 8
         && (request.resource.data.brand.size() > 0
-            || request.resource.data.model.size() > 0);
-      allow update: if isOwner();
+            || request.resource.data.model.size() > 0));
+      allow read: if isOwner()
+        || (signedIn() && resource.data.get('uid', '') != ''
+            && resource.data.get('uid', '') == request.auth.uid);
+      allow update: if (isOwner()
+          && request.resource.data.keys().hasOnly(['brand','model','family','gateway',
+               'supportLevel','status','archived','archivedAt','uid','email','source',
+               'consent','isOwnerTest','seenCount','isp','firmware','city','interfaces',
+               'notifiedAt','createdAt','firstSeenAt','lastSeenAt','updatedAt']))
+        || (isOwner()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status','archived','updatedAt','notifiedAt','lastSeenAt','seenCount'])
+          && request.resource.data.get('status', 'new')
+               in ['new','developing','supported','archived']
+          && request.resource.data.archived is bool)
+        || (signedIn() && resource.data.get('uid', '') == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['lastSeenAt','updatedAt','seenCount','gateway'])
+          && request.resource.data.seenCount == resource.data.get('seenCount', 1) + 1
+          && request.resource.data.lastSeenAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.gateway is string
+          && request.resource.data.gateway.size() <= 45);
       allow delete: if false;
     }
 

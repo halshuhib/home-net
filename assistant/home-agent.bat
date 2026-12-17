@@ -111,7 +111,8 @@ function Scan-Network{
     }
   }
   $gw=$devices|Where-Object{$_.role -eq 'gateway'}|Select-Object -First 1
-  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-6';scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
+  $mid=Get-ModemIdentity $net.gateway
+  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-7';modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;scannedAt=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');ssid=$net.ssid;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;devices=@($devices)}
 }
 
 $CredFile=Join-Path $InstallDir 'modem-cred.txt'
@@ -142,9 +143,9 @@ function Prompt-ModemCred{
     $state=@{verified=$false}
     $f=New-Object System.Windows.Forms.Form
     $f.Text='تهيئة التحكم بالمودم — مرة واحدة'; $f.Width=460; $f.Height=345; $f.RightToLeft='Yes'; $f.RightToLeftLayout=$true; $f.StartPosition='CenterScreen'; $f.TopMost=$true
-    $lbl=New-Object System.Windows.Forms.Label; $lbl.Text='لتنفيذ الحظر فعلياً على المودم، أدخل اسم مستخدم المودم وكلمة مروره مرة واحدة. سنفحص الدخول إلى المودم فوراً قبل الحفظ، وتُحفظ مشفرة على هذا الكمبيوتر فقط ولا تُرسل للسحابة. يمكنك التخطي الآن وإدخالها لاحقاً بإعادة تشغيل الملف.'; $lbl.Width=420; $lbl.Height=70; $lbl.Left=15; $lbl.Top=10; $f.Controls.Add($lbl)
+    $lbl=New-Object System.Windows.Forms.Label; $lbl.Text='لتنفيذ الحظر فعلياً على المودم، أدخل اسم مستخدم المودم وكلمة مروره مرة واحدة. سنفحص الدخول إلى المودم فوراً قبل الحفظ، وتُحفظ مشفرة على هذا الكمبيوتر فقط ولا تُرسل للسحابة. يمكنك التخطي الآن وإدخالها لاحقاً بإعادة تشغيل الملف. لمودم LG8245X6-10 اسم المستخدم غالباً user كما يظهر في لوحته.'; $lbl.Width=420; $lbl.Height=70; $lbl.Left=15; $lbl.Top=10; $f.Controls.Add($lbl)
     $lu=New-Object System.Windows.Forms.Label; $lu.Text='اسم المستخدم'; $lu.Left=320; $lu.Top=90; $lu.Width=110; $f.Controls.Add($lu)
-    $tu=New-Object System.Windows.Forms.TextBox; $tu.Text='admin'; $tu.Left=15; $tu.Top=88; $tu.Width=290; $f.Controls.Add($tu)
+    $savedCred=Get-ModemCred; $tu=New-Object System.Windows.Forms.TextBox; $tu.Text=$(if($savedCred -and $savedCred.user){$savedCred.user}else{'admin'}); $tu.Left=15; $tu.Top=88; $tu.Width=290; $f.Controls.Add($tu)
     $lp=New-Object System.Windows.Forms.Label; $lp.Text='كلمة مرور المودم'; $lp.Left=320; $lp.Top=130; $lp.Width=110; $f.Controls.Add($lp)
     $tp=New-Object System.Windows.Forms.TextBox; $tp.UseSystemPasswordChar=$true; $tp.Left=15; $tp.Top=128; $tp.Width=290; $f.Controls.Add($tp)
     $eye=New-Object System.Windows.Forms.CheckBox; $eye.Text='إظهار'; $eye.Left=15; $eye.Top=160; $eye.Width=80
@@ -162,15 +163,15 @@ function Prompt-ModemCred{
         if($check.ok){
           if(Save-ModemCred $cred.user $cred.pass){
             $state.verified=$true
-            $status.ForeColor=[System.Drawing.Color]::DarkGreen; $status.Text='✅ نجح الدخول إلى المودم، كلمة المرور صحيحة وحُفظت مشفرة على هذا الكمبيوتر فقط.'
-            Show-ArabicDialog '✅ نجح الدخول إلى المودم، كلمة المرور صحيحة وحُفظت مشفرة على هذا الكمبيوتر فقط.' 'Information'
+            $status.ForeColor=[System.Drawing.Color]::DarkGreen; $status.Text=$(if($check.message){$check.message}else{'✅ نجح الدخول إلى المودم، كلمة المرور صحيحة وحُفظت مشفرة على هذا الكمبيوتر فقط.'})
+            Show-ArabicDialog $status.Text 'Information'
             $f.DialogResult='OK'; $f.Close()
           }else{
             $status.ForeColor=[System.Drawing.Color]::DarkRed; $status.Text='نجح الدخول إلى المودم، لكن تعذر حفظ كلمة المرور مشفرة على هذا الكمبيوتر. لم يُفعَّل الحظر بعد؛ أعد المحاولة.'
             $ok.Enabled=$true; $skip.Enabled=$true
           }
         }elseif($check.kind -eq 'rejected'){
-          $status.ForeColor=[System.Drawing.Color]::DarkRed; $status.Text='❌ كلمة مرور المودم غير صحيحة أو اسم المستخدم غير صحيح. لم تُحفظ الكلمة الخاطئة ولم تتغير المحفوظة الحالية. صحّحها ثم اضغط «فحص وحفظ وتفعيل الحظر» مرة أخرى.'
+          $status.ForeColor=[System.Drawing.Color]::DarkRed; $status.Text='❌ كلمة مرور المودم غير صحيحة أو اسم المستخدم غير صحيح. لم تُحفظ الكلمة الخاطئة ولم تتغير المحفوظة الحالية. صحّحها ثم اضغط «فحص وحفظ وتفعيل الحظر» مرة أخرى. انتبه: تكرار الخطأ قد يقفل المودم الدخول نحو دقيقة.'
           $ok.Enabled=$true; $skip.Enabled=$true; $tp.Focus(); $tp.SelectAll()
         }else{
           $status.ForeColor=[System.Drawing.Color]::DarkOrange; $status.Text=$check.message
@@ -187,6 +188,140 @@ function Prompt-ModemCred{
 }
 function Sha256Hex($s){ $h=[Security.Cryptography.SHA256]::Create(); $b=$h.ComputeHash([Text.Encoding]::UTF8.GetBytes($s)); return (($b|ForEach-Object{$_.ToString('x2')}) -join '') }
 function B64($s){ return [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($s)) }
+function New-RawHttpSession($gateway){
+  # Huawei OptiXstar/ONT binds the one-time login token to the TCP
+  # connection that requested it on X6 firmware, so the fingerprint,
+  # GetRandCount, login.cgi and the authenticated re-read MUST share
+  # one socket. Invoke-WebRequest may silently open a new connection
+  # between calls and the modem then rejects a correct password.
+  $client=New-Object Net.Sockets.TcpClient
+  $client.ReceiveTimeout=6000; $client.SendTimeout=6000
+  $iar=$client.BeginConnect($gateway,80,$null,$null)
+  if(-not $iar.AsyncWaitHandle.WaitOne(6000)){ try{$client.Close()}catch{}; throw 'timeout connecting to modem' }
+  $client.EndConnect($iar)
+  $stream=$client.GetStream(); $stream.ReadTimeout=6000; $stream.WriteTimeout=6000
+  return [PSCustomObject]@{client=$client;stream=$stream;gateway=$gateway;cookie=''}
+}
+function Close-RawHttpSession($sess){ if($sess){ try{$sess.stream.Close()}catch{}; try{$sess.client.Close()}catch{} } }
+function Read-RawHttpLine($stream){
+  $bytes=New-Object Collections.Generic.List[byte]
+  while($true){ $b=$stream.ReadByte(); if($b -lt 0){ break }; if($b -eq 10){ break }; if($b -ne 13){ $bytes.Add([byte]$b) } }
+  return [Text.Encoding]::UTF8.GetString($bytes.ToArray())
+}
+function Read-RawHttpExact($stream,[int]$count){
+  $buf=New-Object byte[] $count; $off=0
+  while($off -lt $count){ $n=$stream.Read($buf,$off,$count-$off); if($n -le 0){ throw 'modem closed connection mid-response' }; $off+=$n }
+  return ,$buf
+}
+function Invoke-RawHttp($sess,$method,$path,$body,$cookie,$referer){
+  $bodyBytes=New-Object byte[] 0; if($null -ne $body){ $bodyBytes=[Text.Encoding]::UTF8.GetBytes([string]$body) }
+  $lines=@(($method+' '+$path+' HTTP/1.1'),('Host: '+$sess.gateway),'Connection: keep-alive','User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36','Accept: text/html,application/xhtml+xml,*/*;q=0.8','Accept-Language: en','Pragma: no-cache','Cache-Control: no-cache')
+  if($referer){ $lines+=('Referer: '+$referer); $lines+=('Origin: http://'+$sess.gateway) }
+  if($cookie){ $lines+=('Cookie: '+$cookie) }
+  if($method -eq 'POST'){ $lines+='Content-Type: application/x-www-form-urlencoded'; $lines+=('Content-Length: '+$bodyBytes.Length) }
+  $head=[Text.Encoding]::ASCII.GetBytes((($lines -join "`r`n")+"`r`n`r`n"))
+  $sess.stream.Write($head,0,$head.Length)
+  if($bodyBytes.Length -gt 0){ $sess.stream.Write($bodyBytes,0,$bodyBytes.Length) }
+  $sess.stream.Flush()
+  $statusLine=Read-RawHttpLine $sess.stream
+  if($statusLine -notmatch '^HTTP/\d\.\d\s+(\d{3})'){ throw ('unexpected modem HTTP response: '+$statusLine) }
+  $status=[int]$Matches[1]; $headers=@{}
+  while($true){ $line=Read-RawHttpLine $sess.stream; if(-not $line){ break }
+    $i=$line.IndexOf(':'); if($i -gt 0){ $k=$line.Substring(0,$i).Trim().ToLower(); $v=$line.Substring($i+1).Trim()
+      if($headers.ContainsKey($k)){ $headers[$k]=$headers[$k]+'; '+$v }else{ $headers[$k]=$v } } }
+  $bodyOut=''
+  if($headers['transfer-encoding'] -and $headers['transfer-encoding'] -match 'chunked'){
+    $all=New-Object Collections.Generic.List[byte]
+    while($true){ $sizeLine=(Read-RawHttpLine $sess.stream).Trim(); $size=0
+      try{ $size=[Convert]::ToInt32(($sizeLine -split ';')[0],16) }catch{ throw 'bad chunked modem response' }
+      if($size -eq 0){ while($true){ $t=Read-RawHttpLine $sess.stream; if(-not $t){break} }; break }
+      $chunk=Read-RawHttpExact $sess.stream $size; $all.AddRange($chunk)
+      $crlf=Read-RawHttpExact $sess.stream 2 }
+    $bodyOut=[Text.Encoding]::UTF8.GetString($all.ToArray())
+  }elseif($headers['content-length']){
+    $len=[int]$headers['content-length']
+    if($len -gt 0){ $bodyOut=[Text.Encoding]::UTF8.GetString((Read-RawHttpExact $sess.stream $len)) }
+  }
+  $setCookie=''; if($headers['set-cookie']){ $setCookie=[string]$headers['set-cookie'] }
+  if($setCookie -match '(Cookie=[^;]+)'){ $sess.cookie=$Matches[1] }
+  return [PSCustomObject]@{status=$status;headers=$headers;body=$bodyOut;setCookie=$setCookie}
+}
+function Get-OptiXstarFingerprint($gateway){
+  # Read-only fingerprint of the Huawei OptiXstar/ONT .asp interface
+  # (LG8245X6-10 seen live 2026-12-17: /index.asp, account user,
+  # "Network connection status: normal"). No password is sent here.
+  $sess=$null
+  try{
+    $sess=New-RawHttpSession $gateway
+    $r=Invoke-RawHttp $sess 'GET' '/index.asp' $null $null $null
+    $hops=0
+    while(($r.status -eq 301 -or $r.status -eq 302 -or $r.status -eq 303) -and $r.headers['location'] -and $hops -lt 3){
+      $loc=[string]$r.headers['location']
+      if($loc -match '^https?://[^/]+(/.*)$'){ $loc=$Matches[1] }
+      if(-not $loc.StartsWith('/')){ $loc='/'+$loc }
+      $r=Invoke-RawHttp $sess 'GET' $loc $null $sess.cookie ('http://'+$gateway+'/index.asp'); $hops++
+    }
+    $body=[string]$r.body
+    $isOptix=($body -match 'LG8245X6|OptiXstar|txt_Username|GetRandCount|safelogin|login\.cgi')
+    $model=''; if($body -match '(LG8245X6-10|LG8245X6|HG8245X6|EG8145X6|HG8145X6)'){ $model=$Matches[1] }
+    if(-not $isOptix){ Close-RawHttpSession $sess; return [PSCustomObject]@{reachable=$true;isOptix=$false;model='';session=$null;body=$body;detail='no OptiXstar fingerprint'} }
+    return [PSCustomObject]@{reachable=$true;isOptix=$true;model=$model;session=$sess;body=$body;detail='OptiXstar fingerprint'}
+  }catch{
+    Close-RawHttpSession $sess
+    return [PSCustomObject]@{reachable=$false;isOptix=$false;model='';session=$null;body='';detail=$_.Exception.Message}
+  }
+}
+function Disconnect-OptiXstar($sess,$indexBody){
+  # Best-effort logout so the check does not hold the modem session
+  # (or kick the owner's browser session) until the idle timeout.
+  try{
+    $tok=''
+    if($indexBody -match 'id="hwonttoken"\s+value="([0-9a-fA-F]+)"'){ $tok=$Matches[1] }
+    elseif($indexBody -match 'id="onttoken"\s+value="([0-9a-fA-F]+)"'){ $tok=$Matches[1] }
+    if($tok){ Invoke-RawHttp $sess 'POST' '/logout.cgi?RequestFile=html/logout.html' ('x.X_HW_Token='+$tok) $sess.cookie ('http://'+$sess.gateway+'/index.asp') | Out-Null }
+    else{ Invoke-RawHttp $sess 'GET' '/asp/Logout.asp' $null $sess.cookie ('http://'+$sess.gateway+'/index.asp') | Out-Null }
+  }catch{}
+  Close-RawHttpSession $sess
+}
+function Connect-OptiXstar($gateway,$cred,$sess){
+  # One real login attempt only (repeated failures lock the panel for
+  # about a minute). Changes no modem setting. Success is proven by
+  # re-reading /index.asp authenticated on the same connection.
+  $base='http://'+$gateway
+  try{
+    $tokResp=Invoke-RawHttp $sess 'POST' '/asp/GetRandCount.asp' '' $null ($base+'/')
+    $tokText=([string]$tokResp.body).Trim([char]0xFEFF,' ',"`r","`n","`t")
+    $token=''
+    if($tokText -match '([0-9a-fA-F]{16,})'){ $token=$Matches[1] }
+    if(-not $token){ return [PSCustomObject]@{ok=$false;kind='unsupported';detail='OptiXstar token endpoint unrecognised';session=$sess;indexBody='';model=''} }
+    $form='UserName='+[Uri]::EscapeDataString($cred.user)+'&PassWord='+[Uri]::EscapeDataString((B64 $cred.pass))+'&Language=english&x.X_HW_Token='+[Uri]::EscapeDataString($token)
+    $login=Invoke-RawHttp $sess 'POST' '/login.cgi' $form 'Cookie=body:Language:english:id=-1' ($base+'/')
+    $sid=''
+    if($login.setCookie -match 'sid=([^;:]+)'){ $sid=$Matches[1] }
+    elseif($sess.cookie -match 'sid=([^;:]+)'){ $sid=$Matches[1] }
+    $cookie=if($sid){'Cookie=sid='+$sid+':Language:english:id=1'}else{$sess.cookie}
+    $idx=Invoke-RawHttp $sess 'GET' '/index.asp' $null $cookie ($base+'/')
+    $body=[string]$idx.body
+    $model=''; if($body -match '(LG8245X6-10|LG8245X6|HG8245X6|EG8145X6|HG8145X6)'){ $model=$Matches[1] }
+    $isLoginPage=($body -match 'txt_Username|txt_Password|errlogin|Login failed|incorrect')
+    $isAuthed=(-not $isLoginPage) -and ($body -match 'Logout') -and ($body -match 'LG8245X6|Network connection status|Fast Setting|Overview|OptiXstar')
+    if($isAuthed){ $sess.cookie=$cookie; return [PSCustomObject]@{ok=$true;kind='ok';detail='OptiXstar login verified by authenticated index.asp re-read';session=$sess;indexBody=$body;model=$model} }
+    if($isLoginPage -or -not $sid){ return [PSCustomObject]@{ok=$false;kind='rejected';detail='OptiXstar login rejected (login page returned, no session)';session=$sess;indexBody=$body;model=$model} }
+    return [PSCustomObject]@{ok=$false;kind='unsupported';detail='OptiXstar login response unrecognised; authenticated state unproven';session=$sess;indexBody=$body;model=$model}
+  }catch{
+    return [PSCustomObject]@{ok=$false;kind='unreachable';detail=$_.Exception.Message;session=$sess;indexBody='';model=''}
+  }
+}
+function Test-OptiXstarLogin($gateway,$cred,$fp){
+  $conn=Connect-OptiXstar $gateway $cred $fp.session
+  $model=if($conn.model){$conn.model}elseif($fp.model){$fp.model}else{'LG8245X6-10'}
+  if($conn.ok){
+    Disconnect-OptiXstar $conn.session $conn.indexBody
+    return [PSCustomObject]@{ok=$true;kind='ok';model=$model;detail=$conn.detail;message=('✅ نجح الدخول إلى مودم '+$model+'، كلمة المرور صحيحة وحُفظت مشفرة على هذا الكمبيوتر فقط. الحظر لهذا الطراز لا يُعلن ناجحاً إلا بعد إعادة قراءة قائمة فلترة MAC من المودم نفسه عند أول أمر حظر؛ إن لم تتحها صلاحية حسابك فسنعلن ذلك صراحة دون ادعاء نجاح.')}
+  }
+  Close-RawHttpSession $conn.session
+  return [PSCustomObject]@{ok=$false;kind=$conn.kind;model=$model;detail=$conn.detail}
+}
 function Test-HuaweiLogin($gateway,$cred){
   # Real login attempt only; changes no modem setting. 'rejected' is returned
   # only when the Huawei HiLink endpoint recognised the request and refused
@@ -218,13 +353,137 @@ function Test-ZteLogin($gateway,$cred){
 }
 function Test-ModemLogin($cred){
   $net=Get-NetInfo
-  if(-not $net.gateway){ return [PSCustomObject]@{ok=$false;kind='unreachable';message='⚠️ تعذر الوصول إلى المودم: لم يُعرف عنوان بوابته من الشبكة الحالية، فلم نتحقق من كلمة المرور ولم تُحفظ. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها ثم أعد المحاولة، أو تخطَّ الآن.'} }
+  if(-not $net.gateway){ return [PSCustomObject]@{ok=$false;kind='unreachable';message='⚠️ تعذر الوصول إلى المودم: لم يُعرف عنوان بوابته من الشبكة الحالية، فلم نتحقق من كلمة المرور ولم تُحفظ. يبدو أن الكمبيوتر على شبكة أخرى أو غير متصل بشبكة البيت؛ اتصل بشبكة البيت نفسها ثم أعد المحاولة، أو تخطَّ الآن.'} }
+  $fp=Get-OptiXstarFingerprint $net.gateway
+  if(-not $fp.reachable){
+    Log ('modem fingerprint unreachable: '+$fp.detail)
+    return [PSCustomObject]@{ok=$false;kind='unreachable';message=('⚠️ المودم لا يستجب على عنوان بوابته ('+$net.gateway+') من هذا الكمبيوتر، فلم نتحقق من كلمة المرور ولم تُحفظ ولا نقول إنها خاطئة. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها لا بشبكة أخرى، وأن المودم مشغّل، ثم أعد المحاولة، أو تخطَّ الآن.')}
+  }
+  if($fp.isOptix){
+    $o=Test-OptiXstarLogin $net.gateway $cred $fp
+    if($o.ok -or $o.kind -eq 'rejected'){ return $o }
+    Log ('optixstar login check '+$o.kind+': '+$o.detail)
+    if($o.kind -eq 'unreachable'){ return [PSCustomObject]@{ok=$false;kind='unreachable';message=('⚠️ تعرّفنا على مودم '+$o.model+' لكنه توقف عن الاستجابة أثناء فحص الدخول، فلم تُحفظ كلمة المرور ولا نقول إنها خاطئة. تأكد أن الكمبيوتر على شبكة البيت نفسها ثم أعد المحاولة، أو تخطَّ الآن.')} }
+    return [PSCustomObject]@{ok=$false;kind='unsupported';message=('⚠️ تعرّفنا على مودم '+$o.model+' لكن واجهة دخوله في هذه النسخة غير مدعومة بعد، فلم نتحقق من كلمة المرور ولم تُحفظ ولا نقول إنها خاطئة. أرسل لقطة صفحة دخول المودم دون أي كلمة مرور لنضيف دعمها، أو تخطَّ الآن.')}
+  }
   $h=Test-HuaweiLogin $net.gateway $cred
   if($h.ok -or $h.kind -eq 'rejected'){ return $h }
   $z=Test-ZteLogin $net.gateway $cred
   if($z.ok -or $z.kind -eq 'rejected'){ return $z }
   Log ('modem login check unknown: huawei='+$h.detail+' zte='+$z.detail)
-  return [PSCustomObject]@{ok=$false;kind='unknown';message=('⚠️ تعذر التأكد من الدخول إلى المودم ('+$net.gateway+'): لم يُعرف طرازه أو لم يستجب، فلا نقول إن كلمة المرور خاطئة ولم تُحفظ. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها ثم أعد المحاولة، أو تخطَّ الآن.')}
+  return [PSCustomObject]@{ok=$false;kind='unsupported';message=('⚠️ استجاب جهاز البوابة ('+$net.gateway+') لكن طرازه غير مدعوم بعد في مساعد المنزل، فلم نتحقق من كلمة المرور ولم تُحفظ ولا نقول إنها خاطئة. أرسل اسم الطراز كما يظهر في لوحة المودم أو ملصقه دون أي كلمة مرور لنضيف دعمه، أو تخطَّ الآن.')}
+}
+function Get-ModemIdentity($gateway){
+  # Read-only modem identity for the support loop: brand/model/family/gateway
+  # and support level only. Never sends or returns a username or password,
+  # SSID, MAC address, or browsing content.
+  $id=[PSCustomObject]@{brand='';model='';family='';gateway=[string]$gateway;supportLevel='unknown';reachable=$false}
+  if(-not $gateway){ $id.supportLevel='unreachable'; return $id }
+  $fp=Get-OptiXstarFingerprint $gateway
+  if($fp.isOptix){
+    $id.brand='Huawei'; $id.model=$(if($fp.model){$fp.model}else{'OptiXstar'})
+    $id.family='OptiXstar'; $id.supportLevel='partial'; $id.reachable=$true
+    Close-RawHttpSession $fp.session; return $id
+  }
+  if(-not $fp.reachable){ $id.supportLevel='unreachable'; return $id }
+  $id.reachable=$true; $body=[string]$fp.body
+  foreach($path in @('/','/html/home.html')){
+    if($body -match '(H155-381|H122-373|H112-372|H158-381|B535-235|B618s-22d|MC888|MC801A|F660|NX510v|Archer [A-Z0-9]+|Deco [A-Z0-9]+|G-2425G-A|Beacon 3|RT-AX[0-9]+U)'){ $id.model=$Matches[1]; break }
+    try{ $r=Invoke-WebRequest -Uri ('http://'+$gateway+$path) -UseBasicParsing -TimeoutSec 4 -MaximumRedirection 3; $body=[string]$r.Content }catch{ continue }
+  }
+  if($body -match '(H155-381|H122-373|H112-372|H158-381|B535-235|B618s-22d|MC888|MC801A|F660|NX510v|Archer [A-Z0-9]+|Deco [A-Z0-9]+|G-2425G-A|Beacon 3|RT-AX[0-9]+U)'){ $id.model=$Matches[1] }
+  if($body -match '(?i)huawei|brovi|hilink'){ $id.brand='Huawei'; $id.family='HiLink' }
+  elseif($body -match '(?i)zte|goform'){ $id.brand='ZTE'; $id.family='ZTE goform' }
+  elseif($body -match '(?i)tp-link|tplink'){ $id.brand='TP-Link' }
+  elseif($body -match '(?i)nokia'){ $id.brand='Nokia' }
+  elseif($body -match '(?i)netgear'){ $id.brand='Netgear' }
+  elseif($body -match '(?i)asus'){ $id.brand='ASUS' }
+  if($id.model -in @('H155-381','H122-373','H112-372')){ $id.supportLevel='full' }
+  elseif($id.model){ $id.supportLevel='unsupported' }
+  return $id
+}
+function Get-OptiXstarMacFilterState($sess){
+  $r=Invoke-RawHttp $sess 'GET' '/html/bbsp/macfilter/macfilter.asp' $null $sess.cookie ('http://'+$sess.gateway+'/index.asp')
+  $body=[string]$r.body
+  if($r.status -ne 200 -or $body -match 'txt_Username|txt_Password' -or $body -notmatch 'enableFilter' -or $body -notmatch 'hwonttoken'){
+    throw 'نجح الدخول إلى مودم LG8245X6-10، لكن صفحة فلترة MAC غير متاحة لحسابك الحالي أو غير مثبتة لهذا الطراز، فلم يتغير أي إعداد ولم ندّعِ تنفيذ الحظر. الخطوة التالية: افتح في لوحة المودم Advanced ثم Security ثم Wi-Fi MAC Filtering إن وجدت، وأرسل لقطة تلك الصفحة فقط دون أي كلمة مرور'
+  }
+  $enabled=$false; if($body -match "var enableFilter = '(\d)'"){ $enabled=($Matches[1] -eq '1') }
+  $mode='0'; if($body -match "var Mode = '(\d)'"){ $mode=$Matches[1] }
+  $token=''; if($body -match 'id="hwonttoken"\s+value="([0-9a-fA-F]+)"'){ $token=$Matches[1] }
+  $entries=@()
+  foreach($m in [regex]::Matches($body,'stMacFilter\(([^)]*)\)')){
+    $parts=@([regex]::Matches($m.Groups[1].Value,'"((?:[^"\\]|\\.)*)"') | ForEach-Object { $_.Groups[1].Value -replace '\\x2d','-' -replace '\\x3a',':' })
+    if($parts.Count -ge 2){ $entries += [PSCustomObject]@{domain=$parts[0];mac=$parts[1].ToUpper()} }
+  }
+  return [PSCustomObject]@{enabled=$enabled;mode=$mode;token=$token;entries=$entries;body=$body}
+}
+function Invoke-OptiXstarMacFilter($gateway,$cred,$mac,$block){
+  $fp=Get-OptiXstarFingerprint $gateway
+  if(-not $fp.reachable){ throw ('تعذر الوصول إلى المودم ('+$gateway+') من هذا الكمبيوتر، فلم يُنفذ الحظر. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها ثم أعد المحاولة') }
+  if(-not $fp.isOptix){ throw 'هذا المودم ليس من طراز OptiXstar المتوقع، فلم يُنفذ الحظر بمحول LG8245X6-10' }
+  $conn=Connect-OptiXstar $gateway $cred $fp.session
+  if(-not $conn.ok){
+    Close-RawHttpSession $conn.session
+    if($conn.kind -eq 'rejected'){ throw 'كلمة مرور المودم المحفوظة لم تعد صحيحة لمودم LG8245X6-10، فلم يُنفذ الحظر. الخطوة التالية: شغّل ملف مساعد المنزل بنقرتين وأدخل اسم المستخدم user وكلمة المرور الصحيحة؛ ستُفحص قبل الحفظ' }
+    throw 'تعذر إثبات الدخول إلى مودم LG8245X6-10، فلم يُنفذ الحظر ولم يتغير أي إعداد'
+  }
+  $sess=$conn.session; $added=$false; $enabledByUs=$false; $origEnabled=$false
+  try{
+    $st=Get-OptiXstarMacFilterState $sess; $origEnabled=$st.enabled
+    if($st.mode -eq '1'){ throw 'فلترة MAC في المودم مضبوطة على القائمة البيضاء (السماح للمدرجين فقط)، ولن نغيّر وضعها تلقائياً لأن ذلك يؤثر في كل أجهزة البيت. لم يتغير أي إعداد. الخطوة التالية: غيّر وضع الفلترة في لوحة المودم إلى Blacklist بنفسك إن كنت تقصد حظر أجهزة محددة، ثم أعد المحاولة' }
+    $entry=$st.entries | Where-Object { $_.mac -eq $mac } | Select-Object -First 1
+    if($block){
+      if(-not $entry){
+        $form='x.SourceMACAddress='+[Uri]::EscapeDataString($mac)+'&x.DeviceAlias=&x.X_HW_Token='+$st.token
+        Invoke-RawHttp $sess 'POST' '/html/bbsp/macfilter/add.cgi?x=InternetGatewayDevice.X_HW_Security.MacFilter&RequestFile=html/bbsp/macfilter/macfilter.asp' $form $sess.cookie ('http://'+$gateway+'/html/bbsp/macfilter/macfilter.asp') | Out-Null
+        $added=$true
+        $st=Get-OptiXstarMacFilterState $sess
+        $entry=$st.entries | Where-Object { $_.mac -eq $mac } | Select-Object -First 1
+        if(-not $entry){ throw 'المودم لم يُظهر الجهاز في قائمة فلترة MAC بعد الإضافة، فلا نعلن نجاح الحظر' }
+      }
+      if(-not $st.enabled){
+        $form='x.MacFilterRight=1&x.MacFilterPolicy=0&x.X_HW_Token='+$st.token
+        Invoke-RawHttp $sess 'POST' '/html/bbsp/macfilter/set.cgi?x=InternetGatewayDevice.X_HW_Security&RequestFile=html/bbsp/macfilter/macfilter.asp' $form $sess.cookie ('http://'+$gateway+'/html/bbsp/macfilter/macfilter.asp') | Out-Null
+        $enabledByUs=$true
+      }
+      $chk=Get-OptiXstarMacFilterState $sess
+      $okEntry=$chk.entries | Where-Object { $_.mac -eq $mac } | Select-Object -First 1
+      if(-not $chk.enabled -or $chk.mode -ne '0' -or -not $okEntry){ throw 'إعادة قراءة قائمة المودم لم تثبت الحظر (الفلترة مفعلة وقائمة سوداء والجهاز مدرج)، فلا نعلن نجاحه' }
+      $list=@($chk.entries | ForEach-Object { $_.mac })
+      return 'OptiXstar LG8245X6-10 MAC blacklist verified on modem; list now: '+($list -join ', ')
+    }else{
+      if($entry){
+        $form=[Uri]::EscapeDataString($entry.domain)+'=&x.X_HW_Token='+$st.token
+        Invoke-RawHttp $sess 'POST' '/html/bbsp/macfilter/del.cgi?x=InternetGatewayDevice.X_HW_Security.MacFilter&RequestFile=html/bbsp/macfilter/macfilter.asp' $form $sess.cookie ('http://'+$gateway+'/html/bbsp/macfilter/macfilter.asp') | Out-Null
+      }
+      $chk=Get-OptiXstarMacFilterState $sess
+      if($chk.entries | Where-Object { $_.mac -eq $mac }){ throw 'إعادة قراءة قائمة المودم أظهرت الجهاز ما زال مدرجاً، فلا نعلن نجاح إلغاء الحظر' }
+      $list=@($chk.entries | ForEach-Object { $_.mac })
+      return 'OptiXstar LG8245X6-10 MAC blacklist removal verified on modem; list now: '+($list -join ', ')
+    }
+  }catch{
+    $err=$_.Exception.Message
+    # Roll back only what this command itself changed.
+    try{
+      if($added -or $enabledByUs){
+        $st2=Get-OptiXstarMacFilterState $sess
+        $e2=$st2.entries | Where-Object { $_.mac -eq $mac } | Select-Object -First 1
+        if($added -and $e2){
+          $form=[Uri]::EscapeDataString($e2.domain)+'=&x.X_HW_Token='+$st2.token
+          Invoke-RawHttp $sess 'POST' '/html/bbsp/macfilter/del.cgi?x=InternetGatewayDevice.X_HW_Security.MacFilter&RequestFile=html/bbsp/macfilter/macfilter.asp' $form $sess.cookie ('http://'+$gateway+'/html/bbsp/macfilter/macfilter.asp') | Out-Null
+          $st2=Get-OptiXstarMacFilterState $sess
+        }
+        if($enabledByUs -and -not $origEnabled){
+          $form='x.MacFilterRight=0&x.MacFilterPolicy=0&x.X_HW_Token='+$st2.token
+          Invoke-RawHttp $sess 'POST' '/html/bbsp/macfilter/set.cgi?x=InternetGatewayDevice.X_HW_Security&RequestFile=html/bbsp/macfilter/macfilter.asp' $form $sess.cookie ('http://'+$gateway+'/html/bbsp/macfilter/macfilter.asp') | Out-Null
+        }
+      }
+    }catch{ Log ('optixstar rollback error: '+$_.Exception.Message) }
+    throw $err
+  }finally{
+    Disconnect-OptiXstar $sess $conn.indexBody
+  }
 }
 function Invoke-HuaweiMacFilter($gateway,$cred,$mac,$block){
   $base='http://'+$gateway; $sess=New-Object Microsoft.PowerShell.Commands.WebRequestSession
@@ -286,7 +545,10 @@ function Invoke-ModemBlock($cmd,$block){
   if($mac -notmatch '^([0-9A-F]{2}:){5}[0-9A-F]{2}$'){ throw 'عنوان MAC للجهاز غير صالح أو مفقود' }
   $cred=Get-ModemCred
   if(-not $cred){ throw 'بيانات دخول المودم غير مهيأة محلياً بعد. الخطوة التالية: شغّل ملف مساعد المنزل بنقرتين مرة واحدة وأدخل اسم مستخدم المودم وكلمة مروره في النافذة العربية؛ تُحفظ مشفرة على الكمبيوتر فقط ولا تُرسل للسحابة، ثم أعد ضغط الحظر' }
-  $net=Get-NetInfo; if(-not $net.gateway){ throw 'لم يُعرف عنوان بوابة المودم من الشبكة الحالية' }
+  $net=Get-NetInfo; if(-not $net.gateway){ throw 'لم يُعرف عنوان بوابة المودم من الشبكة الحالية؛ تأكد أن الكمبيوتر متصل بشبكة البيت نفسها' }
+  $fp=Get-OptiXstarFingerprint $net.gateway
+  if($fp.isOptix){ return (Invoke-OptiXstarMacFilter $net.gateway $cred $mac $block) }
+  if(-not $fp.reachable){ throw ('المودم لا يستجب على عنوان بوابته ('+$net.gateway+') من هذا الكمبيوتر، فلم يُنفذ الحظر. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها لا بشبكة أخرى، وأن المودم مشغّل، ثم أعد المحاولة') }
   $errors=@()
   foreach($fn in @('Invoke-HuaweiMacFilter','Invoke-ZteMacFilter')){
     try{ return (& $fn $net.gateway $cred $mac $block) }catch{ $errors += ($fn+': '+$_.Exception.Message); Log ('modem adapter '+$fn+' failed: '+$_.Exception.Message) }
@@ -299,6 +561,12 @@ function Execute-Command($cmd){
   if($type -eq 'discover_router'){
     $scan=Scan-Network
     return [PSCustomObject]@{id=[string]$cmd.id;status='succeeded';finishedAt=$now;result='اكتمل اكتشاف الراوتر والأجهزة بدليل فحص فعلي من مساعد المنزل المخفي.';evidence=('شبكة «'+$scan.ssid+'»، '+@($scan.devices).Count+' جهازاً، وقت الفحص '+$scan.scannedAt+'.');scan=($scan|ConvertTo-Json -Depth 6 -Compress)}
+  }
+  if($type -eq 'check_modem_support'){
+    $net=Get-NetInfo; $mid=Get-ModemIdentity $net.gateway
+    $scan=[PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-7';scannedAt=$now;gatewayIp=$net.gateway;modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;devices=@()}
+    $label=($mid.brand+' '+$mid.model).Trim()
+    return [PSCustomObject]@{id=[string]$cmd.id;status='succeeded';finishedAt=$now;result=$(if($label){'تعرّف مساعد المنزل على مودمك: '+$label+' (دون أي كلمة مرور).'}else{'تعذر تعرف مساعد المنزل على طراز المودم من هذا الكمبيوتر، دون أي كلمة مرور.'});evidence=('بصمة لوحة المودم قراءة فقط على بوابة '+$net.gateway+'، مستوى الدعم '+$mid.supportLevel+'.');scan=($scan|ConvertTo-Json -Depth 6 -Compress)}
   }
   if($type -eq 'ping_agent' -or $type -eq 'heartbeat'){
     $net=Get-NetInfo
@@ -346,7 +614,7 @@ if($env:HOME_AGENT_MODE -ne 'hidden'){
 }
 # Hidden background loop. No window, no tray icon; stop only from platform.
 $created=$false
-$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v6'),[ref]$created)
+$mutex=New-Object Threading.Mutex($true,('Local\'+$InstallName+'HomeAgent-v7'),[ref]$created)
 if(-not $created){ Log 'another copy already running; exiting'; exit 0 }
 Log 'started hidden'
 while($true){
@@ -377,7 +645,7 @@ while($true){
     }
     if($results.Count -gt 30){ $results=@($results|Select-Object -Last 30) }
     $net=Get-NetInfo; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-6')}
+    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-7')}
     if($changed){ $fields.resultsJson=FsStr ($results|ConvertTo-Json -Depth 8 -Compress) }
     Patch-Agent $fields
   }catch{ Log ('loop error: '+$_.Exception.Message) }
