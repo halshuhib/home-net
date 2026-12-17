@@ -1,4 +1,4 @@
-// 1.19.23 / home-agent-16: لقطة حسين 2026-12-17 22:34 حرفياً.
+// 1.19.24 / home-agent-17: لقطة حسين 2026-12-17 22:34 حرفياً.
 // حِصن: blockProof=v1;list=readable;inList=1;filterEnabled=1;
 // checkedAt=2026-12-17T19:33:39Z;clientAbsent=unknown;noReply=unknown
 // ثم تأكيده: «الإنترنت يعمل والجهاز Online في لوحة المودم» على
@@ -12,10 +12,10 @@ const h=fs.readFileSync(__dirname+'/../index.html','utf8');
 const sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
 const bat=fs.readFileSync(__dirname+'/../assistant/home-agent.bat','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
-ok(h.includes('APP_VERSION="1.19.23"'),'portal 1.19.23');
-ok(sw.includes('home-net-v1.19.23'),'sw cache 1.19.23');
-ok(h.includes('BLOCK_AGENT_MIN_VERSION=16'),'preflight agent16');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-16')"),'agent16 heartbeat');
+ok(h.includes('APP_VERSION="1.19.24"'),'portal 1.19.24');
+ok(sw.includes('home-net-v1.19.24'),'sw cache 1.19.24');
+ok(h.includes('BLOCK_AGENT_MIN_VERSION=17'),'preflight agent16');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-17')"),'agent16 heartbeat');
 ok(!bat.includes('home-agent-'+'15'),'no agent15 left in bat');
 
 const m=h.match(/\/\*BLOCK_STATE_START[\s\S]*?\/\*BLOCK_STATE_END\*\//);
@@ -73,7 +73,7 @@ ok(st.label.includes('أُدرج في قائمة الحظر والفلترة م�
 ok(!/شغّل مساعد المنزل/.test(st.detail),'unconfirmed: no agent-off claim');
 // إعادة تحقق ثلاثية لاحقة ترقّيه مثبتاً وحده
 d=iphone({presence:'idle',modemStatus:'Offline',lastReplyAt:'',lastModemSeenAt:'',
-  blockCheckAt:iso(t+120000),blockListed:true,blockFilterEnabled:true,
+  blockCheckAt:iso(t+120000),blockListed:true,blockListedSsid1:true,blockListedSsid5:true,blockFilterEnabled:true,
   blockClientsReadable:true,blockClientOnline:false,blockReplied:false});
 st=deviceBlockState(d,[cmd({evidence:evU})],t+120000);
 ok(st.key==='blocked','full recheck promotes to proven');
@@ -81,7 +81,7 @@ ok(st.key==='blocked','full recheck promotes to proven');
 // 4) مثبت ثلاثي حقيقي ما زال مثبتاً
 const evP='BLOCK_VERIFIED mac='+MAC+' listReadable=1 listReadAt='+iso(t-5000)
   +' inList=1 filterEnabled=1 clientsReadable=1 clientAbsent=1 clientState=absent'
-  +' ssidInterface=SSID5 noReply=1 replyState=no-reply attempts=1 scope=not-associated'
+  +' ssidInterface=SSID5 noReply=1 replyState=no-reply attempts=1 scope=per-ssid-dual macIdentity=single-mac ssid1InList=1 ssid5InList=1 ssid1FilterEnabled=1 ssid5FilterEnabled=1 ssid1ClientsAbsent=1 ssid5ClientsAbsent=1 ssid1NoReply=1 ssid5NoReply=1'
   +' clientsAbsent=1 list='+MAC;
 ok(blockEvidenceProves(cmd({status:'done',evidence:evP}))===true,'triple proof proves');
 
@@ -99,7 +99,7 @@ ok(bat.includes('foreach($waitSec in @(8,12,20))'),'triple-proof retries with wa
 ok(bat.includes('function Test-DeviceReplySameMac'),'same-MAC reply probe');
 ok(bat.includes("state='unknown';reason='answered-neighbor-mac-unreadable'"),
   'neighbor-empty is unknown, not rounded to no-reply');
-ok(bat.includes('$probeIp=$(if($clientIp){$clientIp}else{$ip})'),
+ok(bat.includes("$probeIp=$(if($clientIp){$clientIp}elseif($macX -eq $mac){$ip}else{''})"),
   'probe IP from modem client list for same MAC first');
 ok(bat.includes('BLOCK_LISTED_BUT_WORKING')&&bat.includes('BLOCK_UNCONFIRMED'),
   'explicit verdicts emitted, entry kept');

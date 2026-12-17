@@ -1,4 +1,4 @@
-// 1.19.23 / home-agent-16: لا «محظور مثبت» كاذب (سياسة موحدة مع حِصن).
+// 1.19.24 / home-agent-17: لا «محظور مثبت» كاذب (سياسة موحدة مع حِصن).
 // لقطتا حسين 2026-12-17 22:15: لوحة LG8245X6-10 تظهر آيفونه
 // CE:1A:88:D6:B3:52 على SSID5، IP 192.168.1.19، Online منذ ساعة
 // و27 دقيقة، وزر Add to Blacklist (غير مدرج)، والبوابة قالت
@@ -13,11 +13,11 @@ const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
 const bat = fs.readFileSync(__dirname + '/../assistant/home-agent.bat', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
-ok(h.includes('APP_VERSION="1.19.23"'), 'portal 1.19.23');
-ok(h.includes('assistant/home-agent.bat?v=1.19.23'), 'fresh bat url');
-ok(sw.includes('home-net-v1.19.23'), 'sw cache bumped');
-ok(h.includes('BLOCK_AGENT_MIN_VERSION=16'), 'preflight requires home-agent-16');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-16')"), 'agent 15 heartbeat');
+ok(h.includes('APP_VERSION="1.19.24"'), 'portal 1.19.24');
+ok(h.includes('assistant/home-agent.bat?v=1.19.24'), 'fresh bat url');
+ok(sw.includes('home-net-v1.19.24'), 'sw cache bumped');
+ok(h.includes('BLOCK_AGENT_MIN_VERSION=17'), 'preflight requires home-agent-17');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-17')"), 'agent 15 heartbeat');
 
 const m = h.match(/\/\*BLOCK_STATE_START[\s\S]*?\/\*BLOCK_STATE_END\*\//);
 ok(m, 'block state block present');
@@ -30,7 +30,7 @@ eval(m[0].replace('const BLOCK_TIMEOUT_MS', 'global.BLOCK_TIMEOUT_MS'));
 const tProof = Date.parse('2026-12-17T22:12:23+03:00');
 const tShot = Date.parse('2026-12-17T22:15:00+03:00');
 const iso = ms => new Date(ms).toISOString();
-const strictEv = 'BLOCK_VERIFIED mac=' + MAC + ' scope=not-associated'
+const strictEv = 'BLOCK_VERIFIED mac=' + MAC + ' scope=per-ssid-dual macIdentity=single-mac ssid1InList=1 ssid5InList=1 ssid1FilterEnabled=1 ssid5FilterEnabled=1 ssid1ClientsAbsent=1 ssid5ClientsAbsent=1 ssid1NoReply=1 ssid5NoReply=1'
   + ' listReadable=1 listReadAt=' + iso(tProof - 5000)
   + ' clientsReadable=1 clientsAbsent=1 noReply=1'
   + ' ssidBefore=SSID5 apBefore=modem list=' + MAC;
@@ -110,8 +110,10 @@ ok(st.key === 'blocked', 'full re-read restores proven block');
 const badEvs = [
   'OptiXstar MAC blacklist verified; list now: ' + MAC,
   'BLOCK_VERIFIED mac=' + MAC + ' scope=not-associated list=' + MAC,
-  strictEv.replace(' clientsAbsent=1', ''),
-  strictEv.replace(' noReply=1', ''),
+  strictEv.replace(' ssid1ClientsAbsent=1', ''),
+  strictEv.replace(' ssid5InList=1', ''),
+  strictEv.replace('scope=per-ssid-dual', 'scope=not-associated'),
+  strictEv.replace(' ssid5NoReply=1', ''),
   strictEv.replace(' clientsReadable=1', ''),
   strictEv.replace('listReadable=1 ', ''),
   strictEv.replace(iso(tProof - 5000), iso(tProof - 3600000)),
@@ -125,14 +127,14 @@ ok(!bat.includes('if($block){ return $fallbackMac }'), 'no fabricated list from 
 ok(bat.includes('Never fabricate a list'), 'fabrication ban documented in code');
 ok(bat.includes('listReadable=') && bat.includes('clientsAbsent=1 noReply=1'),
   'strict evidence tokens emitted');
-ok(bat.includes('$checked=($listReadable -and $inList -and $filterEnabled'),
+ok(bat.includes('$legChecked=[bool]($listReadable -and $inList -and $enabled'),
   'all three legs required together');
-ok(bat.includes('Add to Blacklist'), 'not-listed panel state explicit');
+ok(bat.includes('Wi-Fi Filtering per SSID'), 'per-SSID filtering explicit');
 ok(bat.includes("ssidInterface=$ssidInterface") && bat.includes("modemBlacklistState"),
   'SSID1/SSID5 interface + blacklist state in scan');
 ok(bat.includes('modemBlacklist=$ssidInfo.blacklist'), 'scan carries blacklist re-read');
-ok(bat.includes("blacklistState=$(if($blMacs -contains $k){'listed'}else{'not-listed'})"),
-  'listed/not-listed only from actual list read');
+ok(bat.includes("($st.perSsid['SSID1'].macs -contains $k) -and ($st.perSsid['SSID5'].macs -contains $k)"),
+  'listed only when both SSID lists contain the MAC');
 ok(h.includes('اسم الشبكة غير مقروء من إعدادات المودم بعد'),
   'SSID5 shown as-is with reason, no guessed name');
 ok(h.includes('blockListReadable') && h.includes('تعذر إعادة القراءة'),

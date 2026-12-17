@@ -275,9 +275,10 @@ service cloud.firestore {
       return d.keys().hasOnly(['brand','model','family','gateway','supportLevel',
                'status','archived','uid','email','source','consent','isOwnerTest',
                'seenCount','isp','firmware','city','interfaces','notifiedAt',
+               'accountRole','operatingMode','interfaceFamily','topology',
                'createdAt','firstSeenAt','lastSeenAt','updatedAt'])
         && d.consent == true && d.archived == false && d.status == 'new'
-        && d.supportLevel in ['unsupported','partial']
+        && d.supportLevel in ['known-unsupported','unknown','unsupported','partial']
         && d.brand is string && d.brand.size() <= 60
         && d.model is string && d.model.size() > 0 && d.model.size() <= 80
         && d.family is string && d.family.size() <= 60
@@ -286,6 +287,10 @@ service cloud.firestore {
         && d.isp is string && d.isp.size() <= 60
         && d.firmware is string && d.firmware.size() <= 60
         && d.city is string && d.city.size() <= 60
+        && d.accountRole is string && d.accountRole.size() <= 40
+        && d.operatingMode is string && d.operatingMode.size() <= 40
+        && d.interfaceFamily is string && d.interfaceFamily.size() <= 60
+        && d.topology is string && d.topology.size() <= 120
         && d.interfaces is list && d.interfaces.size() <= 8
         && d.seenCount == 1 && d.notifiedAt == ''
         && d.source in ['agent-auto','subscriber-check','visitor-check']
@@ -323,6 +328,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['brand','model','family','gateway',
                'supportLevel','status','archived','archivedAt','uid','email','source',
                'consent','isOwnerTest','seenCount','isp','firmware','city','interfaces',
+               'accountRole','operatingMode','interfaceFamily','topology',
                'notifiedAt','createdAt','firstSeenAt','lastSeenAt','updatedAt']))
         || (isOwner()
           && request.resource.data.diff(resource.data).affectedKeys()
