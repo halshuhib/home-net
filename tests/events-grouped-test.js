@@ -1,6 +1,6 @@
 const fs=require('fs'),assert=require('assert');
 const html=fs.readFileSync(__dirname+'/../index.html','utf8');
-assert(html.includes('APP_VERSION="1.19.23"'));
+assert(html.includes('APP_VERSION="1.19.24"'));
 for(const k of ['groupDeviceEvents','آخر 5 أحداث فقط، مجمعة حسب الجهاز','من آخر الأحداث'])assert(html.includes(k),k);
 assert(!html.includes('filter(c=>!c.archived).slice(0,8)')&&!html.includes('filter(c=>!c.archived).slice(0,100)'),'no crowded logs');
 const m=html.match(/\/\*EVENTS_GROUP_START\*\/([\s\S]*?)\/\*EVENTS_GROUP_END\*\//);assert(m);

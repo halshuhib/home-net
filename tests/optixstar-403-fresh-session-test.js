@@ -1,4 +1,4 @@
-// 1.19.23: live log 2026-12-17T19:49:17 (home-agent-11) - unauthenticated
+// 1.19.24: live log 2026-12-17T19:49:17 (home-agent-11) - unauthenticated
 // /index.asp answered 403 (602 bytes, no markers) and the modem closed
 // the shared TCP connection; the next probe died on Write and the catch
 // broke the loop before /login.asp was tried. home-agent-11: login paths
@@ -10,10 +10,10 @@ const batBuf=fs.readFileSync(__dirname+'/../assistant/home-agent.bat');
 const bat=batBuf.toString('utf8');
 const chk=fs.readFileSync(__dirname+'/../assistant/modem-check.bat','utf8');
 let n=0; const ok=(c,m)=>{assert(c,m);n++;};
-ok(idx.includes('APP_VERSION="1.19.23"'),'portal version');
-ok(idx.includes('assistant/home-agent.bat?v=1.19.23'),'fresh agent download');
-ok(idx.includes('MIN_AGENT=15')||idx.includes('BLOCK_AGENT_MIN_VERSION=16'),'preflight requires home-agent-16 unified');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-16')"),'agent 9 heartbeat');
+ok(idx.includes('APP_VERSION="1.19.24"'),'portal version');
+ok(idx.includes('assistant/home-agent.bat?v=1.19.24'),'fresh agent download');
+ok(idx.includes('MIN_AGENT=15')||idx.includes('BLOCK_AGENT_MIN_VERSION=17'),'preflight requires home-agent-17 unified');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-17')"),'agent 9 heartbeat');
 ok(!bat.includes('home-agent-8'),'no agent 8 left in bat');
 ok(batBuf.toString('binary').split('\n').every((l,i,a)=>i===a.length-1||l.endsWith('\r')),'CRLF preserved');
 const fp=bat.slice(bat.indexOf('function Get-OptiXstarFingerprint'),bat.indexOf('function Disconnect-OptiXstar'));
@@ -26,9 +26,9 @@ const links=bat.slice(bat.indexOf('function Get-ModemPageLinks'),bat.indexOf('fu
 ok(links.includes('<a[^>]+href'),'403 body anchor links inspected');
 const tl=bat.slice(bat.indexOf('function Test-ModemLogin'),bat.indexOf('function Get-ModemIdentity'));
 ok(tl.includes('$fp.refused')&&tl.includes('رفض صفحات التعرّف'),'explicit refused message');
-ok(tl.indexOf('$fp.refused')<tl.indexOf('Test-HuaweiLogin'),'refused stops before blind adapters/password');
+ok(tl.indexOf('$fp.refused')>-1&&!bat.includes('function Test-HuaweiLogin'),'refused stops before blind adapters/password');
 ok(!tl.slice(tl.indexOf('$fp.refused'),tl.indexOf('if($fp.isOptix)')).includes('أرسل اسم الطراز'),'refused never asks model name');
-const idn=bat.slice(bat.indexOf('function Get-ModemIdentity'),bat.indexOf('function Get-OptiXstarMacFilterState'));
+const idn=bat.slice(bat.indexOf('function Get-ModemIdentity'),bat.indexOf('# --- LG8245X6-10 Wi-Fi Filtering'));
 ok(idn.includes("supportLevel='refused'"),'identity refused for auto support request');
 ok(idx.includes("lvl==='refused'")&&idx.includes('المودم رفض صفحات التعرّف'),'portal classify refused -> support request');
 ok(chk.includes("$queue=@('/login.asp','/html/login.asp','/asp/login.asp','/index.asp','/')"),'modem-check login paths first');
@@ -143,5 +143,5 @@ function reqOn(sock,method,path,body='',cookie=''){ return new Promise((resolve,
   let fp4=await fingerprint(port);
   ok(!fp4.isOptix&&fp4.refused&&fp4.diag.filter(d=>d.includes('status=403')).length===5,'all 403 -> refused state, all 5 paths tried');
   server.close();
-  console.log('1.19.23 OptiXstar 403 fresh-session fixture OK ('+n+' checks)');
+  console.log('1.19.24 OptiXstar 403 fresh-session fixture OK ('+n+' checks)');
 })().catch(e=>{console.error(e);process.exit(1);});

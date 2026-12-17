@@ -1,4 +1,4 @@
-// 1.19.23 / home-agent-11: شبكتا مودم + موسع تُكشف تلقائياً، حظر MAC فقط.
+// 1.19.24 / home-agent-11: شبكتا مودم + موسع تُكشف تلقائياً، حظر MAC فقط.
 // أسماء الشبكات هنا فيكستشر اختبار فقط — لا بذرة في كود الإنتاج.
 const fs=require('fs'),assert=require('assert');
 const root=__dirname+'/..';
@@ -8,23 +8,23 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وحد قبول الحظر وعدم زرع أسماء
-ok(html.includes('APP_VERSION="1.19.23"'),'portal 1.19.23');
-ok(html.includes('assistant/home-agent.bat?v=1.19.23'),'fresh bat url');
-ok(html.includes('assistant/modem-check.bat?v=1.19.23'),'fresh modem-check url');
-ok(html.includes('BLOCK_AGENT_MIN_VERSION=16'),'block min agent 14 scope proof');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-16')"),'agent 12 heartbeat');
-ok(sw.includes('home-net-v1.19.23'),'sw cache 1.19.23');
-ok(!/Zain/.test(html)&&!/Zain/.test(bat),'no seeded network names in production');
+ok(html.includes('APP_VERSION="1.19.24"'),'portal 1.19.24');
+ok(html.includes('assistant/home-agent.bat?v=1.19.24'),'fresh bat url');
+ok(html.includes('assistant/modem-check.bat?v=1.19.24'),'fresh modem-check url');
+ok(html.includes('BLOCK_AGENT_MIN_VERSION=17'),'block min agent 14 scope proof');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-17')"),'agent 12 heartbeat');
+ok(sw.includes('home-net-v1.19.24'),'sw cache 1.19.24');
+ok(!/Zain-[45]G/.test(html)&&!/Zain-[45]G/.test(bat),'no seeded network names in production');
 
 // المساعد: كشف تلقائي، لا جيران netsh، بيانات محفوظة فقط، لا حظر IP
 for(const k of ['netsh wlan show networks mode=bssid','Get-ModemSsidNetworks',
   'Get-OptiXstarSsids','ConvertFrom-OptiXstarWlanPage','secondSsidUnknown',
   'ssidNetworks','optixstar-wlan-page','no-saved-modem-credential',
-  'never asked to type','accessPointMac','Delete EVERY entry'])
+  'never asked to type','accessPointMac','Wi-Fi Filtering per SSID'])
   ok(bat.includes(k),'agent: '+k);
 ok(bat.includes('ولا نحظر بـIP أبداً'),'agent explicit no IP block');
 ok(bat.includes('MAC only, never IP as identity'),'payload ip is probe only, block identity is MAC');
-ok(bat.includes('both-SSID and behind-extender coverage not claimed'),'honest filter scope');
+ok(bat.includes('extender/guest/ethernet/IPv6 not claimed until live test'),'honest filter scope');
 
 // دوال نقية
 const m=html.match(/\/\*DEVICE_PRESENCE_START[\s\S]*?\/\*DEVICE_PRESENCE_END\*\//);
@@ -151,4 +151,4 @@ ok(simpleSeg.includes('بحث وتفاصيل المسح (متقدم)'),'search/s
 ok(html.includes('⚠️ حظر «')&&html.includes('confirmAsync(warn)'),'warning before block with cancel');
 ok(html.includes('شبكتاك وموسعاتك وأجهزتك أسفل، وتُكشف وتتحدث تلقائياً'),'one clear linked status');
 
-console.log('1.19.23 dual-ssid + extender + MAC-only OK ('+n+' checks)');
+console.log('1.19.24 dual-ssid + extender + MAC-only OK ('+n+' checks)');

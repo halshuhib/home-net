@@ -469,3 +469,35 @@
   home-agent-16. اختبار `tests/block-listed-but-working-test.js`
   (لقطة حسين حرفياً + كل الفروع). لا تصميم ولا مالية ولا قواعد
   Firestore. لا دمج/نشر دون موافقة حسين، ولا إثبات حي قبل شاشته.
+
+## مرحلة السعودية والخليج الأولى (1.19.24 / home-agent-17، 2026-12-17)
+- عقد قدرات محول موحد `ADAPTER_CAPABILITIES` في كتلة PURE بـ`index.html`:
+  vendor/interfaceFamily/model/firmware/provider/accountRole/operatingMode/
+  scope(per-ssid/band/global/parental)/effect(association-denied/
+  internet-only/unproven)/coverage(2.4,5,6,guest,ethernet,mesh-extender,
+  ipv6)/listLimit/disconnect(immediate/reconnect/unproven)/supportState
+  ثلاث فقط (supported-proven/known-unsupported/unknown). لا طراز مثبت حالياً؛
+  P0 كلها unknown؛ LG8245X6-10 global known-unsupported على SSID5 وper-ssid
+  unknown بنطاق SSID5 المرصود فقط. التفاصيل والمصفوفة في `SUPPORT-MATRIX.md`.
+- فحص دعم قبل الاشتراك مجاني دون حساب/كلمة مرور: `assistant/modem-check.bat`
+  وواجهة البوابة يعرضان بصمة طبقات ONT/router/Mesh وmodel/firmware/provider/
+  account بأقل بيانات (`--` لغير المقروء)، نتيجة ثلاثية، طلب تطوير زائر
+  بموافقته فقط دون password/ssid/mac. لا `full` غير مثبت في أي ملف.
+- محول LG في `assistant/home-agent.bat`: Wi-Fi Filtering لكل SSID فقط،
+  اكتشاف الصفحة من روابط الجلسة المصادقة، بوابات طراز/برنامج V500R022C10SPC200/
+  حساب user، قاعدتا SSID1+SSID5، إثبات ثلاثي لكل SSID بدليل
+  `scope=per-ssid-dual` وtokens لكل SSID، إلغاء معاكس، رجوع تلقائي.
+  حُذفت محولات Huawei HiLink وZTE goform العمياء للحظر وتجربة كلمة المرور.
+- خدمات مشتركة للكل في بطاقة «خدماتك» (`sharedServicesHtml`/
+  `sharedServicesCatalog`) مع وسم المعتمد على محول مثبت، وتصدير CSV
+  (`exportSharedReportCsv`) من بيانات حقيقية و`--` لغير المقروء، وحدود
+  سرعة صريحة. التصميم والمالية لم يتغيرا.
+- `firestore.rules`: whitelist طلبات routerRequests أضيفت لها
+  accountRole/operatingMode/interfaceFamily/topology بحدود أحجام، و
+  supportLevel يقبل known-unsupported/unknown (وunsupported/partial توافقاً).
+  القواعد معدّلة محلياً فقط؛ تحتاج نشراً لاحقاً بموافقة حسين قبل اعتماد
+  الحقول الجديدة حياً. لم يتم دمج/نشر/PR في هذه المرحلة.
+- اختبارات: `tests/saudi-gulf-phase1-test.js` (قبول المرحلة) وحُدثت
+  اختبارات الحظر/الدعم/كلمة المرور/optixstar للسياسة الجديدة.
+- حدود: لا اختبار Windows أو مودم حي في بيئة التطوير هذه؛ يلزم اختبار حسين
+  على SSID1 وSSID5 وخلف الموسع بعد تحديث الوكيل مرة واحدة ونشر بموافقته.

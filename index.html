@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.23</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.24</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -144,7 +144,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.23</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.24</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -187,7 +187,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.23";
+var APP_VERSION="1.19.24";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -921,19 +921,151 @@ var DEFAULT_PLANS=[
 var DEFAULT_SETTINGS={extraAdFee:49,bannerText:"أدر شبكة منزلك من أي مكان: أبناء، ضيوف، أجهزة، استهلاك.",trialDays:14,annualDiscountPct:31,bannerSpeedSec:5,promotions:[],supportedRouters:DEFAULT_SUPPORTED_ROUTERS,appearance:DEFAULT_APPEARANCE};
 
 /* ---------- اختبار توافق الراوتر والخدمات المجانية للزوار ---------- */
-// قائمة الراوترات المدعومة: تبدأ بهواوي/بروفي 5G، ويحرّرها المالك من إعدادات المنصة
-// (platform/settings.supportedRouters) دون تعديل كود. المستوى: full مدعوم كلياً
-// عبر البوابة الوسيطة، partial جزئياً، وما عداه غير مدعوم بعد.
-var DEFAULT_SUPPORTED_ROUTERS=[
-  {brand:"Huawei",brandAr:"هواوي",model:"H155-381",level:"full",note:"راوتر 5G Wi-Fi 6 (Brovi) — الدعم الكلي عبر البوابة الوسيطة"},
-  {brand:"Brovi",brandAr:"بروفي",model:"H155-381",level:"full",note:"راوتر 5G Wi-Fi 6 — الدعم الكلي عبر البوابة الوسيطة"},
-  {brand:"Huawei",brandAr:"هواوي",model:"H122-373",level:"full",note:"راوتر 5G CPE Pro — الدعم الكلي عبر البوابة الوسيطة"},
-  {brand:"Huawei",brandAr:"هواوي",model:"H112-372",level:"full",note:"راوتر 5G CPE Pro — الدعم الكلي عبر البوابة الوسيطة"},
-  {brand:"Huawei",brandAr:"هواوي",model:"H158-381",level:"partial",note:"طراز 5G حديث: دعم جزئي حتى اكتمال اختباره"},
-  {brand:"Huawei",brandAr:"هواوي",model:"LG8245X6-10",level:"partial",note:"Huawei OptiXstar LG8245X6-10 (مودم ألياف): دعم جزئي — تعرّف الطراز وفحص دخول فعلي بحساب user من home-agent-12، والحظر لا يُعلن إلا بعد إعادة قراءة قائمة فلترة MAC من المودم؛ إن لم تتحها صلاحية الحساب يفشل صراحة دون ادعاء"},
-  {brand:"Huawei",brandAr:"هواوي",model:"",level:"partial",note:"أي راوتر هواوي/بروفي آخر: دعم جزئي (إعدادات ومنصة، وتنفيذ بحسب واجهته)"},
-  {brand:"Brovi",brandAr:"بروفي",model:"",level:"partial",note:"أي راوتر بروفي آخر: دعم جزئي"}
-];
+/* ---------- عقد قدرات محول المودم الموحد (1.19.24، مرحلة السعودية والخليج) ----------
+   مصدر واحد لصدق الدعم: لا «مدعوم كلياً/full» غير مثبت. حالة الدعم ثلاث فقط:
+   supported-proven (مثبت للتحكم بنطاقه المعلن) / known-unsupported (معروف أن
+   هذا الطريق لا يعمل) / unknown (غير مثبت بعد). الإثبات مقيد بالشركة وعائلة
+   الواجهة والطراز والبرنامج والمزود ودور الحساب ووضع التشغيل معاً؛ اختلاف أو
+   غياب أي منها عن مدخل مثبت ينزّل الحالة إلى unknown ولا يُعمَّم. */
+var ADAPTER_SUPPORT_STATES=["supported-proven","known-unsupported","unknown"];
+var ADAPTER_SCOPES=["per-ssid","band","global","parental"];
+var ADAPTER_EFFECTS=["association-denied","internet-only","unproven"];
+var ADAPTER_COVERAGE=["2.4","5","6","guest","ethernet","mesh-extender","ipv6"];
+var ADAPTER_DISCONNECTS=["immediate","reconnect","unproven"];
+var SUPPORT_STATE_LABELS={"supported-proven":"مدعوم ومثبت للتحكم",
+  "known-unsupported":"معروف — هذا الطريق غير مدعوم","unknown":"غير مثبت بعد"};
+function normalizeAdapterCapability(input){
+  input=input||{};
+  var txt=function(v){return String(v==null?"":v).trim().slice(0,80);};
+  var pick=function(v,list,def){v=String(v||"").trim().toLowerCase();
+    return list.indexOf(v)>=0?v:def;};
+  var cov=(Array.isArray(input.coverage)?input.coverage:[])
+    .map(function(x){return String(x).trim().toLowerCase();})
+    .filter(function(x,i,a){return ADAPTER_COVERAGE.indexOf(x)>=0&&a.indexOf(x)===i;});
+  var limit=(input.listLimit==null||input.listLimit===""||input.listLimit==="--")
+    ?null:Math.floor(Number(input.listLimit));
+  if(!(limit>0))limit=null;
+  var cap={vendor:txt(input.vendor),interfaceFamily:txt(input.interfaceFamily),
+    model:txt(input.model),firmware:txt(input.firmware),provider:txt(input.provider),
+    accountRole:txt(input.accountRole),operatingMode:txt(input.operatingMode),
+    scope:pick(input.scope,ADAPTER_SCOPES,"global"),
+    effect:pick(input.effect,ADAPTER_EFFECTS,"unproven"),coverage:cov,
+    listLimit:limit,disconnect:pick(input.disconnect,ADAPTER_DISCONNECTS,"unproven"),
+    supportState:pick(input.supportState,ADAPTER_SUPPORT_STATES,"unknown"),
+    partialScope:txt(input.partialScope),note:String(input.note||"").slice(0,400)};
+  /* مثبت بلا أثر مثبت أو بلا سلوك فصل مثبت تناقض: ينزّل إلى غير مثبت. */
+  if(cap.supportState==="supported-proven"
+      &&(cap.effect==="unproven"||cap.disconnect==="unproven"))
+    cap.supportState="unknown";
+  return cap;
+}
+function _cap(vendor,model,extra){
+  return normalizeAdapterCapability(Object.assign({vendor:vendor,model:model,
+    interfaceFamily:"",firmware:"",provider:"",accountRole:"",operatingMode:"",
+    scope:"global",effect:"unproven",coverage:[],listLimit:null,
+    disconnect:"unproven",supportState:"unknown",partialScope:"",
+    note:"أولوية P0 للسعودية والخليج: لا محول تحكم مثبتاً لهذا الطراز بعد، فلا وعد بالحظر. الخدمات المشتركة تعمل، والحظر معتمد على محول مثبت."},extra||{}));
+}
+/* مصفوفة P0: كلها غير مثبتة عدا نطاق LG8245X6-10 الجزئي أسفلها. */
+var P0_MODEM_MODELS=[
+  ["Huawei","LG8245X6"],["Huawei","DG8245W2"],["Huawei","DG8245V"],
+  ["Huawei","HG8245Q"],["Huawei","HG8245T"],["Huawei","HG8245W5"],
+  ["Nokia","G-240W-B"],["Nokia","I-240W-A"],
+  ["Huawei","H155-381"],["Huawei","H155-382"],["Huawei","H155-383"]];
+var ADAPTER_CAPABILITIES=P0_MODEM_MODELS.map(function(x){return _cap(x[0],x[1]);}).concat([
+  /* LG8245X6-10 ببرنامج V500R022C10SPC200 وحساب user: الفلتر العام
+     X_HW_Security.MacFilter أدرج الآيفون وفعّل الفلترة وبقي Online على
+     SSID5 والإنترنت يعمل (اختبار حي 2026-12-17) فهذا الطريق معروف غير
+     مدعوم. وWi-Fi Filtering لكل SSID جعل الآيفون Offline على SSID5 يدوياً
+     ثم شبك على الشبكة الثانية: نطاق جزئي مرصود على SSID5 فقط، ومحول
+     SSID1+SSID5 معاً غير مثبت شاملاً حتى اختبار حسين الحي الشبكتين والموسع. */
+  _cap("Huawei","LG8245X6-10",{interfaceFamily:"OptiXstar .asp",
+    firmware:"V500R022C10SPC200",accountRole:"user",operatingMode:"ont-router",
+    scope:"global",effect:"unproven",coverage:[],supportState:"known-unsupported",
+    partialScope:"global-mac-filter-listed-but-working-on-SSID5",
+    note:"الفلتر العام معروف غير مدعوم على SSID5 بهذا البرنامج: أدرج الجهاز وبقي Online والإنترنت يعمل، فلا يُستخدم طريقاً للحظر."}),
+  _cap("Huawei","LG8245X6-10",{interfaceFamily:"OptiXstar .asp",
+    firmware:"V500R022C10SPC200",accountRole:"user",operatingMode:"ont-router",
+    scope:"per-ssid",effect:"association-denied",coverage:["2.4","5"],
+    supportState:"unknown",partialScope:"SSID5-observed-offline-manual-only",
+    note:"نطاق جزئي مرصود يدوياً على SSID5 فقط (Offline ثم شبك على الشبكة الثانية). محول Wi-Fi Filtering لقاعدتي SSID1 وSSID5 معاً غير مثبت شاملاً حتى الاختبار الحي على الشبكتين والموسع؛ الضيف والإيثرنت والموسع وIPv6 غير مشمولة بالإثبات."}),
+  _cap("Huawei","H122-373"),_cap("Huawei","H112-372")]);
+function adapterCapabilityFor(identity){
+  identity=identity||{};
+  var vendor=String(identity.vendor||identity.brand||identity.modemBrand||"").trim();
+  var model=String(identity.model||identity.modemModel||"").trim();
+  var modelN=normRouterText(model);
+  if(!modelN)return{capability:null,supportState:"unknown",matched:false,
+    reason:"model-unread"};
+  var hits=ADAPTER_CAPABILITIES.filter(function(c){
+    return normRouterText(c.model)===modelN
+      &&(!vendor||routerBrandKey(c.vendor)===routerBrandKey(vendor));});
+  if(!hits.length)return{capability:null,supportState:"unknown",matched:false,
+    reason:"model-not-in-matrix"};
+  /* مدخل لكل SSID يسبق مدخل الطريق العام المعروف غير المدعوم عند عرض
+     حالة الطراز، ويبقى العام موثقاً في المصفوفة ولا يُستخدم. */
+  var cap=hits.find(function(c){return c.scope==="per-ssid";})||hits[0];
+  var out=normalizeAdapterCapability(cap),reason="";
+  var fw=String(identity.firmware||identity.modemFirmware||"").trim();
+  if(cap.firmware&&fw&&normRouterText(fw)!==normRouterText(cap.firmware)){
+    out.supportState="unknown";out.effect="unproven";out.disconnect="unproven";
+    reason="firmware-mismatch";}
+  else if(cap.firmware&&!fw&&cap.supportState==="supported-proven"){
+    out.supportState="unknown";reason="firmware-unread";}
+  [["provider",identity.provider||identity.isp||identity.modemProvider],
+   ["accountRole",identity.accountRole||identity.modemAccountRole],
+   ["operatingMode",identity.operatingMode||identity.modemOperatingMode],
+   ["interfaceFamily",identity.interfaceFamily||identity.family||identity.modemFamily]
+  ].forEach(function(pair){
+    var want=cap[pair[0]],got=String(pair[1]||"").trim();
+    if(want&&got&&normRouterText(want)!==normRouterText(got)
+        &&out.supportState==="supported-proven"){
+      out.supportState="unknown";reason=pair[0]+"-mismatch";}});
+  return{capability:out,supportState:out.supportState,matched:true,reason:reason,
+    partialScope:out.partialScope||""};
+}
+function normalizeSupportLevel(level,identity){
+  var v=String(level||"").trim().toLowerCase();
+  if(v==="supported-proven"){
+    var r=adapterCapabilityFor(identity||{});
+    return r.supportState==="supported-proven"?"supported-proven":"unknown";}
+  if(v==="known-unsupported")return "known-unsupported";
+  /* full/partial/unsupported القديمة ادعاءات غير مثبتة بالعقد: غير مثبت. */
+  return "unknown";
+}
+/* الخدمات المشتركة للكل في الواجهة مهما كانت حالة المحول؛ المعتمد على
+   محول مثبت موسوم صراحة ولا يُوعد به قبل إثباته على طراز العميل. */
+function sharedServicesCatalog(capability){
+  var proven=!!capability&&capability.supportState==="supported-proven";
+  var svc=function(id,label,adapterDependent,note){
+    return{id:id,label:label,available:true,adapterDependent:!!adapterDependent,
+      proven:adapterDependent?proven:true,note:note||""};};
+  return[
+    svc("discovery-presence","كشف الأجهزة وحضورها بدليل ومصدره ووقته"),
+    svc("presence-rows","تعمل الآن / ساكنة صفوفاً قابلة للتوسيع"),
+    svc("new-device-approval","اعتماد الجهاز الجديد وتنبيهه قبل أن يُعد موثوقاً"),
+    svc("family-protection","حماية الأسرة وبصمة الشبكة وحساب مالك واحد"),
+    svc("modem-support-check","فحص دعم المودم قبل الاشتراك وطلب تطوير بموافقتك"),
+    svc("events-reports-export","الأحداث والتقارير والتصدير من بياناتك الحقيقية"),
+    svc("speed","قياس السرعة بحدوده: تنزيل المتصفح الحالي فقط، لا سرعة كل جهاز"),
+    svc("notifications-contact","الإشعارات ومركز التواصل والدعم"),
+    svc("archive","الأرشفة والاستعادة — لا حذف"),
+    svc("block-unblock","حظر الجهاز وإلغاء حظره على المودم",true,
+      proven?"مثبت بنطاق المحول المعلن فقط."
+        :"معتمد على محول مثبت لطرازك وبرنامجه وحسابك؛ غير مثبت بعد فلا وعد به."),
+    svc("guest-and-member-control","تنفيذ إيقاف عضو وتشغيل ضيوف على المودم نفسه",true,
+      proven?"مثبت بنطاق المحول المعلن فقط."
+        :"الإعداد والتنبيه في المنصة، والتنفيذ على المودم معتمد على محول مثبت غير متوفر بعد لطرازك.")];
+}
+
+// قائمة الطرازات المعروضة: مصفوفة P0 + نطاق LG الجزئي، بحالة العقد ثلاثية
+// فقط. يحرّرها المالك من إعدادات المنصة، لكن «supported-proven» لا تُقبل
+// لطراز لا مدخل مثبتاً له في عقد القدرات أعلاه.
+var DEFAULT_SUPPORTED_ROUTERS=ADAPTER_CAPABILITIES
+  .filter(function(c){return !(c.model==="LG8245X6-10"&&c.scope==="global");})
+  .map(function(c){return{brand:c.vendor,
+    brandAr:c.vendor==="Huawei"?"هواوي":c.vendor==="Nokia"?"نوكيا":c.vendor,
+    model:c.model,level:c.supportState,note:c.note};});
 DEFAULT_SETTINGS.supportedRouters=DEFAULT_SUPPORTED_ROUTERS;
 function normRouterText(v){
   return String(v==null?"":v).toLowerCase().trim()
@@ -952,16 +1084,16 @@ function routerBrandKey(v){
   return n;
 }
 var COMPAT_FEATURES={
-  full:["إدارة الأعضاء والأبناء بحدود وقت ونوم وإيقاف فوري (تنفيذ عبر البوابة الوسيطة)",
-        "شبكة ضيوف معزولة بكلمة مؤقتة وانتهاء تلقائي ورمز QR",
-        "قائمة أجهزة وتنبيه جهاز غريب وحظر وتسمية",
-        "استهلاك كل عضو وجهاز وتنبيه باقة الشريحة","إدارة من خارج المنزل"],
-  partial:["كل مزايا المنصة الإدارية: أعضاء وأبناء وضيوف وأجهزة واستهلاك يدوي",
-        "تنفيذ الأوامر على الشبكة بحسب ما تتيحه واجهة راوترك — قد لا تعمل كل الأوامر",
-        "شبكة ضيوف من إعدادات الراوتر نفسه إن توفرت فيه"],
-  unsupported:["مزايا المنصة الإدارية والتجربة المجانية متاحة لك الآن",
-        "تنفيذ الأوامر على شبكتك غير مدعوم بعد لهذا الطراز — لا نعدك به",
-        "بموافقتك نسجّل طرازك لنطوّر دعمه بحسب كثرة الطلب"]
+  "supported-proven":sharedServicesCatalog({supportState:"supported-proven"})
+    .map(function(x){return x.label+(x.adapterDependent?" (بنطاق المحول المثبت فقط)":"");}),
+  "known-unsupported":sharedServicesCatalog(null)
+    .filter(function(x){return !x.adapterDependent;})
+    .map(function(x){return x.label;})
+    .concat(["الحظر بهذا الطريق معروف غير مدعوم؛ لا نعدك به"]),
+  "unknown":sharedServicesCatalog(null)
+    .filter(function(x){return !x.adapterDependent;})
+    .map(function(x){return x.label;})
+    .concat(["الحظر معتمد على محول مثبت لطرازك؛ غير مثبت بعد فلا وعد به"])
 };
 function checkRouterCompatibility(input,supportedList){
   input=input||{};
@@ -970,22 +1102,29 @@ function checkRouterCompatibility(input,supportedList){
     return hotspotCompatibility(input);
   var list=(supportedList&&supportedList.length)?supportedList:DEFAULT_SUPPORTED_ROUTERS;
   var brandKey=routerBrandKey(input.brand),modelN=normRouterText(input.model);
-  var exact=null,brandPartial=null;
+  var hit=null;
   list.forEach(function(r){
     if(r.archived)return;
-    if(routerBrandKey(r.brand)!==brandKey&&routerBrandKey(r.brandAr||"")!==brandKey)return;
+    if(input.brand&&routerBrandKey(r.brand)!==brandKey
+      &&routerBrandKey(r.brandAr||"")!==brandKey)return;
     var rm=normRouterText(r.model);
-    if(rm&&modelN&&(rm===modelN||modelN.indexOf(rm)>=0||rm.indexOf(modelN)>=0))exact=r;
-    else if(!rm)brandPartial=r;
+    if(rm&&modelN&&rm===modelN)hit=r;
   });
-  var hit=exact||brandPartial;
-  var level=hit?(hit.level==="full"?"full":"partial"):"unsupported";
-  return {level:level,
-    label:level==="full"?"مدعوم كلياً":level==="partial"?"مدعوم جزئياً":"غير مدعوم بعد",
-    matched:hit?((hit.brandAr||hit.brand)+" "+(hit.model||"")).trim():"",
-    note:hit?(hit.note||""):"هذا الطراز ليس في قائمة الدعم الحالية.",
+  var cap=adapterCapabilityFor(input);
+  var level=cap.supportState;
+  var matched=hit?((hit.brandAr||hit.brand)+" "+(hit.model||"")).trim()
+    :(cap.matched?((input.brand||cap.capability.vendor)+" "+cap.capability.model).trim():"");
+  var note=cap.capability?cap.capability.note
+    :(hit?(hit.note||""):"هذا الطراز ليس في مصفوفة الدعم الحالية، فالتحكم به غير مثبت بعد.");
+  if(cap.reason==="firmware-mismatch")
+    note="برنامج مودمك مختلف عن البرنامج الموثق لهذا الطراز، فلا يُعمَّم أي إثبات عليه: التحكم غير مثبت بعد. "+note;
+  return {level:level,supportState:level,
+    label:level==="unknown"&&matched?"معروف — التحكم غير مثبت بعد":SUPPORT_STATE_LABELS[level],
+    matched:matched,note:note,capability:cap.capability,
+    partialScope:cap.partialScope||"",
     features:COMPAT_FEATURES[level].slice(),
-    honestNote:"التنفيذ الفعلي على الشبكة يتطلب بوابة وسيطة في المنزل أو راوتراً مدعوماً يتصل بالمنصة؛ دونها تبقى الأوامر «بانتظار التنفيذ»."};
+    sharedServices:sharedServicesCatalog(cap.capability),
+    honestNote:"الخدمات المشتركة تعمل للكل في الواجهة. الحظر وتنفيذ أوامر المودم معتمدان على محول مثبت لطرازك وبرنامجه ودور حسابك بنطاقه المعلن؛ دون إثبات لا وعد بهما، ولا قيمة وهمية: ما لم يُقرأ يظهر --."};
 }
 // فحص قوة كلمة مرور الشبكة محلياً في المتصفح — لا تُرسل لأي مكان
 function passwordStrength(pw){
@@ -1088,6 +1227,10 @@ function sanitizeRouterRequest(input){
   var ifaces=Array.isArray(input.interfaces)?input.interfaces:[];
   return {brand:cut(input.brand,60),model:cut(input.model,60),
     firmware:cut(input.firmware,60),city:cut(input.city,60),
+    provider:cut(input.provider||input.isp,60),
+    accountRole:cut(input.accountRole,40),operatingMode:cut(input.operatingMode,40),
+    interfaceFamily:cut(input.interfaceFamily||input.family,60),
+    topology:cut(Array.isArray(input.topology)?input.topology.join(" > "):input.topology,120),
     interfaces:ifaces.map(function(x){return cut(x,40);}).filter(Boolean).slice(0,8),
     consent:input.consent===true,archived:false};
 }
@@ -1304,32 +1447,35 @@ function promotionSummary(p){
 }
 /* ---------- جدول الأجهزة المدعومة ---------- */
 function supportedDeviceWorks(level){
-  if(level==="full")return "إدارة كاملة عبر البوابة: أعضاء وأبناء وضيوف وأجهزة واستهلاك وتنفيذ أوامر";
+  if(level==="supported-proven")return "الخدمات المشتركة + تنفيذ أوامر المودم بنطاق المحول المثبت المعلن فقط";
   if(level==="hotspot")return "إدارة إعداد ومشاركة وتنبيهات: كلمة مؤقتة وباركود QR ومشاركون واستهلاك باقة؛ الإيقاف والحظر وحد السرعة يدوياً من الجوال";
-  if(level==="partial")return "مزايا المنصة الإدارية، وتنفيذ الأوامر بحسب واجهة الجهاز";
-  return "مزايا إدارية فقط حتى يكتمل الدعم";
+  if(level==="known-unsupported")return "الخدمات المشتركة كاملة؛ الحظر بهذا الطريق معروف غير مدعوم فلا وعد به";
+  return "الخدمات المشتركة كاملة؛ الحظر معتمد على محول مثبت غير متوفر بعد لهذا الطراز";
 }
 function supportedDevicesRows(list,query){
   var rows=(list&&list.length?list:DEFAULT_SUPPORTED_ROUTERS).filter(function(r){return r&&!r.archived;})
     .map(function(r){
-      var level=r.level==="full"?"full":"partial";
+      var cap=adapterCapabilityFor({brand:r.brand,model:r.model});
+      var level=cap.matched?cap.supportState:normalizeSupportLevel(r.level,r);
       return {brand:r.brand||"",brandAr:r.brandAr||"",modemName:((r.brandAr||r.brand||"")+(r.brandAr&&r.brand?" ("+r.brand+")":"")).trim(),
-        model:r.model||"كل الطرازات",level:level,
-        levelLabel:level==="full"?"مدعوم كلياً":"مدعوم جزئياً",
-        works:supportedDeviceWorks(level),note:r.note||""};
+        model:r.model||"كل الطرازات",level:level,supportState:level,
+        levelLabel:level==="unknown"?"معروف — التحكم غير مثبت بعد":SUPPORT_STATE_LABELS[level],
+        works:supportedDeviceWorks(level),note:r.note||"",
+        capability:cap.capability,partialScope:cap.partialScope||""};
     });
   rows.push({brand:"Phone Hotspot",brandAr:"نقطة اتصال الجوال",
     modemName:"نقطة اتصال الجوال (Phone Hotspot)",model:"هواوي / أندرويد / آيفون",
-    level:"hotspot",levelLabel:"إدارة ومشاركة — لا تحكم فعلي من الويب",
+    level:"hotspot",supportState:"unknown",levelLabel:"إدارة ومشاركة — لا تحكم فعلي من الويب",
     works:supportedDeviceWorks("hotspot"),
-    note:"لمن لا مودم لديه ويشارك إنترنت جواله مع أصحابه: التحكم الفعلي بالإيقاف والحظر وحد السرعة يحتاج تطبيقاً على الجوال أو صلاحيات نظام لا تتيحها صفحة ويب."});
+    note:"لمن لا مودم لديه ويشارك إنترنت جواله مع أصحابه: التحكم الفعلي بالإيقاف والحظر وحد السرعة يحتاج تطبيقاً على الجوال أو صلاحيات نظام لا تتيحها صفحة ويب.",
+    capability:null,partialScope:""});
   var q=normRouterText(query||"");
   if(q)rows=rows.filter(function(r){
     return normRouterText(r.modemName+" "+r.brand+" "+r.brandAr+" "+r.model+" "+r.levelLabel+" "+r.works+" "+r.note).indexOf(q)>=0;
   });
-  var rank={full:0,partial:1,hotspot:2};
+  var rank={"supported-proven":0,"unknown":1,"known-unsupported":2,"hotspot":3};
   return rows.sort(function(a,b){
-    return ((rank[a.level]||1)-(rank[b.level]||1))
+    return ((rank[a.level]==null?1:rank[a.level])-(rank[b.level]==null?1:rank[b.level]))
       || a.modemName.localeCompare(b.modemName,"ar") || a.model.localeCompare(b.model);
   });
 }
@@ -1505,7 +1651,11 @@ function validateSettingsInput(st){
   if(st.supportedRouters!=null&&!Array.isArray(st.supportedRouters))err("routers","قائمة الراوترات المدعومة غير صحيحة.");
   (Array.isArray(st.supportedRouters)?st.supportedRouters:[]).forEach(function(r,i){
     if(!r||!String(r.brand||"").trim())err("routers","سطر الراوتر رقم "+(i+1)+" بلا شركة.");
-    else if(["full","partial"].indexOf(r.level)<0)err("routers","مستوى دعم سطر الراوتر رقم "+(i+1)+" يجب أن يكون full أو partial.");
+    else if(ADAPTER_SUPPORT_STATES.indexOf(String(r.level||"").trim().toLowerCase())<0)
+      err("routers","حالة دعم سطر الراوتر رقم "+(i+1)+" يجب أن تكون supported-proven أو known-unsupported أو unknown فقط؛ لا full غير مثبت.");
+    else if(String(r.level).trim().toLowerCase()==="supported-proven"
+      &&normalizeSupportLevel(r.level,r)!=="supported-proven")
+      err("routers","سطر الراوتر رقم "+(i+1)+" يدّعي supported-proven بلا مدخل مثبت في عقد القدرات لهذا الطراز؛ اجعله unknown حتى يثبت حياً بنطاقه.");
   });
   if(st.appearance!=null){
     var a=normalizeAppearance(st.appearance);
@@ -1571,7 +1721,7 @@ function autoFixSettings(st){
     st.supportedRouters=DEFAULT_SUPPORTED_ROUTERS;fixes.push("أُعيدت قائمة الراوترات المدعومة الافتراضية لأنها كانت فارغة أو غير صالحة.");}
   else st.supportedRouters=st.supportedRouters.filter(function(r){return r&&String(r.brand||"").trim();})
     .map(function(r){return{brand:String(r.brand).trim(),brandAr:String(r.brandAr||""),
-      model:String(r.model||""),level:r.level==="full"?"full":"partial",note:String(r.note||"").slice(0,300)};});
+      model:String(r.model||""),level:normalizeSupportLevel(r.level,r),note:String(r.note||"").slice(0,300)};});
   if(!Array.isArray(st.promotions))st.promotions=[];
   st.promotions=st.promotions.filter(function(pr){return pr&&String(pr.name||"").trim();}).map(function(pr){
     pr=Object.assign({},pr);
@@ -2540,14 +2690,14 @@ function supportedDevicesTableHtml(query){
     <th>اسم المودم / الشركة</th><th>الموديل</th><th>مستوى الدعم</th><th>ما الذي يعمل</th><th>ملاحظة</th></tr></thead>
     <tbody>${rows.map(r=>`<tr><td><strong>${esc(r.modemName)}</strong></td>
       <td><strong>${esc(r.model)}</strong></td>
-      <td><span class="badge ${r.level==="full"?"ok":"warnb"}">${esc(r.levelLabel)}</span></td>
+      <td><span class="badge ${r.level==="supported-proven"?"ok":r.level==="known-unsupported"?"bad":"warnb"}">${esc(r.levelLabel)}</span></td>
       <td class="small">${esc(r.works)}</td><td class="small muted">${esc(r.note)}</td></tr>`).join("")}</tbody></table></div>
-    <p class="small muted">${rows.length} جهاز/طراز في القائمة. التنفيذ الفعلي على شبكة الراوتر عبر البوابة الوسيطة المتصلة به واي فاي أو كيبل؛ ونقطة اتصال الجوال إدارة إعداد ومشاركة وتنبيهات، وإيقافها وحظرها وحد سرعتها يدوياً من الجوال.</p>`;
+    <p class="small muted">${rows.length} جهاز/طراز في القائمة. الخدمات المشتركة تعمل للكل؛ الحظر وتنفيذ أوامر المودم معتمدان على محول مثبت بنطاقه المعلن ولا وعد بهما لغير المثبت؛ ونقطة اتصال الجوال إدارة إعداد ومشاركة وتنبيهات، وإيقافها وحظرها وحد سرعتها يدوياً من الجوال.</p>`;
 }
 function openSupportedDevices(){
   $("modal").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal wide">
-  <h2>📡 الأجهزة المدعومة</h2>
-  <p class="small muted">جدول المودمات المدعومة وموديلاتها ومستوى دعمها، من قائمة يحرّرها مالك المنصة وتُحدَّث دون تعديل كود.</p>
+  <h2>📡 طرازات المودم وحالة دعمها</h2>
+  <p class="small muted">مصفوفة P0 للسعودية والخليج بثلاث حالات فقط: مدعوم ومثبت للتحكم، معروف غير مدعوم، غير مثبت بعد. كلها غير مثبتة عدا نطاق LG8245X6-10 الجزئي الموثق في ملاحظته.</p>
   <form autocomplete="off" onsubmit="return false">
   <label>ابحث باسم المودم أو الشركة أو الموديل</label>
   <input id="sd_search" name="hn-supported-device-search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true"
@@ -2623,7 +2773,7 @@ async function runSpeedTest(){
   try{localStorage.setItem("hn_speed_history",JSON.stringify(hist.slice(0,20)));}catch(e){}
   el.innerHTML=`<div class="notice info">سرعة التنزيل الآن: <strong>${mbps} Mbps</strong> — <strong>${esc(v.label)}</strong>
   ${ping!=null?`· زمن الاستجابة <strong>${ping} مللي ثانية</strong>`:""}<br>${esc(v.note)}
-  <br><span class="small muted">قياس تقريبي لحظي؛ يتأثر ببعدك عن نقطة الاتصال وعدد المتصلين.</span></div>`;
+  <br><span class="small muted">حدود القياس: تنزيل متصفح هذا الجهاز على اتصاله الحالي فقط، لا سرعة كل جهاز ولا سرعة المودم التعاقدية؛ قارنه بقياس مرجعي على الجهاز والشبكة نفسيهما، ويتأثر ببعدك عن نقطة الاتصال وعدد المتصلين. ما لم يُقَس يظهر --.</span></div>`;
 }
 function dnsGuideHtml(){
   return `<div class="card"><h3>🛡️ رقابة أبوية فورية عبر DNS — دون بوابة</h3>
@@ -2865,7 +3015,7 @@ function freeToolsHtml(){
     </div>
     <div id="cp_auto_result"></div>
     <details style="margin-top:14px"><summary><strong>لا بوابة لديك؟ إدخال يدوي احتياطي فقط</strong></summary>
-    <p class="small muted">خيار احتياطي لمن لا بوابة لديه: أدخل شركة راوترك وطرازه كما هو مكتوب عليه، ونخبرك صراحة: مدعوم كلياً أو جزئياً أو غير مدعوم بعد، وما الذي سيعمل عندك.</p>
+    <p class="small muted">خيار احتياطي لمن لا بوابة لديه: أدخل شركة راوترك وطرازه كما هو مكتوب عليه، ونخبرك صراحة بثلاث حالات فقط: مدعوم ومثبت للتحكم، أو معروف غير مدعوم، أو غير مثبت بعد، وما الذي سيعمل عندك.</p>
     <form autocomplete="off" onsubmit="return false"><div class="row">
     <select id="cp_source" name="hn-connection-source-check" autocomplete="off" aria-label="نوع مصدر الاتصال">
       <option value="router">مصدر الاتصال: مودم / راوتر</option>
@@ -2912,7 +3062,7 @@ function autoCompatStatusHtml(){
   const ready=homes.map(h=>({home:h,auto:autoCompatFromGateway(h,S.settings.supportedRouters)})).find(x=>x.auto.ready);
   if(ready){
     const r=ready.auto.result,d=ready.auto.device;
-    const badge=r.level==="full"?"ok":r.level==="partial"?"warnb":"bad";
+    const badge=r.level==="supported-proven"?"ok":r.level==="known-unsupported"?"bad":"warnb";
     return `<div class="notice info"><strong>النتيجة مباشرة من بوابتك: <span class="badge ${badge}">${esc(r.label)}</span></strong>
       <br>الجهاز المكتشف تلقائياً: ${esc(d.brand)} ${esc(d.model)}${d.firmware?" · إصدار "+esc(d.firmware):""} — دون أي إدخال يدوي.
       <br>${esc(r.note)}<br><strong>ما الذي سيعمل عندك:</strong><ul>${r.features.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
@@ -2944,15 +3094,15 @@ function runCompatCheck(){
   const sourceType=$("cp_source")?$("cp_source").value:"router";
   if(sourceType!=="phone_hotspot"&&!brand&&!model)return notify("أدخل شركة الراوتر أو طرازه على الأقل.");
   const r=checkRouterCompatibility({brand,model,firmware:fw,sourceType},S.settings.supportedRouters);
-  const badge=r.level==="full"?"ok":r.level==="unsupported"?"bad":"warnb";
-  let h=`<div class="notice ${r.level==="full"?"info":""}"><strong>النتيجة مباشرة: <span class="badge ${badge}">${esc(r.label)}</span></strong>
+  const badge=r.level==="supported-proven"?"ok":r.level==="known-unsupported"?"bad":"warnb";
+  let h=`<div class="notice ${r.level==="supported-proven"?"info":""}"><strong>النتيجة مباشرة: <span class="badge ${badge}">${esc(r.label)}</span></strong>
     ${r.matched?` — طابق: ${esc(r.matched)}`:""}<br>${esc(r.note)}
     <br><strong>ما الذي سيعمل عندك:</strong><ul>${r.features.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
     <span class="small muted">${esc(r.honestNote)}</span></div>
     <div class="notice info"><strong>إقرار الخصوصية قبل أي إرسال:</strong> ظهرت نتيجتك مباشرة والفحص تم محلياً في متصفحك،
     ولم يُرسل أي شيء ولم يُحفظ. لا نرسل بيانات جهازك إلى سجل الراوترات إلا إن أقررت ووافقت صراحة أدناه ثم ضغطت «إرسال بإقراري»،
     وحينها تُرسل <strong>بيانات الجهاز التقنية فقط</strong> (الشركة والطراز والإصدار والواجهات والمدينة الاختيارية) لغرض تطوير الدعم — لا بريد ولا كلمة مرور ولا محتوى.</div>`;
-  if(r.level==="partial"||r.level==="unsupported"){
+  if(r.level!=="supported-proven"){
     h+=`<div class="card"><h4>ساعدنا ندعم راوترك مستقبلاً (اختياري)</h4>
     <p class="small muted">بموافقتك نحفظ بيانات تقنية فقط: الشركة والطراز والإصدار والواجهات المتاحة ومدينة اختيارية.
     لا محتوى ولا كلمات مرور ولا اسم ولا بريد. نطوّر دعم الأكثر طلباً أولاً.</p>
@@ -3033,7 +3183,7 @@ function blockEvidenceList(ev){
   if(!lm)return null;
   return lm[1].split(",").map(function(x){return blockMacKey(x);}).filter(Boolean);
 }
-/* 1.19.23: ترجمة دليل الحظر الخام عربياً بسيطاً — لا تظهر سلسلة
+/* 1.19.24: ترجمة دليل الحظر الخام عربياً بسيطاً — لا تظهر سلسلة
    blockProof/BLOCK_* للعميل أبداً. لقطة حسين 22:34:
    inList=1 وfilterEnabled=1 وclientAbsent/noReply=unknown، ثم أكد
    «الإنترنت يعمل والجهاز Online في لوحة المودم» على SSID5: فشل
@@ -3063,18 +3213,23 @@ function parseBlockProof(ev){
     clientAbsent:tri(kv.clientAbsent!=null?kv.clientAbsent:kv.clientsAbsent),
     noReply:tri(kv.noReply),
     clientState:kv.clientState||"",clientStatus:kv.clientStatus||"",
-    ssidInterface:kv.ssidInterface||"",checkedAt:kv.checkedAt||kv.listReadAt||""};
+    ssidInterface:kv.ssidInterface||"",checkedAt:kv.checkedAt||kv.listReadAt||"",
+    scope:kv.scope||"",macIdentity:kv.macIdentity||"",
+    ssid1InList:tri(kv.ssid1InList),ssid5InList:tri(kv.ssid5InList),
+    ssid1FilterEnabled:tri(kv.ssid1FilterEnabled),ssid5FilterEnabled:tri(kv.ssid5FilterEnabled),
+    ssid1ClientsAbsent:tri(kv.ssid1ClientsAbsent),ssid5ClientsAbsent:tri(kv.ssid5ClientsAbsent),
+    ssid1NoReply:tri(kv.ssid1NoReply),ssid5NoReply:tri(kv.ssid5NoReply)};
 }
 function blockProofArabic(c){
   var ev=typeof c==="string"?c:String((c&&c.evidence)||"");
   var pr=parseBlockProof(ev);if(!pr)return "";
   var iface=pr.ssidInterface?(" على "+pr.ssidInterface):"";
   if(pr.kind==="verified")
-    return "مثبت: أُدرج في قائمة حظر المودم والفلترة مفعلة، وغاب من عملاء المودم، ولم يرد بنفس MAC.";
+    return "مثبت لكل SSID: أُدرج MAC كل شبكة في قائمة Wi-Fi Filtering لشبكته (SSID1 وSSID5) والفلترة مفعلة فيهما، وغاب من عملاء المودم على كلتيهما، ولم يرد بنفس MAC. لا يشمل ذلك الموسع أو الضيف أو الإيثرنت أو IPv6 إلا إن ثبتت حياً.";
   if(pr.kind==="listed-but-working"||(pr.inList&&pr.filterEnabled
       &&(pr.clientAbsent==="0"||pr.noReply==="0"||/online/i.test(pr.clientState+pr.clientStatus))))
     return "مدرج في قائمة حظر المودم والفلترة مفعلة، لكنه ما زال يعمل الآن"+iface
-      +" (ظاهر Online في عملاء المودم أو يرد بنفس MAC)، فحظر هذا المودم بهذه القائمة العامة غير مثبت على هذه الشبكة.";
+      +" (ظاهر Online في عملاء المودم أو يرد بنفس MAC)، فحظر هذا المودم غير مثبت على هذه الشبكة.";
   if(pr.inList&&pr.filterEnabled&&(pr.clientAbsent==="unknown"||pr.noReply==="unknown"))
     return "أُدرج في قائمة الحظر والفلترة مفعلة، لكن لم نتحقق من غيابه من عملاء المودم وعدم رده.";
   if(pr.listReadable&&!pr.inList)
@@ -3096,11 +3251,15 @@ function resultDisplayText(c){
 function blockEvidenceProves(c){
   if(!c||(c.type!=="block_device"&&c.type!=="unblock_device"))return false;
   var mac=blockMacKey(c.payload&&c.payload.mac);if(!mac)return false;
+  var bySsid=(c.payload&&c.payload.macBySsid)||{};
+  var mac1=blockMacKey(bySsid.SSID1)||mac,mac5=blockMacKey(bySsid.SSID5)||mac;
   var ev=String(c.evidence||"");
   var list=blockEvidenceList(ev);if(!list)return false;
-  /* قراءة قائمة فعلية حديثة مؤرخة: بلا listReadable/listReadAt لا
-     إثبات، ونجاح الكتابة وحده لا يُفسَّر إثباتاً أبداً. */
+  /* قراءة قائمة فعلية حديثة مؤرخة لكل SSID: بلا listReadable/listReadAt
+     ودليل SSID1 وSSID5 معاً لا إثبات، ونجاح الكتابة وحده ليس إثباتاً.
+     قاعدة شبكة واحدة فقط لا تُقبل مثبتة أبداً. */
   if(ev.indexOf("listReadable=1")<0)return false;
+  if(ev.indexOf("scope=per-ssid-dual")<0)return false;
   var rm=ev.match(/listReadAt=([0-9T:\-+Z.]+)/);
   var readAt=rm?Date.parse(rm[1]):NaN;
   var doneAt=blockCmdTimeMs(c);
@@ -3108,14 +3267,16 @@ function blockEvidenceProves(c){
   if(readAt>doneAt+60000||doneAt-readAt>BLOCK_LIST_READ_MAX_AGE_MS)return false;
   if(c.type==="block_device"){
     if(ev.indexOf("BLOCK_VERIFIED mac="+mac)<0)return false;
-    if(ev.indexOf("scope=not-associated")<0)return false;
     if(ev.indexOf("clientsReadable=1")<0)return false;
-    if(ev.indexOf("clientsAbsent=1")<0)return false;
-    if(ev.indexOf("noReply=1")<0)return false;
-    return list.indexOf(mac)>=0;
+    var legs=["ssid1InList=1","ssid5InList=1","ssid1FilterEnabled=1",
+      "ssid5FilterEnabled=1","ssid1ClientsAbsent=1","ssid5ClientsAbsent=1",
+      "ssid1NoReply=1","ssid5NoReply=1"];
+    for(var i=0;i<legs.length;i++)if(ev.indexOf(legs[i])<0)return false;
+    return list.indexOf(mac1)>=0&&list.indexOf(mac5)>=0;
   }
   if(ev.indexOf("UNBLOCK_VERIFIED mac="+mac)<0)return false;
-  return list.indexOf(mac)<0;
+  if(ev.indexOf("ssid1InList=0")<0||ev.indexOf("ssid5InList=0")<0)return false;
+  return list.indexOf(mac1)<0&&list.indexOf(mac5)<0;
 }
 function blockCmdForDevice(c,d){
   if(!c||(c.type!=="block_device"&&c.type!=="unblock_device"))return false;
@@ -3172,7 +3333,7 @@ function deviceBlockState(d,commands,nowMs){
       if(listed)return{key:"failed",cmd:c,reversible:true,listedButWorking:true,
         canRecheck:true,canRemoveListing:true,unsupportedSsid:(d.ssidInterface||"SSID5"),
         label:"❌ مدرج في قائمة الحظر لكنه يعمل الآن"+(d.ssidInterface?" على "+d.ssidInterface:"")+" — الحظر غير مثبت على هذه الشبكة",
-        detail:"مدرج في قائمة حظر المودم والفلترة مفعلة، لكنه ما زال يعمل الآن"+(d.ssidInterface?" على "+d.ssidInterface:"")+" (ظاهر Online في عملاء المودم أو يرد بنفس MAC)، فحظر هذا المودم بهذه القائمة العامة غير مثبت على هذه الشبكة ولم نعرضه «محظوراً». إعادة نفس الحظر بنفس الطريق لن تنفع ما دام على نفس الشبكة. الخطوة التالية: اضغط «إعادة تحقق» لقراءة جديدة، أو «إلغاء إدراج» لإزالة الإدراج غير الفعّال؛ وإن انتقل لشبكة أخرى أعد الحظر من صفه هناك."};
+        detail:"مدرج في قائمة حظر المودم والفلترة مفعلة، لكنه ما زال يعمل الآن"+(d.ssidInterface?" على "+d.ssidInterface:"")+" (ظاهر Online في عملاء المودم أو يرد بنفس MAC)، فحظر هذا المودم غير مثبت على هذه الشبكة ولم نعرضه «محظوراً». إعادة نفس الحظر بنفس الطريق لن تنفع ما دام على نفس الشبكة. الخطوة التالية: اضغط «إعادة تحقق» لقراءة جديدة، أو «إلغاء إدراج» لإزالة الإدراج غير الفعّال؛ وإن انتقل لشبكة أخرى أعد الحظر من صفه هناك."};
       return{key:"failed",cmd:c,reversible:true,
         label:"❌ فشل الحظر — الجهاز يعمل، الإثبات القديم باطل",
         detail:"كان الحظر مثبتاً سابقاً، لكن الجهاز ظهر يعمل الآن بنفس MAC بعد وقت الإثبات، فبطل الإثبات القديم فوراً ولا نعرضه «محظوراً مثبتاً» وهو يعمل. الخطوة التالية: حدّث مساعد المنزل مرة واحدة من الزر الأخضر، ثم أعد الحظر من صفه وهو يعمل على شبكته الحالية؛ سيُحسم بقراءة قائمة فعلية وغياب من عملاء المودم وعدم رد، أو فشل صريح."};
@@ -3203,11 +3364,12 @@ function deviceBlockState(d,commands,nowMs){
   var ifaceNow=(proof&&proof.ssidInterface)||(d&&d.ssidInterface)||"";
   var scanCheckAt=blockTimeMs(d&&d.blockCheckAt);
   var scanTriple=!!(d&&scanCheckAt>blockCmdTimeMs(c)&&d.blockListed===true
+    &&d.blockListedSsid1===true&&d.blockListedSsid5===true
     &&d.blockFilterEnabled===true&&d.blockClientsReadable===true
     &&d.blockClientOnline!==true&&d.blockReplied!==true);
   if(proof&&(proof.kind==="unconfirmed"||proof.kind==="listed-but-working")&&scanTriple)
     return{key:"blocked",cmd:c,label:"🚫 محظور — مثبت بقائمة المودم",
-      detail:"مثبت بإعادة تحقق كاملة: مدرج في قائمة حظر المودم والفلترة مفعلة، وغائب من عملاء المودم، ولم يرد بنفس MAC؛ آخر إعادة قراءة "
+      detail:"مثبت بإعادة تحقق كاملة لكل SSID: مدرج في قائمتي Wi-Fi Filtering لSSID1 وSSID5 والفلترة مفعلة فيهما، وغائب من عملاء المودم، ولم يرد بنفس MAC؛ آخر إعادة قراءة "
         +new Date(scanCheckAt).toLocaleTimeString("ar-SA")+"."};
   var scanListedWorking=!!(d&&d.blockListed===true&&d.blockFilterEnabled!==false
     &&scanCheckAt>0&&(d.blockClientOnline===true||d.blockReplied===true));
@@ -3216,7 +3378,7 @@ function deviceBlockState(d,commands,nowMs){
       canRecheck:true,canRemoveListing:true,unsupportedSsid:ifaceNow||"SSID5",
       label:"❌ مدرج في قائمة الحظر لكنه يعمل الآن"+(ifaceNow?" على "+ifaceNow:"")+" — الحظر غير مثبت على هذه الشبكة",
       detail:"مدرج في قائمة حظر المودم والفلترة مفعلة، لكنه ما زال يعمل الآن"+(ifaceNow?" على "+ifaceNow:"")
-        +" (ظاهر Online في عملاء المودم أو يرد بنفس MAC والإنترنت يعمل)، فحظر هذا المودم بهذه القائمة العامة غير مثبت على هذه الشبكة ولم نعرضه «محظوراً» ولا نقول إن مساعد المنزل مطفأ. إعادة نفس الحظر بنفس الطريق لن تنفع ما دام على نفس الشبكة. الخطوة التالية: اضغط «إعادة تحقق» لقراءة جديدة، أو «إلغاء إدراج» لإزالة الإدراج غير الفعّال؛ وإن انتقل لشبكة أخرى أعد الحظر من صفه هناك."};
+        +" (ظاهر Online في عملاء المودم أو يرد بنفس MAC والإنترنت يعمل)، فحظر هذا المودم غير مثبت على هذه الشبكة ولم نعرضه «محظوراً» ولا نقول إن مساعد المنزل مطفأ. إعادة نفس الحظر بنفس الطريق لن تنفع ما دام على نفس الشبكة. الخطوة التالية: اضغط «إعادة تحقق» لقراءة جديدة، أو «إلغاء إدراج» لإزالة الإدراج غير الفعّال؛ وإن انتقل لشبكة أخرى أعد الحظر من صفه هناك."};
   if(proof&&proof.inList&&proof.filterEnabled
       &&(proof.kind==="unconfirmed"||proof.clientAbsent==="unknown"||proof.noReply==="unknown"))
     return{key:"failed",cmd:c,reversible:true,unconfirmed:true,
@@ -3314,7 +3476,7 @@ function sweepFailedBlockCommands(){return reconcileBlockStates(Date.now());}
 /*BLOCK_STATE_END*/
 /*BLOCK_PREFLIGHT_START 1.19.11: no pending block/unblock without a fresh home-agent heartbeat*/
 const BLOCK_AGENT_FRESH_MS=60000;
-const BLOCK_AGENT_MIN_VERSION=16; /* 1.19.22: الحظر يحتاج home-agent-15 الذي يثبت قراءة قائمة حديثة مؤرخة + غياب عملاء المودم + عدم رد، ويعيد قراءة القائمة في كل مسح؛ الأقدم قد يختلق قائمة أو يكتفي بشرط واحد فيُرفض صراحة */
+const BLOCK_AGENT_MIN_VERSION=17; /* 1.19.22: الحظر يحتاج home-agent-15 الذي يثبت قراءة قائمة حديثة مؤرخة + غياب عملاء المودم + عدم رد، ويعيد قراءة القائمة في كل مسح؛ الأقدم قد يختلق قائمة أو يكتفي بشرط واحد فيُرفض صراحة */
 function agentHeartbeatMs(agent){
   const v=agent&&(agent.lastSeenAt||agent.heartbeatAt);
   if(!v)return 0;
@@ -3342,7 +3504,7 @@ function blockPreflight(agent,nowMs,action,deviceName){
       +"الخطوة التالية: شغّل كمبيوتر البيت وتأكد أنه متصل بشبكة البيت، وانتظر ظهور الشارة الخضراء «متصل بالنظام الآن»، ثم أعد المحاولة."};
   const v=agentVersionNumber(agent);
   if(v<BLOCK_AGENT_MIN_VERSION)return{ok:false,code:"agent_old",
-    reason:"تعذر "+act+" الجهاز"+name+" الآن: مساعد المنزل متصل لكن إصداره أقدم من home-agent-16 الذي يعيد محاولة الإثبات الثلاثي (قائمة حظر + عملاء المودم + عدم رد بنفس MAC) ويعلن «مدرج لكنه يعمل» صراحة، والأقدم قد يترك شرطين unknown أو يدّعي إثباتاً ناقصاً"
+    reason:"تعذر "+act+" الجهاز"+name+" الآن: مساعد المنزل متصل لكن إصداره أقدم من home-agent-17 الذي يستخدم Wi-Fi Filtering لكل SSID لا الفلتر العام في LG8245X6-10، ويكتشف صفحته من روابط جلسة المودم دون تخمين، ويشترط قاعدتي SSID1 وSSID5 وإثباتاً ثلاثياً لكل منهما، والأقدم قد يستخدم الفلتر العام المعروف غير المدعوم على SSID5"
       +(agent.agentVersion?" (الحالي: "+agent.agentVersion+")":" (لا إصدار معلن منه)")
       +"، فلا نعلّق طلباً قد لا ينفذه بأمان. لم ننشئ طلباً معلقاً، وبقي الجهاز على حالته السابقة. "
       +"الخطوة التالية: حدّث مساعد المنزل مرة واحدة من الزر الأخضر «تشغيل مساعد المنزل» على كمبيوتر البيت، ثم أعد المحاولة."};
@@ -3609,9 +3771,9 @@ function deviceRowHtml(d,presence,home){
     أول ظهور: ${esc(fmtSeenAt(d.firstSeenAt||d.seenAt))} · آخر ظهور: ${esc(fmtSeenAt(d.lastSeenAt||d.seenAt))}
     · مرات الظهور في المسوح: ${d.seenCount?esc(d.seenCount):"--"}<br>
     آخر رد فعلي: ${esc(fmtSeenAt(d.lastReplyAt))} · آخر ظهور في قائمة المودم: ${esc(fmtSeenAt(d.lastModemSeenAt))}<br>
-    لوحة المودم: الواجهة ${esc(d.ssidInterface||"-- غير مقروءة")} · الحالة ${esc(d.modemStatus||"--")} · مدة الاتصال ${esc(d.connectedDuration||"--")} · قائمة الحظر ${d.modemBlacklistState==="listed"?"مدرج":d.modemBlacklistState==="not-listed"?"غير مدرج (Add to Blacklist)":d.modemBlacklistState==="unreadable"?"غير مقروءة — الحظر غير مؤكد":"-- غير مقروءة بعد"}${d.blockCheckAt?" · آخر إعادة قراءة للقائمة: "+esc(fmtSeenAt(d.blockCheckAt)):""}<br>
+    لوحة المودم: الواجهة ${esc(d.ssidInterface||"-- غير مقروءة")} · الحالة ${esc(d.modemStatus||"--")} · مدة الاتصال ${esc(d.connectedDuration||"--")} · قائمتا Wi-Fi Filtering لSSID1 وSSID5 ${d.modemBlacklistState==="listed"?"مدرج في كلتيهما":d.modemBlacklistState==="not-listed"?"غير مدرج في كلتيهما":d.modemBlacklistState==="unreadable"?"غير مقروءتين — الحظر غير مؤكد":"-- غير مقروءتين بعد"}${d.blockCheckAt?" · آخر إعادة قراءة للقائمة: "+esc(fmtSeenAt(d.blockCheckAt)):""}<br>
     السرعة الآن: -- (لا قياس سرعة حقيقي لكل جهاز بعد) · الاستهلاك المسجل: ${esc(deviceUsageGB(d.id))}<br>
-    <span class="muted">الأرشفة بتأكيد ولا حذف في النظام؛ الاستعادة من «الأجهزة المؤرشفة» أسفل. الحظر مرتبط بـMAC لا IP، ويصمد عند الانتقال بين الشبكتين أو بين المودم والموسع.</span>
+    <span class="muted">الأرشفة بتأكيد ولا حذف في النظام؛ الاستعادة من «الأجهزة المؤرشفة» أسفل. الحظر بقاعدتي SSID1 وSSID5 بMAC كل شبكة إن عُرفا، لا بالفلتر العام؛ وخلف الموسع غير مثبت حتى اختبار حي.</span>
     </details>
    </div></details>`;
 }
@@ -3673,6 +3835,50 @@ function devicesSectionsHtml(){
 }
 function simpleDevicesHtml(){return devicesSectionsHtml();}
 
+function sharedServicesHtml(){
+  const home=activeOnly(S.homes)[0]||{};
+  const cap=adapterCapabilityFor({brand:home.modemBrand||"",model:home.modemModel||"",
+    firmware:home.modemFirmware||"",provider:home.modemProvider||"",
+    accountRole:home.modemAccountRole||"",operatingMode:home.modemOperatingMode||"",
+    family:home.modemFamily||""});
+  const services=sharedServicesCatalog(cap.capability);
+  const action={
+    "discovery-presence":`<button class="btn sm primary" onclick="refreshDevicesNow()">🔄 تحديث الأجهزة الآن</button>`,
+    "presence-rows":`<span class="small muted">في قسم «أجهزتي» أسفل</span>`,
+    "new-device-approval":`<span class="small muted">في صف الجهاز بانتظار الاعتماد أسفل</span>`,
+    "family-protection":`<button class="btn sm" onclick="goTenantTab('homes')">حماية الأسرة وبصمة الشبكة</button>`,
+    "modem-support-check":`<button class="btn sm primary" type="button" data-modem-check-open>🔍 افحص دعم مودمك قبل الاشتراك</button>`,
+    "events-reports-export":`<button class="btn sm" onclick="exportSharedReportCsv()">⬇️ تصدير الأجهزة والأحداث CSV</button>`,
+    "speed":`<button class="btn sm" onclick="goTenantTab('usage')">قياس السرعة وحدوده</button>`,
+    "notifications-contact":`<button class="btn sm" onclick="goTenantTab('inbox')">🔔 الإشعارات والتواصل</button>`,
+    "archive":`<button class="btn sm" onclick="goTenantTab('devices')">المؤرشفة والاستعادة</button>`,
+    "block-unblock":`<span class="small muted">من صف الجهاز أسفل، وبإثبات ثلاثي فقط</span>`,
+    "guest-and-member-control":`<button class="btn sm" onclick="goTenantTab('guests')">إعداد الضيوف والأعضاء</button>`};
+  return `<div class="card"><h3>🧩 الخدمات المشتركة — تعمل للكل مهما كان طراز المودم</h3>
+   <p class="small muted">حالة محول مودمك: <strong>${esc(cap.matched?SUPPORT_STATE_LABELS[cap.supportState]:"غير مثبت بعد")}</strong>${home.modemModel?` (${esc(((home.modemBrand||"")+" "+home.modemModel).trim())})`:" (الطراز: -- لم يُقرأ بعد)"}.
+   الخدمات غير المعتمدة على المحول تعمل الآن؛ والمعتمدة على محول مثبت موسومة ولا تُوعَد قبل إثباتها على طرازك وبرنامجه وحسابك. لا قيمة وهمية: ما لم يُقرأ --.</p>
+   ${services.map(x=>`<div class="notice ${x.adapterDependent&&!x.proven?"":"info"}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+     <span><strong>${esc(x.label)}</strong>${x.adapterDependent?` <span class="badge ${x.proven?"ok":"warnb"}">${x.proven?"معتمد على محول مثبت بنطاقه":"معتمد على محول مثبت — غير مثبت بعد"}</span>`:` <span class="badge ok">يعمل للكل</span>`}
+     ${x.note?`<br><span class="small muted">${esc(x.note)}</span>`:""}</span>
+     <span>${action[x.id]||""}</span></div>`).join("")}
+  </div>`;
+}
+function exportSharedReportCsv(){
+  const cell=v=>'"'+String(v==null?"--":v).replace(/"/g,'""')+'"';
+  const lines=[["القسم","الاسم","MAC","IP","الشبكة","الواجهة","الحضور","الحظر","آخر ظهور"].map(cell).join(",")];
+  activeOnly(S.devices).forEach(d=>lines.push(["جهاز",d.name||"--",d.mac||"--",d.ip||"--",
+    deviceNetworkLabel(d),d.ssidInterface||"--",d.presence||"--",
+    deviceBlockState(d,S.commands,Date.now()).label,d.lastSeenAt||d.seenAt||"--"].map(cell).join(",")));
+  lines.push(["القسم","الأمر","الحالة","النتيجة","الوقت"].map(cell).join(","));
+  (S.commands||[]).filter(c=>!c.archived).slice(0,200).forEach(c=>
+    lines.push(["حدث",CMD_LABEL[c.type]||c.type,c.status||"--",
+      resultDisplayText(c)||"--",c.executedAt||c.createdAt||"--"].map(cell).join(",")));
+  const blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="home-net-devices-events.csv";document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  notify("نُزّل تصدير الأجهزة والأحداث من بياناتك الحقيقية الحالية؛ ما لم يُقرأ ظهر --.");
+}
 function simpleHomeHtml(){
   const st=simpleLinkState();
   const linked=st.key==="linked";
@@ -3686,7 +3892,7 @@ function simpleHomeHtml(){
    </ol>
    <p class="small muted">${esc(st.hint)}</p>`}
    <div id="homeAgentSlot"><p class="muted">جارٍ تجهيز الزر الأخضر…</p></div>
-  </div>`+simpleDevicesHtml()+deviceEventsHtml();
+  </div>`+sharedServicesHtml()+simpleDevicesHtml()+deviceEventsHtml();
 }
 /* ---------- 1.19.1 قوائم عمودية مجمّعة من أعلى لأسفل ---------- */
 function navGroupsHtml(groups,active,handler){
@@ -3829,7 +4035,7 @@ function homesHtml(){
     ${(()=>{const a=autoCompatFromGateway(h,S.settings.supportedRouters);
       return a.ready?`<div class="notice info"><strong>فحص توافق تلقائي من بيانات البوابة:</strong>
         ${esc(a.device.brand)} ${esc(a.device.model)}${a.device.firmware?" · إصدار "+esc(a.device.firmware):""}
-        — <span class="badge ${a.result.level==="full"?"ok":a.result.level==="partial"?"warnb":"bad"}">${esc(a.result.label)}</span>
+        — <span class="badge ${a.result.level==="supported-proven"?"ok":a.result.level==="known-unsupported"?"bad":"warnb"}">${esc(a.result.label)}</span>
         <br><span class="small muted">أخذت البوابة هذه البيانات مباشرة من راوترك؛ لم تُدخلها يدوياً، والأجهزة المتصلة تظهر تلقائياً في تبويب «الأجهزة».</span>
         <div class="row" style="margin-top:8px"><button class="btn sm" onclick="adoptDiscovered('${esc(h.id)}')">اعتماد الشركة والطراز المكتشفين تلقائياً</button></div></div>`
       :`<p class="small muted">فحص التوافق التلقائي: ${esc(a.status)}؛ عند وصول بيانات الراوتر من البوابة تظهر النتيجة هنا مباشرة دون إدخال يدوي.</p>`;})()}`}
@@ -4300,16 +4506,20 @@ async function toggleBlock(id,forceType){if(!guardEdit())return;const d=S.device
     d.blocked=!prevBlocked;persist("devices");render();
     if(d.blocked)manualHotspotReminder(home,"block");return;}
   const ssidNow=deviceNetworkLabel(d);
-  const priv=isPrivateMac(d.mac)
-    ?" تنبيه: عنوان MAC هذا خاص/محلي (عنوان واي فاي خاص) وقد يختلف على الشبكة الثانية؛ سيُتحقق من انقطاع هذا العنوان على شبكته الحالية، وإن ظهر بعنوان مختلف على شبكة أخرى يلزم حظر صفه الجديد أيضاً.":"";
+  const macBySsid=Object.assign({},d.macBySsidInterface||{});
+  if(d.ssidInterface&&d.mac)macBySsid[d.ssidInterface]=d.mac;
+  const knownBoth=!!(blockMacKey(macBySsid.SSID1)&&blockMacKey(macBySsid.SSID5));
+  const priv=isPrivateMac(d.mac)&&!knownBoth
+    ?" تنبيه: عنوان MAC هذا خاص/محلي ولم يُقرأ MAC الجهاز على الشبكتين معاً بعد؛ ستُكتب القاعدة المعروفة في قائمتي SSID1 وSSID5 معاً (لا شبكة واحدة فقط) وتبقى هوية الشبكة الأخرى غير مؤكدة حتى يظهر الجهاز عليها أو يثبت انقطاعه من كلتيهما، وإن ظهر بMAC مختلف على شبكة أخرى يلزم حظر صفه الجديد أيضاً.":"";
   const warn=prevBlocked
-    ?"إلغاء حظر «"+d.name+"»؟ سيعود له الإنترنت إن أثبتت قائمة المودم غياب MAC الجهاز ("+(d.mac||"--")+") منها. الحظر وإلغاؤه على MAC فقط لا على IP."
-    :"⚠️ حظر «"+d.name+"»؟ سيُدرج MAC الجهاز ("+(d.mac||"--")+") في قائمة فلترة المودم ويُتحقق من انقطاعه فعلياً عن شبكته الحالية («"+ssidNow+"») ونقطة اتصاله؛ إن بقي يعمل رغم الإدراج (شبكة ثانية أو خلف موسع لا يشمله الفلتر) سنعلنه فشلاً صريحاً ونرجع حالته، ولن نعرضه محظوراً كاذباً. الحظر على MAC فقط لا على IP ولو تغير IP."+priv+" يمكنك إلغاء الحظر لاحقاً من الصف نفسه.";
+    ?"إلغاء حظر «"+d.name+"»؟ سيُزال MAC كل شبكة من قائمتي Wi-Fi Filtering لSSID1 وSSID5 ويُتحقق بقراءة فعلية من غيابه من كلتيهما. الحظر وإلغاؤه على MAC فقط لا على IP."
+    :"⚠️ حظر «"+d.name+"»؟ ستُكتب قاعدتا Wi-Fi Filtering لSSID1 وSSID5 معاً بMAC كل شبكة إن عُرفا ("+(d.mac||"--")+")، لا الفلتر العام ولا شبكة واحدة فقط، ويُتحقق بإثبات ثلاثي لكل SSID: إدراج وفلترة مفعلة + غياب من عملاء المودم + عدم رد بنفس MAC. إن تعذر اكتشاف صفحة Wi-Fi Filtering أو نموذجها من جلسة المودم فلن تُكتب أي قاعدة وسيفشل صراحة. وإن بقي يعمل على أي شبكة أو خلف موسع سنعلنه غير مثبت ولا نعرضه محظوراً كاذباً. الحظر على MAC فقط لا على IP ولو تغير IP."+priv+" يمكنك إلغاء الحظر لاحقاً من الصف نفسه.";
   if(!await confirmAsync(warn))return;
   const type=forceType==="unblock"?"unblock_device":forceType==="block"?"block_device":prevBlocked?"unblock_device":"block_device";
   const payload={deviceId:id,mac:d.mac,name:d.name,prevBlocked,
     ip:d.ip||"",ssid:ssidNow==="غير معروفة"?"":ssidNow,
     accessPointMac:deviceAccessPointMac(d)||"",privateMac:isPrivateMac(d.mac),
+    macBySsid:macBySsid,macIdentityKnownBoth:knownBoth,
     ssidInterface:d.ssidInterface||""};
   const pf=blockPreflight(currentHomeAgent(),Date.now(),prevBlocked?"إلغاء حظر":"حظر",d.name);
   if(!pf.ok){
@@ -4819,9 +5029,9 @@ function ownerPlansHtml(){
    <span>نص بنر «أعلن هنا»<input id="set_banner" value="${esc(S.settings.bannerText||"")}"></span>
    <span>سرعة حركة شريط الإعلانات (ثوانٍ لكل إعلان)<input id="set_banner_speed" type="number" min="2" max="30" value="${esc(clampBannerSpeed(S.settings.bannerSpeedSec))}"></span>
    <button class="btn primary" onclick="ownerSaveSettings()">حفظ الإعدادات</button></div>
-   <label>قائمة الراوترات المدعومة (سطر لكل طراز: الشركة|الاسم العربي|الطراز|full أو partial|ملاحظة — طراز فارغ يعني الشركة عموماً)</label>
-   <textarea id="set_routers" rows="8">${esc((S.settings.supportedRouters||DEFAULT_SUPPORTED_ROUTERS).map(r=>[r.brand,r.brandAr||"",r.model||"",r.level||"partial",r.note||""].join("|")).join("\n"))}</textarea>
-   <p class="small muted">تظهر نتيجة اختبار التوافق للزوار فور الحفظ. ابدأ بهواوي/بروفي 5G ومنها H155-381، وأضف الطرازات المطلوبة بعد تطوير دعمها.</p></div>`
+   <label>قائمة طرازات المودم وحالة دعمها (سطر لكل طراز: الشركة|الاسم العربي|الطراز|supported-proven أو known-unsupported أو unknown|ملاحظة — لا full غير مثبت، وsupported-proven لا تُقبل بلا مدخل مثبت في عقد القدرات)</label>
+   <textarea id="set_routers" rows="8">${esc((S.settings.supportedRouters||DEFAULT_SUPPORTED_ROUTERS).map(r=>[r.brand,r.brandAr||"",r.model||"",normalizeSupportLevel(r.level,r),r.note||""].join("|")).join("\n"))}</textarea>
+   <p class="small muted">تظهر نتيجة فحص الدعم للزوار فور الحفظ بثلاث حالات فقط. مصفوفة P0 للسعودية والخليج كلها غير مثبتة عدا نطاق LG8245X6-10 الجزئي، ولا يُرقّى طراز لمثبت إلا بعد اختبار حي بنطاقه.</p></div>`
   +ownerPromotionsHtml();
 }
 function planCalcText(pr){
@@ -4968,7 +5178,7 @@ async function ownerSaveSettings(){
     showResultModal(false,"لم تُحفظ الإعدادات",v.errors.map(e=>e.msg)
       .concat(["صحّح الحقول المبرزة ثم احفظ مجدداً؛ لم يُرسل شيء لقاعدة البيانات."]));return;}
   candidate.supportedRouters=candidate.supportedRouters.map(r=>Object.assign({},r,
-    {level:r.level==="full"?"full":"partial"}));
+    {level:normalizeSupportLevel(r.level,r)}));
   try{if(!firebaseReady)throw new Error("Firebase غير متصل");
     await saveDoc("platform/settings",firestoreSafeData(candidate));}
   catch(e){showResultModal(false,"لم تُحفظ الإعدادات",[friendlySaveError(e)],
@@ -6564,6 +6774,12 @@ function applyScanToDevices(devices,scan,opts){
      يعني تعذر إعادة القراءة، فيُبطل أي إثبات قديم ولا يُعرض مثبتاً. */
   var bl=(scan&&scan.modemBlacklist)||null;
   var blMacs=bl&&Array.isArray(bl.macs)?bl.macs.map(normMacP).filter(Boolean):[];
+  var blPer=(bl&&bl.perSsid)||null;
+  var blSsid=function(iface){
+    var x=blPer&&blPer[iface];
+    return{readable:!!(x&&x.readable===true),enabled:!!(x&&x.enabled===true),
+      macs:x&&Array.isArray(x.macs)?x.macs.map(normMacP).filter(Boolean):[]};};
+  var bl1=blSsid("SSID1"),bl5=blSsid("SSID5");
   var entryByMac={};
   scanDevs.forEach(function(x){entryByMac[normMacP(x.mac)]=x;});
   list.forEach(function(x){
@@ -6571,10 +6787,17 @@ function applyScanToDevices(devices,scan,opts){
     var xm=normMacP(x.mac);if(!xm)return;
     var en=entryByMac[xm];
     x.blockCheckAt=scannedAt;
-    x.blockListReadable=!!(bl&&bl.readable===true);
+    /* إثبات المسح لكل SSID: قائمة عامة وحدها لا تكفي بعد 1.19.24. */
+    x.blockListReadable=bl1.readable&&bl5.readable;
     x.blockListReadAt=bl&&bl.readAt?bl.readAt:"";
-    x.blockListed=x.blockListReadable?blMacs.indexOf(xm)>=0:false;
-    x.blockFilterEnabled=!!(bl&&bl.enabled===true);
+    var xm1=normMacP((x.macBySsidInterface||{}).SSID1)||xm;
+    var xm5=normMacP((x.macBySsidInterface||{}).SSID5)||xm;
+    x.blockListedSsid1=bl1.readable&&bl1.macs.indexOf(xm1)>=0;
+    x.blockListedSsid5=bl5.readable&&bl5.macs.indexOf(xm5)>=0;
+    x.blockListed=x.blockListReadable&&x.blockListedSsid1&&x.blockListedSsid5;
+    x.blockFilterEnabled=bl1.enabled&&bl5.enabled;
+    x.modemBlacklistState=!x.blockListReadable?"unreadable"
+      :x.blockListed?"listed":"not-listed";
     x.blockClientsReadable=!!(scan&&scan.modemClientsReadable===true);
     x.blockClientOnline=!!(en&&scanEntryEvidence(en).modemStrong);
     x.blockReplied=!!(en&&scanEntryEvidence(en).replied);
@@ -6610,7 +6833,9 @@ function applyScanToDevices(devices,scan,opts){
       if(evd.strong)ex.lastStrongSeenAt=scannedAt;
       if(evd.weak)ex.lastWeakSeenAt=scannedAt;
       if(d.neighborState)ex.neighborState=d.neighborState;
-      if(d.ssidInterface)ex.ssidInterface=d.ssidInterface;
+      if(d.ssidInterface){ex.ssidInterface=d.ssidInterface;
+        ex.macBySsidInterface=Object.assign({},ex.macBySsidInterface||{});
+        if(/^(SSID1|SSID5)$/.test(d.ssidInterface))ex.macBySsidInterface[d.ssidInterface]=mac;}
       if(d.modemStatus)ex.modemStatus=d.modemStatus;
       if(d.connectedDuration)ex.connectedDuration=d.connectedDuration;
       if(d.modemBlacklistState)ex.modemBlacklistState=d.modemBlacklistState;
@@ -6658,6 +6883,8 @@ function applyScanToDevices(devices,scan,opts){
         lastWeakSeenAt:scanEntryEvidence(d).weak?scannedAt:"",
         neighborState:d.neighborState||"",
         ssidInterface:d.ssidInterface||"",modemStatus:d.modemStatus||"",
+        macBySsidInterface:/^(SSID1|SSID5)$/.test(d.ssidInterface||"")
+          ?{[d.ssidInterface]:mac}:{},
         connectedDuration:d.connectedDuration||"",
         modemBlacklistState:d.modemBlacklistState||"",
         presenceBasis:"",presence:"idle",role:isGw?"gateway":(isExt?"extender":(d.role||"")),isGateway:!!isGw,
@@ -6711,7 +6938,7 @@ function refreshPreflight(agent,nowMs){
         +"الخطوة التالية: شغّل كمبيوتر البيت المتصل بشبكة المودم، وانتظر الشارة الخضراء «متصل بالنظام الآن»، ثم اضغط «تحديث الأجهزة الآن» مجدداً."};
   var m=String(agent.agentVersion||"").match(/(\d+)\s*$/),ver=m?Number(m[1]):0;
   return{ok:true,code:"ok",agentVersion:ver,
-    note:ver<16?"مساعدك أقدم من home-agent-16: هذا التحديث اليدوي يعمل، لكن حظراً مثبتاً بالإثبات الثلاثي مع إعادة محاولة يحتاج تحديثه مرة واحدة من الزر الأخضر.":""};
+    note:ver<17?"مساعدك أقدم من home-agent-17: هذا التحديث اليدوي يعمل، لكن حظراً بقاعدتي SSID1 وSSID5 وإثبات ثلاثي لكل منهما يحتاج تحديثه مرة واحدة من الزر الأخضر.":""};
 }
 /*DEVICE_PRESENCE_END*/
 
@@ -6739,6 +6966,12 @@ async function mergeScan(scan){
     if(scan.scanDiagnostic)home.lastScanDiagnostic=scan.scanDiagnostic;
     if(scan.modemBrand)home.modemBrand=scan.modemBrand;
     if(scan.modemModel)home.modemModel=scan.modemModel;
+    if(scan.modemFirmware)home.modemFirmware=scan.modemFirmware;
+    if(scan.modemProvider)home.modemProvider=scan.modemProvider;
+    if(scan.modemAccountRole)home.modemAccountRole=scan.modemAccountRole;
+    if(scan.modemOperatingMode)home.modemOperatingMode=scan.modemOperatingMode;
+    if(scan.modemFamily)home.modemFamily=scan.modemFamily;
+    if(scan.modemTopology)home.modemTopology=scan.modemTopology;
     if(typeof scan.modemReachable==="boolean")home.modemReachable=scan.modemReachable;
     if(!res.emptyScan){home.lastScanAt=res.scannedAt;home.lastScanOnline=res.online;
       home.discoveryStatus="done";home.discoveryError="";}
@@ -6886,7 +7119,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.23', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.24', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -7259,59 +7492,90 @@ setInterval(checkForUpdate,60*60*1000);
 })();
 </script>
   <script>
-  /* MODEM_SUPPORT_START v2.1.36/1.19.16: تعرّف الطراز، طلب دعم تلقائي للمشترك،
-     وفحص زائر قبل الاشتراك دون حساب أو كلمة مرور مودم إطلاقاً. */
+  /* MODEM_SUPPORT_START 1.19.24: فحص دعم قبل الاشتراك مجاني دون حساب أو
+     كلمة مرور، بثلاث حالات فقط من عقد القدرات (supported-proven /
+     known-unsupported / unknown) ولا full غير مثبت. بصمة بأقل بيانات:
+     طراز/برنامج/مزود/دور حساب/وضع تشغيل/طبقات ONT وراوتر وMesh إن قُرئت،
+     وما لم يُقرأ --. طلب تطوير بموافقة الزائر، وللمشترك تلقائياً دون تكرار،
+     دون كلمة مرور أو حفظها قبل دعم مثبت. */
   (function(){
     var OWNER_EMAIL='halshuhiyb@gmail.com';
-    var FULL_MODELS=['H155-381','H122-373','H112-372'];
     function clean(v,n){return String(v==null?'':v).replace(/[<>"']/g,'').trim().slice(0,n||80);}
     function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
     function norm(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
     function modelKey(brand,model){return norm(brand+'-'+model).toLowerCase().slice(0,60)||'unknown';}
+    function fingerprint(idn,brand,model,family,gateway){
+      idn=idn||{};
+      var layers=idn.topology||idn.layers||idn.modemTopology||'';
+      if(Array.isArray(layers))layers=layers.join(' > ');
+      return {brand:brand||'--',model:model||'--',
+        firmware:clean(idn.firmware||idn.modemFirmware,60)||'--',
+        provider:clean(idn.provider||idn.isp||idn.modemProvider,60)||'--',
+        accountRole:clean(idn.accountRole||idn.modemAccountRole,40)||'--',
+        operatingMode:clean(idn.operatingMode||idn.modemOperatingMode,40)||'--',
+        interfaceFamily:family||'--',gateway:gateway||'--',
+        topology:clean(layers,120)||'--'};
+    }
     function classify(idn){
       idn=idn||{};
       var brand=clean(idn.brand||idn.modemBrand,60),model=clean(idn.model||idn.modemModel,80),
-          family=clean(idn.family||idn.modemFamily,60),gateway=clean(idn.gateway||idn.gatewayIp,45),
+          family=clean(idn.family||idn.modemFamily||idn.interfaceFamily,60),
+          gateway=clean(idn.gateway||idn.gatewayIp,45),
           lvl=clean(idn.supportLevel||idn.modemSupport,30).toLowerCase();
-      var reachable=idn.reachable!==false&&lvl!=='unreachable';
+      var reachable=idn.reachable!==false&&idn.modemReachable!==false&&lvl!=='unreachable';
       var name=(brand+' '+model).trim();
+      var fp=fingerprint(idn,brand,model,family,gateway);
+      var shared='الخدمات المشتركة تعمل للكل: كشف وحضور بدليل ومصدر، تعمل الآن/ساكنة صفوفاً قابلة للتوسيع، اعتماد جهاز جديد، حماية أسرة وبصمة شبكة، فحص دعم وطلب تطوير، أحداث وتقارير وتصدير، قياس سرعة بحدوده، إشعارات وتواصل، وأرشفة لا حذف.';
       if(lvl==='refused')
-        return {category:'unsupported',brand:brand,model:model||'طراز غير مؤكد — صفحات التعرّف مرفوضة 403',family:family,gateway:gateway,
-          name:(brand+' '+(model||'طراز غير مؤكد — صفحات التعرّف مرفوضة 403')).trim(),
-          title:'المودم رفض صفحات التعرّف',
-          text:'استجاب مودمك لكنه رفض صفحات التعرّف من مساعد المنزل (403) وأغلق الاتصال، فلا ندّعي معرفة طرازه ولن نطلب منك اسمه. أرسلنا طلب دعم لمدير البوابة ببيانات تقنية فقط دون أي كلمة مرور، ولن تُحفظ كلمة مرور المودم حتى يتوفر الدعم المثبت. الخطوة التالية: افتح لوحة المودم من متصفح كمبيوتر البيت وتأكد أن صفحة الدخول تظهر ثم أعد الفحص.',
-          works:'إن اشتركت الآن تعمل مزايا المنصة الإدارية والتجربة وتنظيم الأجهزة والتنبيهات.',
-          wont:'لن يعمل حظر الأجهزة أو التحكم بالمودم من المنصة حتى يُطوَّر دعم هذا الرفض ويُثبت على مودمك فعلياً.'};
+        return {category:'unknown',supportState:'unknown',brand:brand,
+          model:model||'طراز غير مؤكد — صفحات التعرّف مرفوضة 403',family:family,gateway:gateway,
+          fingerprint:fp,name:(brand+' '+(model||'طراز غير مؤكد — صفحات التعرّف مرفوضة 403')).trim(),
+          title:'تعذّر التعرّف — المودم رفض صفحات التعرّف',
+          text:'استجاب مودمك لكنه رفض صفحات التعرّف (403) وأغلق الاتصال، فحالة التحكم به غير مثبتة ولا ندّعي معرفة طرازه ولن نطلب منك اسمه أو كلمة مروره. لن تُحفظ كلمة مرور المودم حتى يتوفر دعم مثبت. الخطوة التالية: افتح لوحة المودم من متصفح كمبيوتر البيت وتأكد أن صفحة الدخول تظهر ثم أعد الفحص.',
+          works:shared,wont:'الحظر معتمد على محول مثبت؛ لن يعمل حتى يُطوَّر دعم هذا الرفض ويُثبت على مودمك فعلياً.'};
       if(!reachable||(!brand&&!model))
-        return {category:'unknown',brand:brand,model:model,family:family,gateway:gateway,name:name,
-          title:'تعذّر التعرّف على مودمك',
-          text:'تعذّر التعرّف على طراز مودمك أو لم يستجب المودم من هذا الكمبيوتر، فلا ندّعي معرفته. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها (واي فاي أو كيبل) وأن المودم مشغّل، ثم أعد الفحص.',
-          works:'إن اشتركت الآن تعمل مزايا المنصة الإدارية والتجربة، لكن التحكم بالحظر غير مثبت لهذا المودم بعد.',
-          wont:'لن يعمل حظر الأجهزة من المنصة حتى ينجح فحص الطراز ويتوفر محول تحكم مثبت له.'};
-      if(FULL_MODELS.indexOf(model.toUpperCase())>=0||lvl==='full')
-        return {category:'full',brand:brand,model:model,family:family,gateway:gateway,name:name,
+        return {category:'unknown',supportState:'unknown',brand:brand,model:model,family:family,
+          gateway:gateway,fingerprint:fp,name:name,title:'تعذّر التعرّف على مودمك',
+          text:'تعذّر التعرّف على طراز مودمك أو لم يستجب المودم من هذا الكمبيوتر، فحالة التحكم غير مثبتة ولا ندّعي معرفته. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها (واي فاي أو كيبل) وأن المودم مشغّل، ثم أعد الفحص. ما لم يُقرأ من البصمة يظهر --.',
+          works:shared,wont:'الحظر معتمد على محول مثبت؛ لن يعمل حتى ينجح فحص الطراز ويتوفر محول مثبت له بنطاقه.'};
+      var cap=(typeof adapterCapabilityFor==='function')
+        ?adapterCapabilityFor({brand:brand,model:model,firmware:fp.firmware==='--'?'':fp.firmware,
+            provider:fp.provider==='--'?'':fp.provider,
+            accountRole:fp.accountRole==='--'?'':fp.accountRole,
+            operatingMode:fp.operatingMode==='--'?'':fp.operatingMode,family:family})
+        :{supportState:'unknown',capability:null,partialScope:''};
+      var state=cap.supportState;
+      if(state==='supported-proven')
+        return {category:state,supportState:state,brand:brand,model:model,family:family,
+          gateway:gateway,fingerprint:fp,name:name,capability:cap.capability,
           title:'مودمك مدعوم ومثبت للتحكم ✓',
-          text:'تعرّفنا على مودمك '+name+'، وهو مدعوم ومثبت للتحكم بالحظر عبر مساعد المنزل. القدرات المثبتة فقط: تعرّف الطراز، فحص دخول المودم محلياً، وحظر/إلغاء حظر جهاز مع إعادة قراءة قائمة المودم قبل إعلان النجاح.',
-          works:'إن اشتركت الآن يعمل التحكم بالحظر عبر مساعد المنزل على كمبيوتر متصل بشبكة بيتك، مع بقية مزايا باقتك.',
+          text:'تعرّفنا على مودمك '+name+'، وهو مثبت للتحكم بنطاق محوله المعلن فقط ('+(cap.capability?cap.capability.scope:'--')+')، لا تعميماً على كل شبكة أو موسع أو برنامج آخر.',
+          works:shared+' والحظر وإلغاؤه بنطاق المحول المثبت مع إثبات ثلاثي لكل مسار.',
           wont:'لا يعمل التحكم إن كان كمبيوتر المساعد مطفأً أو على شبكة أخرى؛ عندها يفشل الطلب صراحة ويرجع الجهاز لحالته السابقة.'};
-      if(/LG8245X6/i.test(model)||/OPTIXSTAR/i.test(family+' '+model)||lvl==='partial')
-        return {category:'partial',brand:brand||'Huawei',model:model||'OptiXstar',family:family||'OptiXstar',
-          gateway:gateway,name:((brand||'Huawei')+' '+(model||'OptiXstar')).trim(),
-          title:'تعرّفنا على مودمك — الدعم جزئي صريح',
-          text:'تعرّفنا على مودمك '+((brand||'Huawei')+' '+(model||'OptiXstar')).trim()+'، وفحص دخوله بحساب user مدعوم في مساعد المنزل، لكن التحكم بالحظر لهذا الطراز غير مثبت نهائياً بعد: لا يُعلن إلا بعد إعادة قراءة قائمة فلترة MAC من المودم نفسه، وإن لم تتحها صلاحية الحساب يفشل صراحة دون ادعاء. أرسلنا طلب دعم لمدير البوابة، وستبقى بياناتك محفوظة ولن تُحفظ كلمة مرور المودم حتى يتوفر الدعم المثبت.',
-          works:'إن اشتركت الآن تعمل مزايا المنصة الإدارية وفحص دخول المودم محلياً، ويُجرَّب الحظر بدليل قائمة المودم فقط.',
-          wont:'لا نعدك بأن حظر الأجهزة سيعمل على هذا الطراز حتى يثبت على مودمك فعلياً؛ فلا تشترك من أجل الحظر وحده قبل إثباته.'};
+      if(/LG8245X6-10/i.test(model))
+        return {category:'unknown',supportState:'unknown',brand:brand||'Huawei',
+          model:model,family:family||'OptiXstar',gateway:gateway,fingerprint:fp,
+          name:((brand||'Huawei')+' '+model).trim(),capability:cap.capability,
+          partialScope:cap.partialScope||'SSID5-observed-offline-manual-only',
+          title:'تعرّفنا على مودمك — نطاق جزئي، التحكم الشامل غير مثبت',
+          text:'تعرّفنا على مودمك '+((brand||'Huawei')+' '+model).trim()+'. الفلتر العام معروف غير مدعوم على SSID5 ببرنامج V500R022C10SPC200: أدرج الجهاز وبقي Online والإنترنت يعمل. وWi-Fi Filtering لكل SSID جعل الجهاز Offline على SSID5 يدوياً ثم شبك على الشبكة الثانية، فالنطاق المرصود جزئي على SSID5 فقط. محول قاعدتي SSID1 وSSID5 معاً غير مثبت شاملاً حتى اختبار حي على الشبكتين وخلف الموسع، ولا يُعلن حظر إلا بإثبات ثلاثي لكل SSID. لن تُحفظ كلمة مرور المودم في المنصة؛ بيانات الدخول عند التجربة محلية مشفرة على كمبيوترك فقط.',
+          works:shared,wont:'لا نعدك بأن الحظر سيعمل شاملاً على الشبكتين أو خلف الموسع حتى يثبت حياً؛ فلا تشترك من أجل الحظر وحده قبل إثباته.'};
+      if(state==='known-unsupported')
+        return {category:state,supportState:state,brand:brand,model:model,family:family,
+          gateway:gateway,fingerprint:fp,name:name,capability:cap.capability,
+          title:'تعرّفنا على مودمك — هذا الطريق معروف غير مدعوم',
+          text:'تعرّفنا على مودمك '+name+'، وطريق التحكم الموثق له معروف غير مدعوم، فلا نعدك بالحظر به. لن تُحفظ كلمة مرور المودم حتى يتوفر دعم مثبت.',
+          works:shared,wont:'الحظر بهذا الطريق لن يعمل؛ لا تشترك بوعد تحكم غير موجود.'};
       if(model)
-        return {category:'unsupported',brand:brand,model:model,family:family,gateway:gateway,name:name,
-          title:'تعرّفنا على مودمك — التحكم غير مدعوم بعد',
-          text:'تعرّفنا على مودمك '+name+'، لكن التحكم بالحظر لهذا الطراز غير مدعوم بعد. أرسلنا طلب دعم لمدير البوابة، وستبقى بياناتك محفوظة ولن تُحفظ كلمة مرور المودم حتى يتوفر الدعم.',
-          works:'إن اشتركت الآن تعمل مزايا المنصة الإدارية والتجربة المجانية وتنظيم الأجهزة والتنبيهات.',
-          wont:'لن يعمل حظر الأجهزة أو التحكم بالمودم من المنصة لهذا الطراز حتى يُطوَّر دعمه ويُثبت؛ فلا تشترك بوعد تحكم غير موجود.'};
-      return {category:'unknown',brand:brand,model:model,family:family,gateway:gateway,name:name,
-        title:'تعذّر التعرّف على طراز مودمك',
-        text:'استجاب جهاز البوابة لكن تعذّر معرفة طرازه بدقة، فلا ندّعي معرفته. تأكد أن الكمبيوتر على شبكة البيت نفسها ثم أعد الفحص، أو أخبرنا بالطراز كما على ملصق المودم دون أي كلمة مرور.',
-        works:'إن اشتركت الآن تعمل مزايا المنصة الإدارية والتجربة.',
-        wont:'التحكم بالحظر غير مثبت لهذا المودم بعد.'};
+        return {category:'unknown',supportState:'unknown',brand:brand,model:model,family:family,
+          gateway:gateway,fingerprint:fp,name:name,capability:cap.capability,
+          title:'تعرّفنا على مودمك — التحكم غير مثبت بعد',
+          text:'تعرّفنا على مودمك '+name+'، لكن لا محول تحكم مثبتاً لهذا الطراز وبرنامجه ودور حسابه بعد، فالحظر غير مثبت ولا وعد به. لن تُحفظ كلمة مرور المودم حتى يتوفر الدعم المثبت.',
+          works:shared,wont:'الحظر معتمد على محول مثبت؛ لن يعمل حتى يُطوَّر دعمه ويُثبت حياً بنطاقه.'};
+      return {category:'unknown',supportState:'unknown',brand:brand,model:model,family:family,
+        gateway:gateway,fingerprint:fp,name:name,title:'تعذّر التعرّف على طراز مودمك',
+        text:'استجاب جهاز البوابة لكن تعذّر معرفة طرازه بدقة، فالتحكم غير مثبت ولا ندّعي معرفته. تأكد أن الكمبيوتر على شبكة البيت نفسها ثم أعد الفحص، أو أخبرنا بالطراز كما على ملصق المودم دون أي كلمة مرور.',
+        works:shared,wont:'الحظر معتمد على محول مثبت؛ غير مثبت لهذا المودم بعد.'};
     }
     function currentUser(){
       try{return (window.firebase&&firebase.auth&&firebase.auth().currentUser)||null;}catch(e){return null;}
@@ -7323,16 +7587,22 @@ setInterval(checkForUpdate,60*60*1000);
     }
     function buildPayload(v,user,source){
       /* لا اسم مستخدم مودم ولا كلمة مرور ولا SSID ولا MAC في هذا الطلب إطلاقاً. */
+      var fp=v.fingerprint||{};
       return {brand:v.brand,model:v.model,family:v.family||'',gateway:v.gateway||'',
         supportLevel:v.category,status:'new',archived:false,
+        accountRole:fp.accountRole&&fp.accountRole!=='--'?fp.accountRole:'',
+        operatingMode:fp.operatingMode&&fp.operatingMode!=='--'?fp.operatingMode:'',
+        interfaceFamily:fp.interfaceFamily&&fp.interfaceFamily!=='--'?fp.interfaceFamily:'',
+        topology:fp.topology&&fp.topology!=='--'?fp.topology:'',
         uid:user?user.uid:'',email:user?(user.email||''):'',
         source:source||(user?'subscriber-check':'visitor-check'),consent:true,
         isOwnerTest:!!(user&&user.email===OWNER_EMAIL),seenCount:1,
-        isp:'',firmware:'',city:'',interfaces:[],notifiedAt:''};
+        isp:fp.provider&&fp.provider!=='--'?fp.provider:'',
+        firmware:fp.firmware&&fp.firmware!=='--'?fp.firmware:'',city:'',interfaces:[],notifiedAt:''};
     }
     async function submitRequest(v,opts){
       opts=opts||{};var user=currentUser();
-      if(v.category==='full'||v.category==='unknown')return {sent:false,reason:v.category};
+      if(v.category==='supported-proven'||!v.model)return {sent:false,reason:v.category};
       if(!user&&!opts.visitorConsent)return {sent:false,reason:'consent-required'};
       var key='modemSupportSent:'+modelKey(v.brand,v.model);
       if(!user){try{if(localStorage.getItem(key))return {sent:false,reason:'duplicate-local'};}catch(e){}}
@@ -7448,12 +7718,12 @@ setInterval(checkForUpdate,60*60*1000);
       var user=currentUser();
       showModal('<p>الفحص <strong>مجاني ودون إنشاء حساب أو اختيار باقة أو إدخال كلمة مرور مودم إطلاقاً</strong>.</p>'
         +'<p>بصدق: المتصفح وحده لا يستطيع فحص شبكة بيتك دائماً، فالفحص الحقيقي يتم بملف فحص صغير يعمل محلياً على كمبيوتر ويندوز متصل بشبكة بيتك. '
-        +'يقرأ بصمة لوحة المودم فقط ليتعرّف على الطراز، ولا يطلب كلمة مرور ولا يرسل محتوى تصفح ولا اسم شبكتك.</p>'
+        +'يقرأ بصمة لوحة المودم فقط ليتعرّف على الطراز وطبقات ONT/راوتر/Mesh إن ظهرت، ولا يطلب كلمة مرور ولا يرسل محتوى تصفح ولا اسم شبكتك ولا MAC.</p>'
         +'<ol><li>نزّل ملف الفحص مرة واحدة.</li><li>شغّله بنقرتين على كمبيوتر متصل بشبكة البيت.</li>'
-        +'<li>سيفتح هذه الصفحة بالنتيجة تلقائياً: مدعوم ومثبت للتحكم، أو معروف غير مدعوم بعد، أو تعذّر التعرّف.</li></ol>'
+        +'<li>سيفتح هذه الصفحة بالنتيجة تلقائياً بثلاث حالات فقط: مدعوم ومثبت للتحكم، أو معروف غير مدعوم، أو غير مثبت بعد (ومنها تعذّر التعرّف)، مع بصمة بأقل بيانات وما لم يُقرأ --.</li></ol>'
         +(user?'<p>أنت مسجل دخولك؛ إن كان طرازك غير مدعوم سيُرسل طلب دعم مرتبط بحسابك تلقائياً دون تكرار.</p>'
               :'<p>أنت زائر دون حساب؛ لن يُرسل تقرير طرازك لمدير البوابة إلا إن ضغطت بنفسك «أرسل طلب دعم هذا الطراز» بعد النتيجة.</p>')
-        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.23" download="modem-check.bat" '
+        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.24" download="modem-check.bat" '
         +'style="display:inline-block;background:#22c55e;color:#052e16;font-weight:900;padding:12px 18px;border-radius:14px;text-decoration:none">⬇️ نزّل ملف فحص المودم المجاني</a></p>'
         +'<p id="modemCheckWait">⏳ بانتظار نتيجة الفحص من كمبيوترك… إن لم يفتح الملف أو لم تظهر نتيجة، تأكد أن الكمبيوتر على شبكة البيت ثم أعد تشغيله؛ لن نعرض نتيجة افتراضية.</p>');
       var a=document.getElementById('modemCheckDownload');
@@ -7463,18 +7733,26 @@ setInterval(checkForUpdate,60*60*1000);
     }
     async function handleIdentity(idn,opts){
       opts=opts||{};var v=classify(idn),user=currentUser(),sentNote='';
-      if(opts.source==='agent-auto'&&v.category!=='unsupported'&&v.category!=='partial')return v;
-      if((v.category==='unsupported'||v.category==='partial')&&user){
+      if(opts.source==='agent-auto'&&v.category==='supported-proven')return v;
+      if(v.category!=='supported-proven'&&v.model&&user){
         try{var r=await submitRequest(v,{source:opts.source||'agent-auto'});
           sentNote=r.sent?' أُرسل طلب دعم الطراز لمدير البوابة تلقائياً.'
             :(r.reason==='duplicate-updated'?' طلب دعم هذا الطراز مسجل سابقاً لحسابك فلم نكرره، وحدّثنا آخر ظهوره فقط.':'');
         }catch(e){sentNote=' تعذّر إرسال طلب الدعم الآن ('+clean(e&&e.message,120)+')؛ لم يُحفظ شيء، وأعد المحاولة لاحقاً.';}
       }
+      var fp=v.fingerprint||{};
       var html='<p><strong>'+esc(v.title)+'</strong></p><p>'+esc(v.text+sentNote)+'</p>'
+        +'<p><strong>بصمة الفحص بأقل بيانات (ما لم يُقرأ --):</strong><br>'
+        +'الشركة: '+esc(fp.brand||'--')+' · الطراز: '+esc(fp.model||'--')
+        +' · البرنامج: '+esc(fp.firmware||'--')+' · المزود: '+esc(fp.provider||'--')+'<br>'
+        +'دور الحساب: '+esc(fp.accountRole||'--')+' · وضع التشغيل: '+esc(fp.operatingMode||'--')
+        +' · عائلة الواجهة: '+esc(fp.interfaceFamily||'--')+'<br>'
+        +'طبقات الشبكة ONT/راوتر/Mesh: '+esc(fp.topology||'--')
+        +' · بوابة محلية: '+esc(fp.gateway||'--')+'</p>'
         +'<p><strong>ما الذي سيعمل إن اشتركت الآن:</strong> '+esc(v.works)+'</p>'
         +'<p><strong>ما الذي لن يعمل:</strong> '+esc(v.wont)+'</p>';
-      if(!user&&(v.category==='unsupported'||v.category==='partial'))
-        html+='<p>لن يُرسل شيء لمدير البوابة إلا بموافقتك الصريحة، وسيشمل الطراز والشركة وعنوان البوابة المحلي فقط — دون كلمة مرور أو هوية شبكة حساسة، ودون وعد بموعد دعم.</p>'
+      if(!user&&v.category!=='supported-proven'&&v.model)
+        html+='<p>لن يُرسل شيء لمدير البوابة إلا بموافقتك الصريحة، وسيشمل البصمة التقنية أعلاه فقط (طراز وبرنامج ومزود ودور حساب ووضع تشغيل وطبقات إن قُرئت وبوابة محلية) — دون كلمة مرور أو اسم شبكة أو MAC، ودون وعد بموعد دعم.</p>'
           +'<p><button type="button" id="modemCheckSend" style="background:#f59e0b;color:#451a03;font-weight:900;padding:12px 18px;border-radius:14px;border:0;cursor:pointer">أرسل طلب دعم هذا الطراز</button> '
           +'<button type="button" id="modemCheckDecline" style="padding:12px 18px;border-radius:14px;cursor:pointer">لا ترسل شيئاً</button></p>'
           +'<p id="modemCheckSendResult"></p>';
@@ -7547,7 +7825,7 @@ setInterval(checkForUpdate,60*60*1000);
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
     window.ModemSupport={classify:classify,submitRequest:submitRequest,handleIdentity:handleIdentity,
       aggregate:aggregate,ownerHtml:ownerHtml,setStatus:setStatus,openCheck:openCheck,
-      buildPayload:buildPayload,requestDocId:requestDocId,modelKey:modelKey,STATUS_AR:STATUS_AR};
+      buildPayload:buildPayload,requestDocId:requestDocId,modelKey:modelKey,STATUS_AR:STATUS_AR,fingerprint:fingerprint};
   })();
   /* MODEM_SUPPORT_END */
   </script>

@@ -1,4 +1,4 @@
-// 1.19.23 / home-agent-11: تعمل الآن / ساكنة صفوفاً قابلة للتوسيع.
+// 1.19.24 / home-agent-11: تعمل الآن / ساكنة صفوفاً قابلة للتوسيع.
 // Fixture يعيد سيناريو حسين: لقطة 2026-12-16 قبل إعادة الضبط
 // (آيفون 192.168.1.73، جهاز آخر 192.168.1.120)، ثم مسح جديد بعد
 // home-agent-11 يغيّر IP الآيفون بنفس MAC، يختفي الآخر، ويظهر المودم.
@@ -10,13 +10,13 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وحد قبول
-ok(html.includes('APP_VERSION="1.19.23"'),'portal 1.19.23');
-ok(html.includes('assistant/home-agent.bat?v=1.19.23'),'fresh bat url');
-ok(html.includes('BLOCK_AGENT_MIN_VERSION=16'),'min agent 14 unified scope proof');
-ok(html.includes('أقدم من home-agent-16'),'old agent message');
+ok(html.includes('APP_VERSION="1.19.24"'),'portal 1.19.24');
+ok(html.includes('assistant/home-agent.bat?v=1.19.24'),'fresh bat url');
+ok(html.includes('BLOCK_AGENT_MIN_VERSION=17'),'min agent 14 unified scope proof');
+ok(html.includes('أقدم من home-agent-17'),'old agent message');
 ok(html.includes('SCAN_FRESH_MS=10*60*1000'),'freshness threshold 10 minutes unified');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-16')"),'agent 10 heartbeat');
-ok(sw.includes('home-net-v1.19.23'),'sw cache bumped');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-17')"),'agent 10 heartbeat');
+ok(sw.includes('home-net-v1.19.24'),'sw cache bumped');
 
 // المساعد: مسح فوري أول تشغيل + دوري + بعد الحظر + ping للمودم
 ok(bat.includes('$lastScanAt=$null; $scanIntervalSec=180'),'first run scan immediate, 180s interval');
@@ -75,7 +75,7 @@ ok(canBlockDevice(iphone,home,Date.parse(newScanAt)).ok===true,'online device bl
 ok(canBlockDevice(other,home,Date.parse(newScanAt)).code==='idle','idle block disabled honestly');
 
 // انتقال ساكن ← تعمل عند عودته بIP جديد؛ والآيفون يصير ساكناً بعد
-// انتهاء نافذة دليله (10 دقائق) لا بمجرد غياب مسح واحد (1.19.23)
+// انتهاء نافذة دليله (10 دقائق) لا بمجرد غياب مسح واحد (1.19.24)
 const scan2={...scan,scannedAt:'2026-12-17T17:37:00.000Z',devices:[
   {ip:'192.168.1.1',mac:'AA:BB:CC:DD:EE:01',role:'gateway'},
   {ip:'192.168.1.99',mac:'DE:70:4E:21:81:33',name:'DESKTOP-ABC',role:'',sources:['arp','neighbor'],score:100,replied:true}]};
@@ -94,12 +94,12 @@ ok(res.emptyScan===true&&res.devices.find(d=>d.mac==='DE:70:4E:21:81:33').presen
 // مساعد مطفأ: زر التحديث فشل صريح، ومتصل: ينجح الطلب
 let pf=refreshPreflight(null,Date.now());
 ok(pf.ok===false&&pf.code==='agent_offline'&&/لم ننشئ طلباً معلقاً/.test(pf.reason),'refresh offline explicit failure');
-pf=refreshPreflight({agentStatus:'running',desiredState:'running',agentVersion:'home-agent-16',
+pf=refreshPreflight({agentStatus:'running',desiredState:'running',agentVersion:'home-agent-17',
   lastSeenAt:new Date().toISOString()},Date.now());
 ok(pf.ok===true&&pf.note==='', 'refresh online ok');
 pf=refreshPreflight({agentStatus:'running',desiredState:'running',agentVersion:'home-agent-9',
   lastSeenAt:new Date().toISOString()},Date.now());
-ok(pf.ok===true&&/home-agent-16/.test(pf.note),'old agent manual refresh + update note');
+ok(pf.ok===true&&/home-agent-17/.test(pf.note),'old agent manual refresh + update note');
 // بيانات قديمة بعد توقف المساعد: الكل ساكن/غير مؤكد
 cls=classifyDevices(devices,home,Date.parse(scan2.scannedAt)+11*60000);
 ok(cls.stale===true&&cls.counts.online===0,'agent off >10min: stale, nobody shown connected');
@@ -117,4 +117,4 @@ ok(html.includes('archivedHtml("devices","الأجهزة المؤرشفة")'),'a
 // توسيع/طي: details/summary أصلية قابلة للطي دون JS
 ok((html.match(/<details class="dev-row/g)||[]).length>=3,'expandable rows present (modem/device/pending)');
 
-console.log('1.19.23 device presence rows OK ('+n+' checks)');
+console.log('1.19.24 device presence rows OK ('+n+' checks)');

@@ -140,22 +140,22 @@ function t(name, fn) { fn(); passed++; console.log("✓", name); }
   });
 
 
-  // اختبار توافق الراوتر
-  t("توافق الراوتر: H155-381 مدعوم كلياً وهواوي آخر جزئياً وغريب غير مدعوم", () => {
-    assert.strictEqual(api.checkRouterCompatibility({brand:"هواوي",model:"H155-381"}).level,"full");
-    assert.strictEqual(api.checkRouterCompatibility({brand:"Brovi",model:"h155 381"}).level,"full");
-    assert.strictEqual(api.checkRouterCompatibility({brand:"Huawei",model:"B535-232"}).level,"partial");
+  // اختبار توافق الراوتر: ثلاث حالات فقط، لا full غير مثبت
+  t("توافق الراوتر: H155-381 وLG وغريب كلها unknown غير مثبتة", () => {
+    assert.strictEqual(api.checkRouterCompatibility({brand:"هواوي",model:"H155-381"}).level,"unknown");
+    assert.strictEqual(api.checkRouterCompatibility({brand:"Brovi",model:"h155 381"}).level,"unknown");
+    assert.strictEqual(api.checkRouterCompatibility({brand:"Huawei",model:"B535-232"}).level,"unknown");
     const ox=api.checkRouterCompatibility({brand:"Huawei",model:"LG8245X6-10"});
-    assert.strictEqual(ox.level,"partial"); assert(ox.note.includes("OptiXstar")&&ox.note.includes("فحص دخول فعلي")&&ox.note.includes("لا يُعلن إلا بعد إعادة قراءة"));
-    assert.strictEqual(api.checkRouterCompatibility({brand:"هواوي",model:"OptiXstar LG8245X6-10"}).level,"partial");
-    assert(api.DEFAULT_SUPPORTED_ROUTERS.some(r=>r.model==="LG8245X6-10"&&r.level==="partial"));
-    assert.strictEqual(api.checkRouterCompatibility({brand:"TP-Link",model:"Archer C6"}).level,"unsupported");
+    assert.strictEqual(ox.level,"unknown"); assert(ox.note.includes("Wi-Fi Filtering")&&ox.note.includes("غير مثبت"));
+    assert.strictEqual(api.checkRouterCompatibility({brand:"هواوي",model:"OptiXstar LG8245X6-10"}).level,"unknown");
+    assert(api.DEFAULT_SUPPORTED_ROUTERS.some(r=>r.model==="LG8245X6-10"&&r.level==="unknown"));
+    assert.strictEqual(api.checkRouterCompatibility({brand:"TP-Link",model:"Archer C6"}).level,"unknown");
     const u=api.checkRouterCompatibility({brand:"Netgear",model:"R7000"});
-    assert(u.features.length && u.honestNote.includes("بوابة"));
-    assert(api.DEFAULT_SUPPORTED_ROUTERS.some(r=>r.model==="H155-381"&&r.level==="full"));
-    // قائمة مالك مخصصة تحل محل الافتراضية
+    assert(u.features.length && u.honestNote.includes("محول مثبت"));
+    assert(api.DEFAULT_SUPPORTED_ROUTERS.some(r=>r.model==="H155-381"&&r.level==="unknown"));
+    // قائمة مالك مخصصة لا تستطيع اختلاق إثبات
     assert.strictEqual(api.checkRouterCompatibility({brand:"TP-Link",model:"Archer C6"},
-      [{brand:"TP-Link",model:"Archer C6",level:"full"}]).level,"full");
+      [{brand:"TP-Link",model:"Archer C6",level:"full"}]).level,"unknown");
   });
   t("قوة كلمة المرور وتوليد كلمة قوية محلياً", () => {
     assert(api.passwordStrength("password123").score<=2);
