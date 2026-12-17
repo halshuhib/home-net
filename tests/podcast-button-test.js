@@ -11,11 +11,11 @@ const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const FALLBACK_AUDIO = "https://anchor.fm/s/11b918a18/podcast/play/131630959/https%3A%2F%2Fd3ctxlq1ktw2nl.cloudfront.net%2Fstaging%2F2026-11-17%2F04701453-fa16-4ddf-999b-43ed8a205d77.mp3";
 
-ok(html.includes('var APP_VERSION="1.19.24"'), "portal 1.19.24");
-ok(html.includes("الإصدار 1.19.24</title>"), "title 1.19.24");
-ok(sw.includes("home-net-v1.19.24"), "sw cache bumped");
-ok(html.includes("assistant/home-agent.bat?v=1.19.24"), "home-agent link bumped");
-ok(html.includes("assistant/modem-check.bat?v=1.19.24"), "modem-check link bumped");
+ok(html.includes('var APP_VERSION="1.19.25"'), "portal 1.19.24");
+ok(html.includes("الإصدار 1.19.25</title>"), "title 1.19.24");
+ok(sw.includes("home-net-v1.19.25"), "sw cache bumped");
+ok(html.includes("assistant/home-agent.bat?v=1.19.25"), "home-agent link bumped");
+ok(html.includes("assistant/modem-check.bat?v=1.19.25"), "modem-check link bumped");
 ok(html.includes("home-agent-17"), "home-agent-17 from presence merge kept");
 ok(html.includes('id="btnPodcast" type="button" aria-pressed="false">▶ تك الخليج — أحدث حلقة</button>'), "exact button label + aria-pressed");
 ok(html.indexOf('id="authBtns"') < html.indexOf('id="btnPodcast"'), "auth buttons untouched before podcast bar");

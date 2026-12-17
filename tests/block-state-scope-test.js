@@ -10,9 +10,9 @@ const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
 const bat = fs.readFileSync(__dirname + '/../assistant/home-agent.bat', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
-ok(h.includes('APP_VERSION="1.19.24"'), 'portal 1.19.24');
-ok(h.includes('assistant/home-agent.bat?v=1.19.24'), 'fresh bat url');
-ok(sw.includes('home-net-v1.19.24'), 'sw cache bumped');
+ok(h.includes('APP_VERSION="1.19.25"'), 'portal 1.19.24');
+ok(h.includes('assistant/home-agent.bat?v=1.19.25'), 'fresh bat url');
+ok(sw.includes('home-net-v1.19.25'), 'sw cache bumped');
 ok(!h.includes('محظور/مطلوب حظره'), 'ambiguous badge gone');
 ok(!h.includes('مطلوب حظره على MAC — الحظر غير مؤكد التنفيذ'), 'ambiguous alert gone');
 

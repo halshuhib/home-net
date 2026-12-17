@@ -3,7 +3,7 @@
 "use strict";
 const fs=require("fs"),path=require("path"),assert=require("assert");
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
-assert(html.includes('var APP_VERSION="1.19.24"'),"version 1.19.24");
+assert(html.includes('var APP_VERSION="1.19.25"'),"version 1.19.25");
 const dh=html.slice(html.indexOf("function deviceRowHtml("),html.indexOf("function filterDeviceRows("));
 assert(html.includes("devicesSectionsHtml()"),"devices page uses expandable rows");
 assert(dh.includes('d.approvalStatus==="pending"'),"pending gate in device row");

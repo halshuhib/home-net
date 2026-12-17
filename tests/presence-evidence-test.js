@@ -12,10 +12,10 @@ const bat=fs.readFileSync(root+'/assistant/home-agent.bat','utf8');
 const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
-ok(html.includes('APP_VERSION="1.19.24"'),'portal 1.19.24');
-ok(html.includes('assistant/home-agent.bat?v=1.19.24'),'fresh bat url');
+ok(html.includes('APP_VERSION="1.19.25"'),'portal 1.19.24');
+ok(html.includes('assistant/home-agent.bat?v=1.19.25'),'fresh bat url');
 ok(bat.includes("agentVersion=(FsStr 'home-agent-17')"),'agent 13 heartbeat');
-ok(sw.includes('home-net-v1.19.24'),'sw cache bumped');
+ok(sw.includes('home-net-v1.19.25'),'sw cache bumped');
 ok(html.includes('SCAN_FRESH_MS=10*60*1000'),'freshness 10 minutes kept');
 ok(!/Zain-[45]G/.test(html)&&!/Zain-[45]G/.test(bat),'no seeded network names in production');
 // المساعد يرسل دليلاً صريحاً لا نقاطاً فقط
