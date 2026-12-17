@@ -1,6 +1,7 @@
-// 1.19.18: زر بودكاست «تك الخليج» أعلى الصفحة (سياسة موحدة مع حِصن الشبكة).
-// فتح/إغلاق، fallback مضمّن عند فشل الجلب المركزي، مشغل <audio> دون تشغيل
-// تلقائي، وروابط https من قائمة سماح فقط مع textContent للنصوص البعيدة.
+// 1.19.19: زر بودكاست «تك الخليج» يشغّل داخل الصفحة فقط (تصحيح 1.19.18).
+// جلب latest.json عند تحميل الصفحة وتجهيز audio دون تشغيل تلقائي، النقرة
+// الأولى تشغّل فوراً، إيقاف/استئناف واضح، fallback مضمّن بالحلقة نفسها
+// وصوتها، وعند خطأ الصوت رسالة وزر إعادة فقط — لا روابط خارجية إطلاقاً.
 // node tests/podcast-button-test.js
 "use strict";
 const fs = require("fs"), path = require("path"), assert = require("assert"), vm = require("vm");
@@ -8,52 +9,58 @@ const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+const FALLBACK_AUDIO = "https://anchor.fm/s/11b918a18/podcast/play/131630959/https%3A%2F%2Fd3ctxlq1ktw2nl.cloudfront.net%2Fstaging%2F2026-11-17%2F04701453-fa16-4ddf-999b-43ed8a205d77.mp3";
 
-// إصدار وكاش
-ok(html.includes('var APP_VERSION="1.19.18"'), "portal 1.19.18");
-ok(html.includes("الإصدار 1.19.18</title>"), "title 1.19.18");
-ok(sw.includes("home-net-v1.19.18"), "sw cache bumped");
-
-// زر بسيط أعلى الصفحة: بعد الترويسة (وأزرار الدخول) وقبل المحتوى، خط كبير
-ok(html.includes(">▶ تك الخليج — أحدث حلقة</button>"), "exact button label");
+ok(html.includes('var APP_VERSION="1.19.19"'), "portal 1.19.19");
+ok(html.includes("الإصدار 1.19.19</title>"), "title 1.19.19");
+ok(sw.includes("home-net-v1.19.19"), "sw cache bumped");
+ok(html.includes("assistant/home-agent.bat?v=1.19.19"), "home-agent link bumped");
+ok(html.includes("assistant/modem-check.bat?v=1.19.19"), "modem-check link bumped");
+ok(html.includes("home-agent-12"), "home-agent-12 untouched");
+ok(html.includes('id="btnPodcast" type="button" aria-pressed="false">▶ تك الخليج — أحدث حلقة</button>'), "exact button label + aria-pressed");
 ok(html.indexOf('id="authBtns"') < html.indexOf('id="btnPodcast"'), "auth buttons untouched before podcast bar");
 ok(html.indexOf('id="btnPodcast"') < html.indexOf('<main class="wrap" id="app">'), "button at top, above main");
 ok(html.includes(".podcast-btn{font-size:1.15rem"), "large font button");
-ok(html.includes('aria-haspopup="dialog"') && html.includes('aria-expanded="false"'), "dialog aria wiring");
-ok(html.includes('id="podcastOverlay" hidden'), "panel hidden until click");
-ok(html.includes('role="dialog"') && html.includes('aria-modal="true"'), "panel is a dialog");
-ok(html.includes(">✕ إغلاق</button>"), "clear close button");
+ok(!html.includes("podcastOverlay") && !html.includes("btnPodcastClose"), "no overlay/dialog anymore");
 
-// كتلة البودكاست مستقلة: لا Firebase/دخول، لا innerHTML، لا autoplay
 const m = html.match(/\/\*PODCAST_START[\s\S]*?\/\*PODCAST_END\*\//);
 ok(m, "podcast block extractable");
 const block = m[0];
-ok(!block.includes("innerHTML"), "remote text never via innerHTML (textContent only)");
+ok(!block.includes("innerHTML"), "remote text never via innerHTML");
 ok(block.includes("textContent"), "textContent rendering present");
-ok(!/autoplay/.test(block.replace(/لا تشغيل تلقائي[^\n]*/g, "")), "no autoplay anywhere in block");
+ok(!/autoplay/.test(block), "no autoplay anywhere in block");
 ok(!block.includes("firebase") && !block.includes("authBtns"), "podcast block does not touch login");
+for (const ext of ["instagram", "facebook", "spotify.com", "apple.com", "muse.ai", "_blank"])
+  ok(!block.toLowerCase().includes(ext), "no external link surface: " + ext);
 ok(block.includes("https://halshuhib.github.io/netguard-pro/podcast/latest.json"), "central latest.json");
 ok(block.includes("cache:'no-store'"), "fresh fetch, no stale cache");
+ok(block.includes("preload='metadata'"), "audio prepared at load, metadata only");
 
-// DOM وهمي صغير يكفي لسلوك الفتح/الإغلاق/العرض
 class El {
   constructor(tag) {
     this.tagName = String(tag || "div").toUpperCase();
     this.children = []; this.listeners = {}; this.attrs = {};
     this.textContent = ""; this.className = ""; this.hidden = false;
-    this.controls = false; this.preload = ""; this.src = ""; this.href = "";
-    this.target = ""; this.rel = ""; this.paused = false; this.focused = false;
+    this.controls = false; this.preload = ""; this.src = ""; this.type = "";
+    this.paused = true; this.ended = false; this.currentTime = 0;
+    this.playCalls = 0; this.loadCalls = 0; this.parentNode = null; this.playImpl = null;
   }
   get firstChild() { return this.children[0] || null; }
-  appendChild(c) { this.children.push(c); return c; }
-  removeChild(c) { this.children = this.children.filter(x => x !== c); return c; }
+  appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
+  removeChild(c) { this.children = this.children.filter(x => x !== c); c.parentNode = null; return c; }
   addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); }
   dispatch(t, ev) { return (this.listeners[t] || []).map(fn => fn(ev || { target: this })); }
   click() { return Promise.all(this.dispatch("click")); }
   setAttribute(k, v) { this.attrs[k] = v; }
   getAttribute(k) { return this.attrs[k]; }
-  focus() { this.focused = true; }
-  pause() { this.paused = true; }
+  play() {
+    this.playCalls++;
+    if (this.playImpl) return this.playImpl();
+    this.paused = false; this.ended = false; this.dispatch("playing");
+    return Promise.resolve();
+  }
+  pause() { this.paused = true; this.dispatch("pause"); }
+  load() { this.loadCalls++; }
   querySelector(sel) {
     const tag = sel.toUpperCase();
     const walk = el => {
@@ -68,135 +75,166 @@ class El {
     return out;
   }
 }
-const els = {};
-for (const id of ["btnPodcast", "podcastOverlay", "btnPodcastClose", "podcastTitle", "podcastDate", "podcastStatus", "podcastBody"])
-  els[id] = new El(id === "btnPodcast" || id === "btnPodcastClose" ? "button" : "div");
-els.podcastOverlay.hidden = true;
-const docListeners = {};
-let fetchImpl = async () => { throw new Error("offline"); };
-const fetchCalls = [];
-const sandbox = {
-  console, URL, AbortController, setTimeout, clearTimeout,
-  fetch: (url, opts) => { fetchCalls.push([url, opts]); return fetchImpl(url, opts); },
-  document: {
-    readyState: "complete",
-    getElementById: id => els[id] || null,
-    createElement: tag => new El(tag),
-    addEventListener: (t, fn) => { (docListeners[t] = docListeners[t] || []).push(fn); },
-  },
-};
-sandbox.window = sandbox; sandbox.globalThis = sandbox;
-vm.createContext(sandbox);
-vm.runInContext(block, sandbox);
-const P = sandbox.window.TakAlkhaleejPodcast;
-ok(P, "podcast API exposed");
-ok(fetchCalls.length === 0, "no fetch on page load (login unaffected)");
-
-// fallback مضمّن حرفياً كما في المواصفة الموحدة
-ok(P.FALLBACK.date === "2026-12-17", "fallback date");
-ok(P.FALLBACK.title === "دفاع مقيد وثغرة مفتوحة ورقائق عملاقة", "fallback title");
-ok(P.FALLBACK.audioUrl === "", "fallback audioUrl empty");
-ok(P.FALLBACK.instagramUrl === "https://www.instagram.com/reel/DhCaLt6sP-L/", "fallback instagram");
-ok(P.FALLBACK.facebookUrl === "https://facebook.com/reel/1493011012938366/", "fallback facebook");
-
-// قائمة السماح: https فقط ونطاقات معروفة فقط
-for (const good of [
-  "https://www.instagram.com/reel/x/", "https://instagram.com/reel/x/",
-  "https://facebook.com/reel/1/", "https://www.facebook.com/reel/1/",
-  "https://muse.ai/podcasts/feed/1/ep.mp3",
-  "https://open.spotify.com/episode/1", "https://podcasts.apple.com/us/podcast/id1",
-]) ok(P.safeUrl(good) === good, "allowed: " + good);
-for (const bad of [
-  "javascript:alert(1)", "data:text/html,<script>1</script>",
-  "http://www.instagram.com/reel/x/", "//www.instagram.com/reel/x/",
-  "https://evil.com/reel/x/", "https://instagram.com.evil.com/reel/x/",
-  "https://evilinstagram.com/reel/x/", "https://instagram.com@evil.com/reel/x/",
-  "https://user:pass@facebook.com/reel/1/", "", "   ", null, undefined, 42, {},
-]) ok(P.safeUrl(bad) === "", "rejected: " + String(bad));
-
-// تطبيع حمولة مركزية: عنوان خبيث يبقى نصاً، وروابط خبيثة تسقط
-const evil = P.normalizeEpisode({
-  title: "<img src=x onerror=alert(1)>", date: "2026-12-18",
-  audioUrl: "javascript:alert(1)",
-  instagramUrl: "https://evil.com/x", facebookUrl: "https://facebook.com/reel/9/",
-});
-ok(evil.title === "<img src=x onerror=alert(1)>", "malicious title kept as plain text for textContent");
-ok(evil.audioUrl === "" && evil.instagramUrl === "", "malicious audio/instagram dropped");
-ok(evil.facebookUrl === "https://facebook.com/reel/9/", "valid facebook kept");
-ok(P.normalizeEpisode(null) === null && P.normalizeEpisode({}) === null, "invalid payload rejected");
-ok(P.episodeView(evil).mode === "links", "no audio -> links mode");
-ok(P.episodeView({ audioUrl: "https://muse.ai/a.mp3", instagramUrl: "https://instagram.com/x" }).mode === "audio",
-  "audioUrl -> player mode (no social buttons)");
+function makeEnv(fetchImpl) {
+  const els = {};
+  for (const id of ["btnPodcast", "podcastTitle", "podcastDate", "podcastStatus", "podcastBody"])
+    els[id] = new El(id === "btnPodcast" ? "button" : "div");
+  const fetchCalls = [];
+  const sandbox = {
+    console, URL, AbortController, setTimeout, clearTimeout,
+    fetch: (url, opts) => { fetchCalls.push([url, opts]); return fetchImpl(url, opts); },
+    document: {
+      readyState: "complete",
+      getElementById: id => els[id] || null,
+      createElement: tag => new El(tag),
+      addEventListener: () => {},
+    },
+  };
+  sandbox.window = sandbox; sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(block, sandbox);
+  return { els, fetchCalls, P: sandbox.window.TakAlkhaleejPodcast };
+}
 
 (async () => {
-  // ١) نقر الزر + فشل الجلب: لوحة مفتوحة، fallback، رسالة صريحة، زرا إنستغرام/فيسبوك
-  fetchImpl = async () => { throw new Error("offline"); };
-  await els.btnPodcast.click();
-  ok(els.podcastOverlay.hidden === false, "panel opens on click");
-  ok(els.btnPodcast.getAttribute("aria-expanded") === "true", "aria-expanded true on open");
-  ok(fetchCalls.length === 1 && fetchCalls[0][0] === P.LATEST_URL, "central json fetched on click");
-  ok(fetchCalls[0][1].cache === "no-store", "fetch no-store");
-  ok(els.podcastTitle.textContent === P.FALLBACK.title, "fallback title shown on fetch failure");
-  ok(els.podcastDate.textContent.includes("2026-12-17"), "fallback date shown");
-  ok(els.podcastStatus.textContent.includes("تعذّر جلب أحدث حلقة الآن"), "explicit fetch-failure message");
-  let links = els.podcastBody.findAll("A");
-  ok(links.length === 2, "instagram + facebook buttons when no audio");
-  ok(links[0].href === P.FALLBACK.instagramUrl && links[0].textContent.includes("إنستغرام"), "instagram button");
-  ok(links[1].href === P.FALLBACK.facebookUrl && links[1].textContent.includes("فيسبوك"), "facebook button");
-  ok(links.every(a => a.target === "_blank" && a.rel.includes("noopener")), "links open safely");
-  ok(els.podcastBody.findAll("AUDIO").length === 0, "no player without audioUrl");
+  // ١) تحميل الصفحة: جلب مركزي + تجهيز صوت fallback، دون تشغيل
+  let env = makeEnv(async () => { throw new Error("offline"); });
+  let P = env.P;
+  ok(P, "podcast API exposed");
+  ok(env.fetchCalls.length === 1 && env.fetchCalls[0][0] === P.LATEST_URL, "latest.json fetched at page load");
+  ok(env.fetchCalls[0][1].cache === "no-store", "fetch no-store");
+  ok(P.FALLBACK.date === "2026-12-17", "fallback date");
+  ok(P.FALLBACK.title === "أخبار التكنولوجيا اليومية: رقائق ووكلاء ومنافسة", "fallback title = documented latest");
+  ok(P.FALLBACK.audioUrl === FALLBACK_AUDIO, "fallback audio = documented enclosure");
+  let audio = env.els.podcastBody.findAll("AUDIO")[0];
+  ok(audio, "audio element prepared at load");
+  ok(audio.controls === true && audio.preload === "metadata", "controls + preload metadata");
+  ok(audio.src === FALLBACK_AUDIO, "fallback audio prepared before fetch resolves");
+  ok(audio.playCalls === 0 && audio.paused === true, "no autoplay at load");
+  ok(env.els.podcastTitle.textContent === P.FALLBACK.title, "fallback title shown at load");
+  ok(env.els.podcastDate.textContent.includes("2026-12-17"), "fallback date shown at load");
+  ok(env.els.podcastBody.findAll("A").length === 0, "no links at load");
 
-  // ٢) إغلاق واضح
-  await els.btnPodcastClose.click();
-  ok(els.podcastOverlay.hidden === true, "close button hides panel");
-  ok(els.btnPodcast.getAttribute("aria-expanded") === "false", "aria-expanded false on close");
+  for (const good of [FALLBACK_AUDIO, "https://anchor.fm/s/x/podcast/play/1/a.mp3",
+    "https://d3ctxlq1ktw2nl.cloudfront.net/staging/a.mp3"])
+    ok(P.safeUrl(good) === good, "allowed: " + good);
+  for (const bad of ["javascript:alert(1)", "data:audio/mpeg;base64,AAAA",
+    "http://anchor.fm/a.mp3", "//anchor.fm/a.mp3",
+    "https://cloudfront.net/a.mp3", "https://evilcloudfront.net/a.mp3",
+    "https://x.cloudfront.net.evil.com/a.mp3", "https://anchor.fm.evil.com/a.mp3",
+    "https://evilanchor.fm/a.mp3", "https://www.instagram.com/reel/x/",
+    "https://facebook.com/reel/1/", "https://open.spotify.com/episode/1",
+    "https://muse.ai/podcasts/ep.mp3", "https://user:pass@anchor.fm/a.mp3",
+    "", "   ", null, undefined, 42, {}])
+    ok(P.safeUrl(bad) === "", "rejected: " + String(bad));
 
-  // ٣) جلب ناجح مع audioUrl: مشغل فقط، دون تشغيل تلقائي، وEscape يغلق ويوقف الصوت
-  fetchImpl = async () => ({
-    ok: true,
-    json: async () => ({
-      title: "حلقة جديدة", date: "2026-12-18",
-      audioUrl: "https://muse.ai/podcasts/ep.mp3",
-      instagramUrl: "https://www.instagram.com/reel/y/",
-      facebookUrl: "https://facebook.com/reel/2/",
-    }),
+  const norm = P.normalizeEpisode({
+    title: "<img src=x onerror=alert(1)>", date: "2026-12-18",
+    audioUrl: "https://anchor.fm/a.mp3",
+    instagramUrl: "https://www.instagram.com/reel/x/",
+    facebookUrl: "https://facebook.com/reel/1/", spotifyUrl: "https://open.spotify.com/episode/1",
   });
-  await els.btnPodcast.click();
-  ok(els.podcastTitle.textContent === "حلقة جديدة", "central title replaces fallback");
-  ok(els.podcastDate.textContent.includes("2026-12-18"), "central date shown");
-  ok(els.podcastStatus.textContent === "", "no failure message on success");
-  const audios = els.podcastBody.findAll("AUDIO");
-  ok(audios.length === 1, "audio player when audioUrl present");
-  ok(audios[0].controls === true && audios[0].preload === "none", "controls + preload none");
-  ok(audios[0].src === "https://muse.ai/podcasts/ep.mp3", "audio src from central json");
-  ok(!("autoplay" in audios[0].attrs) && !audios[0].autoplay, "no autoplay attribute");
-  ok(els.podcastBody.findAll("A").length === 0, "no social buttons in audio mode");
-  (docListeners.keydown || []).forEach(fn => fn({ key: "Escape" }));
-  ok(els.podcastOverlay.hidden === true, "Escape closes panel");
-  ok(audios[0].paused === true, "audio paused on close");
+  ok(norm.title === "<img src=x onerror=alert(1)>", "malicious title kept as plain text");
+  ok(norm.audioUrl === "https://anchor.fm/a.mp3", "valid audio kept");
+  ok(!("instagramUrl" in norm) && !("facebookUrl" in norm) && !("spotifyUrl" in norm), "external link fields dropped");
+  ok(P.normalizeEpisode({ title: "بلا صوت", instagramUrl: "https://www.instagram.com/reel/x/" }) === null,
+    "episode without valid audio rejected (fallback instead)");
+  ok(P.normalizeEpisode(null) === null && P.normalizeEpisode({}) === null, "invalid payload rejected");
 
-  // ٤) حمولة مركزية كل روابطها خبيثة: لا مشغل ولا روابط، رسالة صريحة
-  fetchImpl = async () => ({
-    ok: true,
-    json: async () => ({
-      title: "حلقة بروابط خبيثة", date: "2026-12-19",
-      audioUrl: "https://evil.com/x.mp3",
-      instagramUrl: "javascript:alert(1)", facebookUrl: "http://facebook.com/reel/3/",
-    }),
-  });
-  await els.btnPodcast.click();
-  ok(els.podcastBody.findAll("AUDIO").length === 0, "malicious audioUrl never becomes player");
-  ok(els.podcastBody.findAll("A").length === 0, "malicious links never rendered");
-  ok(els.podcastBody.children[0].textContent.includes("لا يوجد رابط استماع صالح"),
-    "explicit no-valid-link message");
+  // فشل الجلب: fallback + رسالة، النقرة الأولى تشغّل فوراً، إيقاف/استئناف
+  await P.ready;
+  ok(env.els.podcastStatus.textContent.includes("تعذّر جلب أحدث حلقة الآن"), "explicit fetch-failure message");
+  ok(env.els.podcastTitle.textContent === P.FALLBACK.title, "fallback stays on fetch failure");
+  const clickPromise = env.els.btnPodcast.click();
+  ok(audio.playCalls === 1, "first click plays immediately, no waiting");
+  await clickPromise;
+  ok(env.els.btnPodcast.textContent.includes("إيقاف مؤقت"), "clear pause label while playing");
+  ok(env.els.btnPodcast.getAttribute("aria-pressed") === "true", "aria-pressed true while playing");
+  ok(env.els.podcastStatus.textContent.includes("يعمل الآن داخل الصفحة"), "playing status explicit");
+  await env.els.btnPodcast.click();
+  ok(audio.paused === true, "second click pauses");
+  ok(env.els.btnPodcast.textContent.includes("استئناف"), "clear resume label when paused");
+  ok(env.els.btnPodcast.getAttribute("aria-pressed") === "false", "aria-pressed false when paused");
+  ok(env.els.podcastStatus.textContent.includes("متوقف مؤقتاً"), "paused status explicit");
+  await env.els.btnPodcast.click();
+  ok(audio.playCalls === 2 && audio.paused === false, "third click resumes");
+  audio.ended = true; audio.paused = true; audio.dispatch("ended");
+  ok(env.els.podcastStatus.textContent.includes("انتهت الحلقة"), "ended status explicit");
+  await env.els.btnPodcast.click();
+  ok(audio.playCalls === 3 && audio.currentTime === 0, "click after end restarts in page");
 
-  // ٥) رد HTTP فاشل (404 قبل نشر latest.json في حِصن): fallback + رسالة
-  fetchImpl = async () => ({ ok: false, status: 404, json: async () => ({}) });
-  await els.btnPodcast.click();
-  ok(els.podcastTitle.textContent === P.FALLBACK.title, "404 -> fallback episode");
-  ok(els.podcastStatus.textContent.includes("تعذّر جلب أحدث حلقة الآن"), "404 -> explicit message");
-  await els.btnPodcastClose.click();
-  ok(els.podcastOverlay.hidden === true, "panel closes after fallback");
+  // ٢) جلب ناجح بحلقة أحدث قبل النقر
+  env = makeEnv(async () => ({ ok: true, json: async () => ({
+    title: "حلقة أحدث", date: "2026-12-18",
+    audioUrl: "https://d123.cloudfront.net/ep.mp3",
+    instagramUrl: "https://www.instagram.com/reel/y/",
+  }) }));
+  P = env.P; await P.ready;
+  audio = env.els.podcastBody.findAll("AUDIO")[0];
+  ok(env.els.podcastTitle.textContent === "حلقة أحدث", "central title replaces fallback");
+  ok(audio.src === "https://d123.cloudfront.net/ep.mp3", "central audio prepared");
+  ok(audio.playCalls === 0, "still no autoplay after fetch");
+  ok(env.els.podcastStatus.textContent === "", "no failure message on success");
+  await env.els.btnPodcast.click();
+  ok(audio.playCalls === 1 && audio.paused === false, "click plays central episode in page");
+  ok(env.els.podcastBody.findAll("A").length === 0, "no external links in success path");
 
-  console.log("1.19.18 podcast button OK (" + n + " checks)");
+  // ٣) حمولة مركزية بلا صوت صالح: fallback بصوته
+  env = makeEnv(async () => ({ ok: true, json: async () => ({
+    title: "حلقة بروابط فقط", date: "2026-12-19",
+    audioUrl: "https://evil.com/x.mp3",
+    instagramUrl: "https://www.instagram.com/reel/z/",
+  }) }));
+  P = env.P; await P.ready;
+  audio = env.els.podcastBody.findAll("AUDIO")[0];
+  ok(env.els.podcastTitle.textContent === P.FALLBACK.title, "invalid central payload -> fallback");
+  ok(audio.src === FALLBACK_AUDIO, "fallback audio kept");
+  ok(env.els.podcastBody.findAll("A").length === 0, "external links never rendered");
+
+  // ٤) نقرة قبل اكتمال الجلب: فوري، والجلب المتأخر لا يقطع
+  let resolveFetch;
+  env = makeEnv(() => new Promise(res => { resolveFetch = res; }));
+  P = env.P;
+  audio = env.els.podcastBody.findAll("AUDIO")[0];
+  const early = env.els.btnPodcast.click();
+  ok(audio.playCalls === 1, "click before fetch resolves plays fallback immediately");
+  await early;
+  resolveFetch({ ok: true, json: async () => ({
+    title: "حلقة وصلت متأخرة", date: "2026-12-18",
+    audioUrl: "https://d999.cloudfront.net/late.mp3",
+  }) });
+  await P.ready;
+  ok(audio.src === FALLBACK_AUDIO, "late fetch does not swap audio mid-play");
+  ok(env.els.podcastTitle.textContent === P.FALLBACK.title, "late fetch does not swap title mid-play");
+
+  // ٥) خطأ صوت: رسالة وزر إعادة فقط
+  env = makeEnv(async () => { throw new Error("offline"); });
+  P = env.P; await P.ready;
+  audio = env.els.podcastBody.findAll("AUDIO")[0];
+  audio.dispatch("error");
+  ok(env.els.podcastBody.findAll("BUTTON").length === 0, "preload error before click stays silent");
+  await env.els.btnPodcast.click();
+  audio.paused = true; audio.dispatch("error");
+  ok(env.els.podcastStatus.textContent.includes("تعذّر تشغيل الصوت داخل الصفحة"), "explicit audio-error message");
+  let buttons = env.els.podcastBody.findAll("BUTTON");
+  ok(buttons.length === 1 && buttons[0].textContent.includes("إعادة المحاولة"), "retry button only");
+  ok(env.els.podcastBody.findAll("A").length === 0, "no external links on audio error");
+  const loadsBefore = audio.loadCalls;
+  await buttons[0].click();
+  ok(audio.loadCalls === loadsBefore + 1, "retry reloads audio");
+  ok(audio.playCalls === 2 && audio.paused === false, "retry plays again in page");
+  ok(env.els.podcastBody.findAll("BUTTON").length === 0, "retry button cleared on playing");
+
+  // ٦) رفض play()
+  env = makeEnv(async () => { throw new Error("offline"); });
+  P = env.P; await P.ready;
+  audio = env.els.podcastBody.findAll("AUDIO")[0];
+  audio.playImpl = () => Promise.reject(new Error("NotAllowedError"));
+  await env.els.btnPodcast.click();
+  ok(env.els.podcastStatus.textContent.includes("تعذّر تشغيل الصوت داخل الصفحة"), "play() rejection -> explicit message");
+  buttons = env.els.podcastBody.findAll("BUTTON");
+  ok(buttons.length === 1 && buttons[0].textContent.includes("إعادة المحاولة"), "play() rejection -> retry only");
+  ok(env.els.podcastBody.findAll("A").length === 0, "play() rejection -> no external links");
+
+  console.log("1.19.19 podcast in-page player OK (" + n + " checks)");
 })().catch(e => { console.error(e); process.exit(1); });
