@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.18</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.19</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -148,7 +148,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.18</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.19</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -195,7 +195,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.18";
+var APP_VERSION="1.19.19";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -3288,7 +3288,7 @@ function deviceRowHtml(d,presence,home){
   return `<details class="dev-row" data-search="${esc(search)}"
     style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:8px 0;${online?"":"opacity:.85"}">
    <summary style="cursor:pointer;font-size:17px;line-height:1.9">
-    <span class="badge ${online?"ok":"warnb"}">${online?"🟢 تعمل الآن":"⚪ ساكن"}</span>
+    <span class="badge ${online?"ok":"warnb"}">${online?"🟢 تعمل الآن":(d._unconfirmed?"⚪ ظاهر دون رد":"⚪ ساكن")}</span>
     <strong>${esc(d.name||"جهاز")}</strong>
     ${d.blocked?'<span class="badge bad">محظور/مطلوب حظره</span>':""}
     ${d.approvalStatus==="pending"?'<span class="badge warnb">بانتظار الاعتماد</span>':""}
@@ -3298,7 +3298,7 @@ function deviceRowHtml(d,presence,home){
    <div class="small" style="line-height:2;padding-top:6px">
     شبكته الحالية: <strong>${esc(netLabel)}</strong>${d.prevSsid&&d.prevSsid!==netLabel?" · السابقة: "+esc(d.prevSsid)+" انتقل "+esc(fmtSeenAt(d.ssidChangedAt)):""}${netLabel==="غير معروفة"?" (لم يقرأها المودم لهذا الجهاز بعد؛ لا نخمّنها)":""}<br>
     نقطة الاتصال: <strong>${esc(accessLabel)}</strong>${accessLabel==="نقطة الاتصال غير معروفة"?" (لا نعرف إن كان مباشرة على المودم أو خلف موسع؛ لا نخمّن)":""}<br>
-    ${!online&&idlePresenceNote(d,home,Date.now())?`<span class="muted">${esc(idlePresenceNote(d,home,Date.now()))}</span><br>`:""}
+    ${idlePresenceNote(d,home,Date.now())?`<span class="muted">${esc(idlePresenceNote(d,home,Date.now()))}</span><br>`:""}
     الاعتماد: ${d.approvalStatus==="pending"?"بانتظار اعتمادك — لا يُعد موثوقاً بعد":"معتمد"}
     · التصنيف: ${member?esc(member.name):"غير مصنّف لعضو"}<br>
     ${!cb.ok?`<span class="muted">${esc(cb.reason)}</span><br>`:""}
@@ -3319,6 +3319,7 @@ function deviceRowHtml(d,presence,home){
     مصدر الظهور في آخر مسح: ${esc((d.sources||[]).map(s=>({modem:"قائمة أجهزة المودم",neighbor:"جيران ويندوز",arp:"ARP",ping:"رد ping","this-pc":"هذا الكمبيوتر",assistant:"مساعد المنزل"}[s]||s)).join(" + ")||"--")}<br>
     أول ظهور: ${esc(fmtSeenAt(d.firstSeenAt||d.seenAt))} · آخر ظهور: ${esc(fmtSeenAt(d.lastSeenAt||d.seenAt))}
     · مرات الظهور في المسوح: ${d.seenCount?esc(d.seenCount):"--"}<br>
+    آخر رد فعلي: ${esc(fmtSeenAt(d.lastReplyAt))} · آخر ظهور في قائمة المودم: ${esc(fmtSeenAt(d.lastModemSeenAt))}<br>
     السرعة الآن: -- (لا قياس سرعة حقيقي لكل جهاز بعد) · الاستهلاك المسجل: ${esc(deviceUsageGB(d.id))}<br>
     <span class="muted">الأرشفة بتأكيد ولا حذف في النظام؛ الاستعادة من «الأجهزة المؤرشفة» أسفل. الحظر مرتبط بـMAC لا IP، ويصمد عند الانتقال بين الشبكتين أو بين المودم والموسع.</span>
     </details>
@@ -6022,8 +6023,65 @@ function lastScanMsOf(devices,home){
     var v=Date.parse((d&&(d.lastSeenAt||d.seenAt))||"");if(!isNaN(v)&&v>max)max=v;});
   return max;
 }
-/* تصنيف صريح: online فقط إن ظهر في آخر مسح وكان المسح حديثاً (≤10 دقائق).
-   غير ذلك idle «ساكنة/غير مؤكدة» ولو كان آخر ظهوره في مسح قديم. */
+/* حضور صادق بسيط (1.19.19، سياسة موحدة مع حِصن): «يعمل الآن» فقط
+   بدليل حديث ≤10 دقائق: رد فعلي (ping) أو قائمة مودم مؤكدة أو
+   ARP/جيران حديث متكرر (seenCount≥2)، مع ذكر المصدر. «ظاهر دون رد»
+   لظهور وحيد غير مؤكد أو قديم فقط. علم presence المخزن وحده لا
+   يُحيي جهازاً غائباً قديماً، وغياب مسح واحد لا يُسكت جهازاً دليله
+   الحديث المتكرر داخل النافذة (لقطة حسين 21:32: ARP+جيران، مرات
+   ظهور 14، آخر رد/قائمة مودم 21:29 — يعمل الآن لا «دون رد»).
+   لا ادعاء SSID لم يُقرأ: الشبكة غير معروفة تبقى غير معروفة. */
+function presenceSourcesOf(d){
+  var srcs=[].concat((d&&d.sources)||[],(d&&d.source&&d.source!=="assistant")?[d.source]:[]);
+  return Array.from(new Set(srcs.filter(Boolean)));
+}
+function presenceEvidence(d,nowMs){
+  var now=typeof nowMs==="number"?nowMs:Date.now();
+  var t=function(v){var x=Date.parse(v||"");return isNaN(x)?0:x;};
+  var fresh=function(x){return x>0&&(now-x)<=SCAN_FRESH_MS&&(now-x)>=-SCAN_FRESH_MS;};
+  var seen=t(d&&(d.lastSeenAt||d.seenAt));
+  var reply=t(d&&d.lastReplyAt),modem=t(d&&d.lastModemSeenAt);
+  var strong=Math.max(reply,modem,t(d&&d.lastStrongSeenAt));
+  var srcs=presenceSourcesOf(d);
+  var weak=srcs.indexOf("arp")>=0||srcs.indexOf("neighbor")>=0;
+  var repeated=(Number(d&&d.seenCount)||0)>=2;
+  if(fresh(reply))return{online:true,basis:"reply",unconfirmed:false,
+    label:"يعمل الآن — رد فعلي على المسح (ping)",seenMs:seen};
+  if(fresh(modem))return{online:true,basis:"modem",unconfirmed:false,
+    label:"يعمل الآن — ظاهر في قائمة أجهزة المودم",seenMs:seen};
+  if(fresh(strong))return{online:true,basis:"strong",unconfirmed:false,
+    label:"يعمل الآن — دليل حضور قوي حديث",seenMs:seen};
+  if(weak&&repeated&&fresh(seen))return{online:true,basis:"arp-neighbor",
+    unconfirmed:false,seenMs:seen,
+    label:"يعمل الآن — ظهر حديثاً متكرراً في ARP/ذاكرة الجيران (دون رد ping مباشر)"};
+  if(!srcs.length&&repeated&&fresh(seen))return{online:true,basis:"repeated",
+    unconfirmed:false,seenMs:seen,
+    label:"يعمل الآن — ظهر متكرراً في مسوح حديثة"};
+  if(fresh(seen))return{online:false,basis:"single",unconfirmed:true,seenMs:seen,
+    label:"ظاهر دون رد — ظهور وحيد غير مؤكد بعد؛ إن تكرر في مسح قادم أو ردّ انتقل إلى «تعمل الآن»"};
+  if(seen)return{online:false,basis:"stale",unconfirmed:true,seenMs:seen,
+    label:"ظاهر دون رد — آخر ظهور قديم (أكثر من 10 دقائق) غير مؤكد الآن"};
+  return{online:false,basis:"none",unconfirmed:false,seenMs:0,label:"ساكن — لا دليل حضور مسجل"};
+}
+/* دليل مدخل مسح واحد: رد ping/قائمة مودم مؤكدة/جيران Reachable قوي،
+   وARP أو جيران Stale أو سجل مودم بلا حالة مؤكدة دليل ضعيف يحتاج تكراراً.
+   متوافق مع home-agent-12: score≥100 مع arp/neighbor يعني رد ping،
+   وscore≥80 مع modem يعني حالة online/connected في قائمة المودم. */
+function scanEntryEvidence(d){
+  var srcs=presenceSourcesOf(d);
+  var score=typeof (d&&d.score)==="number"?d.score:0;
+  var replied=!!(d&&d.replied===true)||srcs.indexOf("ping")>=0
+    ||(score>=100&&(srcs.indexOf("arp")>=0||srcs.indexOf("neighbor")>=0));
+  var modemStrong=!!(d&&d.modemListed===true)
+    ||(srcs.indexOf("modem")>=0&&score>=80);
+  var neighborStrong=/^(Reachable|Permanent)$/i.test(String((d&&d.neighborState)||""));
+  var thisPc=srcs.indexOf("this-pc")>=0||(d&&d.role==="this-pc");
+  var strong=replied||modemStrong||neighborStrong||thisPc;
+  return{replied:replied,modemStrong:modemStrong,strong:strong,
+    weak:!strong&&(srcs.indexOf("arp")>=0||srcs.indexOf("neighbor")>=0
+      ||srcs.indexOf("modem")>=0||srcs.length===0)};
+}
+/* تصنيف من دليل الحضور المؤرخ بالمصدر، لا من علم presence وحده. */
 function classifyDevices(devices,home,nowMs){
   var now=typeof nowMs==="number"?nowMs:Date.now();
   var scanMs=lastScanMsOf(devices,home);
@@ -6038,7 +6096,7 @@ function classifyDevices(devices,home,nowMs){
     if(!mac){deduped.push(d);return;}
     var prev=byMac[mac];
     if(!prev){byMac[mac]=d;deduped.push(d);return;}
-    var score=function(x){return (x.presence==="online"?2:0)+(x.blocked?1:0);};
+    var score=function(x){return (presenceEvidence(x,now).online?2:0)+(x.blocked?1:0);};
     var tPrev=Date.parse(prev.lastSeenAt||prev.seenAt||"")||0;
     var tCur=Date.parse(d.lastSeenAt||d.seenAt||"")||0;
     if(score(d)>score(prev)||(score(d)===score(prev)&&tCur>tPrev)){
@@ -6046,15 +6104,15 @@ function classifyDevices(devices,home,nowMs){
   });
   deduped.forEach(function(d){
     if(isGatewayDevice(d,home)){gateway=d;return;}
+    var ev=presenceEvidence(d,now);
     if(isExtenderDevice(d)){
-      var seenE=Date.parse(d.lastSeenAt||d.seenAt||"");
-      var inE=d.presence==="online"||(!isNaN(seenE)&&scanMs>0&&Math.abs(seenE-scanMs)<2000);
-      extenders.push(Object.assign({},d,{_presence:(inE&&scanFresh)?"online":"idle"}));
+      extenders.push(Object.assign({},d,{_presence:ev.online?"online":"idle",
+        _presenceBasis:ev.basis,_presenceLabel:ev.label}));
       return;}
     if(d.approvalStatus==="pending")pending++;
-    var seen=Date.parse(d.lastSeenAt||d.seenAt||"");
-    var inLastScan=d.presence==="online"||(!isNaN(seen)&&scanMs>0&&Math.abs(seen-scanMs)<2000);
-    if(inLastScan&&scanFresh)online.push(d);else idle.push(d);
+    d=Object.assign({},d,{_presenceBasis:ev.basis,_presenceLabel:ev.label,
+      _unconfirmed:ev.unconfirmed});
+    if(ev.online)online.push(d);else idle.push(d);
   });
   var extOnline=extenders.filter(function(d){return d._presence==="online";}).length;
   return{online:online,idle:idle,gateway:gateway,pending:pending,extenders:extenders,
@@ -6075,7 +6133,7 @@ function canBlockDevice(d,home,nowMs,action){
   if(action==="unblock")return{ok:true,code:"ok",reason:""};
   var c=classifyDevices([d],home,nowMs);
   if(!c.online.length)return{ok:false,code:"idle",
-    reason:"الجهاز ساكن: غير ظاهر في آخر مسح حديث، فزر الحظر معطّل الآن. "
+    reason:"الجهاز ساكن/غير مؤكد الآن: لا دليل حضور حديث (رد أو قائمة مودم أو ARP/جيران متكرر خلال 10 دقائق)، فزر الحظر معطّل الآن. "
       +"الحظر مرتبط بـMAC لا IP ولا بشبكة بعينها؛ إن عاد الجهاز وظهر في مسح جديد على أي من شبكتي المودم فعّل الحظر عندها وسيُطبق على MAC نفسه ولو تغيّر IP."};
   return{ok:true,code:"ok",reason:""};
 }
@@ -6120,6 +6178,10 @@ function mergeScanDeviceEntries(devices){
     merged.accessPointMac=deviceAccessPointMac(entry)||deviceAccessPointMac(prev);
     merged.sources=Array.from(new Set([].concat(prev.sources||[],entry.sources||[])));
     merged.score=Math.max(scanEntryScore(entry),scanEntryScore(prev));
+    merged.replied=!!(prev.replied||entry.replied);
+    merged.modemListed=!!(prev.modemListed||entry.modemListed);
+    merged.neighborState=/^(Reachable|Permanent)$/i.test(String(entry.neighborState||""))
+      ?entry.neighborState:(prev.neighborState||entry.neighborState||"");
     out[out.indexOf(prev)]=merged;byMac[mac]=merged;
   });
   return out;
@@ -6151,16 +6213,14 @@ function normalizeModemModel(model,existing){
   if(full(e)&&m&&e.toUpperCase().indexOf(m.toUpperCase())>=0)return e;
   return m||e;
 }
-/* ساكن حديث الظهور: ظهر قبل دقائق ثم غاب عن آخر مسح — تصنيف صادق
-   لا يعني غياباً طويلاً ولا يُعرض «يعمل الآن» دون دليل آخر مسح. */
+/* شرح الحضور بلغة بسيطة من الدليل نفسه: يعمل الآن بمصدره، أو
+   «ظاهر دون رد» للوحيد/القديم فقط، مع الخطوة التالية. */
 function idlePresenceNote(d,home,nowMs){
   if(!d)return"";
-  var seen=Date.parse(d.lastSeenAt||d.seenAt||"");
-  var scanMs=lastScanMsOf([d],home);
-  var now=typeof nowMs==="number"?nowMs:Date.now();
-  if(isNaN(seen)||!scanMs||seen>=scanMs-2000)return"";
-  if(now-seen<=10*60*1000)
-    return"ظهر مؤخراً ثم غاب عن آخر مسح، فهو ساكن الآن بصدق: قد يكون نائماً أو على شبكة/موسع لم يرد على مسح الكمبيوتر. أيقظه واضغط «تحديث الأجهزة الآن» لينتقل إلى «تعمل الآن» إن رآه مصدر فعلي.";
+  var ev=presenceEvidence(d,typeof nowMs==="number"?nowMs:Date.now());
+  if(ev.online)return ev.label+".";
+  if(ev.basis==="single")return ev.label+". أيقظ الجهاز واضغط «تحديث الأجهزة الآن».";
+  if(ev.basis==="stale")return ev.label+". أيقظه واضغط «تحديث الأجهزة الآن» لينتقل إلى «تعمل الآن» إن رآه مصدر فعلي.";
   return"";
 }
 /* تطبيق مسح حقيقي على القائمة بهوية MAC:
@@ -6203,7 +6263,17 @@ function applyScanToDevices(devices,scan,opts){
       ex.firstSeenAt=ex.firstSeenAt||ex.seenAt||scannedAt;
       ex.seenCount=(Number(ex.seenCount)||0)+1;
       ex.mac=mac;ex.seenAt=scannedAt;ex.lastSeenAt=scannedAt;ex.lastScanAt=scannedAt;
-      ex.presence="online";ex.role=isGw?"gateway":(isExt?"extender":(d.role||ex.role||""));
+      var evd=scanEntryEvidence(d);
+      if(evd.replied)ex.lastReplyAt=scannedAt;
+      if(evd.modemStrong)ex.lastModemSeenAt=scannedAt;
+      if(evd.strong)ex.lastStrongSeenAt=scannedAt;
+      if(evd.weak)ex.lastWeakSeenAt=scannedAt;
+      if(d.neighborState)ex.neighborState=d.neighborState;
+      if(d.sources&&d.sources.length)ex.sources=d.sources;
+      var evNow=presenceEvidence(ex,Date.parse(scannedAt));
+      ex.presenceBasis=evNow.basis;
+      ex.presence=(isGw||evNow.online)?"online":"idle";
+      ex.role=isGw?"gateway":(isExt?"extender":(d.role||ex.role||""));
       ex.isGateway=!!isGw;ex.isExtender=!!isExt;if(isExt)ex.nodeType="extender";
       var apMac=deviceAccessPointMac(d);
       if(apMac&&!isGw&&!isExt){
@@ -6212,7 +6282,6 @@ function applyScanToDevices(devices,scan,opts){
         ex.accessPointMac=apMac;
         if(d.accessPointName)ex.accessPointName=d.accessPointName;
       }
-      if(d.sources&&d.sources.length)ex.sources=d.sources;
       ex.hostname=idn.hostname||ex.hostname||"";
       ex.manufacturer=idn.manufacturer||ex.manufacturer||"";
       ex.deviceType=idn.deviceType||ex.deviceType||"";
@@ -6238,12 +6307,21 @@ function applyScanToDevices(devices,scan,opts){
         ssidSource:d.ssidSource||"",
         source:"assistant",seenAt:scannedAt,lastSeenAt:scannedAt,lastScanAt:scannedAt,
         firstSeenAt:scannedAt,seenCount:1,
-        presence:"online",role:isGw?"gateway":(isExt?"extender":(d.role||"")),isGateway:!!isGw,
+        lastReplyAt:scanEntryEvidence(d).replied?scannedAt:"",
+        lastModemSeenAt:scanEntryEvidence(d).modemStrong?scannedAt:"",
+        lastStrongSeenAt:scanEntryEvidence(d).strong?scannedAt:"",
+        lastWeakSeenAt:scanEntryEvidence(d).weak?scannedAt:"",
+        neighborState:d.neighborState||"",
+        presenceBasis:"",presence:"idle",role:isGw?"gateway":(isExt?"extender":(d.role||"")),isGateway:!!isGw,
         isExtender:!!isExt,nodeType:isExt?"extender":(d.nodeType||""),
         accessPointMac:deviceAccessPointMac(d),accessPointName:d.accessPointName||"",
         sources:d.sources||(d.source?[d.source]:[]),
         approvalStatus:(isGw||isExt)?"approved":
           (opts.approvalFor?opts.approvalFor(list,mac):"pending")});
+      var nd=list[list.length-1];
+      var evNew=presenceEvidence(nd,Date.parse(scannedAt));
+      nd.presenceBasis=evNew.basis;
+      nd.presence=(isGw||evNew.online)?"online":"idle";
       added++;
     }
   });
@@ -6253,8 +6331,13 @@ function applyScanToDevices(devices,scan,opts){
     var mac=normMacP(d.mac);
     if(mac&&seenMacs[mac])return;
     if(d.source==="assistant"||d.seenAt||d.lastSeenAt||mac){
-      if(d.presence!=="idle")idle++;
-      d.presence="idle";d.lastScanAt=scannedAt;
+      /* غياب مسح واحد لا يُسكت دليلاً حديثاً متكرراً داخل 10 دقائق؛
+         وبعد انتهاء النافذة يصير ساكناً/دون رد ولا يُحيا بعلم قديم. */
+      var evAbsent=presenceEvidence(d,Date.parse(scannedAt));
+      var nextPresence=evAbsent.online?"online":"idle";
+      if(d.presence!=="idle"&&nextPresence==="idle")idle++;
+      d.presence=nextPresence;d.presenceBasis=evAbsent.basis;
+      d.lastAbsentScanAt=scannedAt;d.lastScanAt=scannedAt;
       if(isGatewayDevice(d,{gatewayMac:gwMac})){d.isGateway=true;d.role="gateway";d.blocked=false;}
       if(isExtenderDevice(d)){d.isExtender=true;d.role="extender";d.blocked=false;}
     }
@@ -6280,7 +6363,7 @@ function refreshPreflight(agent,nowMs){
         +"الخطوة التالية: شغّل كمبيوتر البيت المتصل بشبكة المودم، وانتظر الشارة الخضراء «متصل بالنظام الآن»، ثم اضغط «تحديث الأجهزة الآن» مجدداً."};
   var m=String(agent.agentVersion||"").match(/(\d+)\s*$/),ver=m?Number(m[1]):0;
   return{ok:true,code:"ok",agentVersion:ver,
-    note:ver<12?"مساعدك أقدم من home-agent-12: هذا التحديث اليدوي يعمل، لكن كشف الأجهزة متعدد المصادر (قائمة المودم + جيران ويندوز + ARP + ping) وقراءة شبكتي المودم بتهدئة تحتاج تحديثه مرة واحدة من الزر الأخضر.":""};
+    note:ver<13?"مساعدك أقدم من home-agent-13: هذا التحديث اليدوي يعمل، لكن دليل الحضور بالمصدر (رد ping صريح وحالة جيران ويندوز وقائمة مودم مؤكدة) يحتاج تحديثه مرة واحدة من الزر الأخضر.":""};
 }
 /*DEVICE_PRESENCE_END*/
 
@@ -6316,7 +6399,7 @@ async function mergeScan(scan){
     if(c.type==="discover_router"&&c.status==="pending"){
       c.status="done";c.executedAt=new Date().toISOString();
       c.evidence="وصل فحص فعلي: شبكة «"+(scan.ssid||"--")+"»، "+(scan.devices||[]).length+" جهازاً، وقت الفحص "+(scan.scannedAt||"--")+".";
-      c.result="اكتمل تحديث الأجهزة بدليل مسح فعلي من مساعد المنزل: "+res.online+" تعمل الآن، و"+res.idle+" صارت ساكنة غير ظاهرة في هذا المسح.";
+      c.result="اكتمل تحديث الأجهزة بدليل مسح فعلي من مساعد المنزل: "+res.online+" تعمل الآن بدليل حديث (رد أو قائمة مودم أو ARP/جيران متكرر خلال 10 دقائق)، و"+res.idle+" صارت ساكنة لانتهاء دليل حضورها.";
     }
   });
   S._linking=false;
@@ -6454,7 +6537,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.18', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.19', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -7009,7 +7092,7 @@ setInterval(checkForUpdate,60*60*1000);
         +'<li>سيفتح هذه الصفحة بالنتيجة تلقائياً: مدعوم ومثبت للتحكم، أو معروف غير مدعوم بعد، أو تعذّر التعرّف.</li></ol>'
         +(user?'<p>أنت مسجل دخولك؛ إن كان طرازك غير مدعوم سيُرسل طلب دعم مرتبط بحسابك تلقائياً دون تكرار.</p>'
               :'<p>أنت زائر دون حساب؛ لن يُرسل تقرير طرازك لمدير البوابة إلا إن ضغطت بنفسك «أرسل طلب دعم هذا الطراز» بعد النتيجة.</p>')
-        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.18" download="modem-check.bat" '
+        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.19" download="modem-check.bat" '
         +'style="display:inline-block;background:#22c55e;color:#052e16;font-weight:900;padding:12px 18px;border-radius:14px;text-decoration:none">⬇️ نزّل ملف فحص المودم المجاني</a></p>'
         +'<p id="modemCheckWait">⏳ بانتظار نتيجة الفحص من كمبيوترك… إن لم يفتح الملف أو لم تظهر نتيجة، تأكد أن الكمبيوتر على شبكة البيت ثم أعد تشغيله؛ لن نعرض نتيجة افتراضية.</p>');
       var a=document.getElementById('modemCheckDownload');
@@ -7108,7 +7191,7 @@ setInterval(checkForUpdate,60*60*1000);
   /* MODEM_SUPPORT_END */
   </script>
   <script>
-  /*PODCAST_START 1.19.18: زر بودكاست «تك الخليج» أعلى الصفحة (سياسة موحدة مع حِصن الشبكة).
+  /*PODCAST_START 1.19.19: زر بودكاست «تك الخليج» أعلى الصفحة (سياسة موحدة مع حِصن الشبكة).
      يجلب أحدث حلقة مركزياً عند النقر فقط — لا جلب عند تحميل الصفحة فلا يمس الدخول —
      مع حلقة محفوظة مضمّنة عند فشل الجلب ورسالة صريحة. كل نص بعيد يُعرض بـtextContent
      فقط، والروابط https من قائمة سماح فقط، ولا تشغيل تلقائي إطلاقاً. */

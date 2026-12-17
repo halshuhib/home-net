@@ -1,10 +1,10 @@
-// 1.19.18: فحص مسبق قبل حظر/إلغاء حظر — لا طلب معلق إن كان مساعد المنزل غير متصل أو أقدم من home-agent-9 المثبت حياً (سياسة موحدة)
+// 1.19.19: فحص مسبق قبل حظر/إلغاء حظر — لا طلب معلق إن كان مساعد المنزل غير متصل أو أقدم من home-agent-9 المثبت حياً (سياسة موحدة)
 const fs = require('fs'), assert = require('assert');
 const h = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
-assert(h.includes('APP_VERSION="1.19.18"'));
-assert(h.includes('assistant/home-agent.bat?v=1.19.18'));
-assert(sw.includes('home-net-v1.19.18'));
+assert(h.includes('APP_VERSION="1.19.19"'));
+assert(h.includes('assistant/home-agent.bat?v=1.19.19'));
+assert(sw.includes('home-net-v1.19.19'));
 
 // toggleBlock يفحص قبل قلب حالة الجهاز، وqueueCommand حارس ثانٍ
 const seg = h.slice(h.indexOf('function toggleBlock'), h.indexOf('function toggleBlock') + 3200);

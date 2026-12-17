@@ -1,4 +1,4 @@
-// 1.19.18: زر بودكاست «تك الخليج» أعلى الصفحة (سياسة موحدة مع حِصن الشبكة).
+// 1.19.19: زر بودكاست «تك الخليج» أعلى الصفحة (سياسة موحدة مع حِصن الشبكة).
 // فتح/إغلاق، fallback مضمّن عند فشل الجلب المركزي، مشغل <audio> دون تشغيل
 // تلقائي، وروابط https من قائمة سماح فقط مع textContent للنصوص البعيدة.
 // node tests/podcast-button-test.js
@@ -10,9 +10,9 @@ const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
 // إصدار وكاش
-ok(html.includes('var APP_VERSION="1.19.18"'), "portal 1.19.18");
-ok(html.includes("الإصدار 1.19.18</title>"), "title 1.19.18");
-ok(sw.includes("home-net-v1.19.18"), "sw cache bumped");
+ok(html.includes('var APP_VERSION="1.19.19"'), "portal 1.19.19");
+ok(html.includes("الإصدار 1.19.19</title>"), "title 1.19.19");
+ok(sw.includes("home-net-v1.19.19"), "sw cache bumped");
 
 // زر بسيط أعلى الصفحة: بعد الترويسة (وأزرار الدخول) وقبل المحتوى، خط كبير
 ok(html.includes(">▶ تك الخليج — أحدث حلقة</button>"), "exact button label");
@@ -198,5 +198,5 @@ ok(P.episodeView({ audioUrl: "https://muse.ai/a.mp3", instagramUrl: "https://ins
   await els.btnPodcastClose.click();
   ok(els.podcastOverlay.hidden === true, "panel closes after fallback");
 
-  console.log("1.19.18 podcast button OK (" + n + " checks)");
+  console.log("1.19.19 podcast button OK (" + n + " checks)");
 })().catch(e => { console.error(e); process.exit(1); });

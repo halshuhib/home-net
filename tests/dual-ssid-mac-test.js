@@ -1,4 +1,4 @@
-// 1.19.18 / home-agent-11: شبكتا مودم + موسع تُكشف تلقائياً، حظر MAC فقط.
+// 1.19.19 / home-agent-11: شبكتا مودم + موسع تُكشف تلقائياً، حظر MAC فقط.
 // أسماء الشبكات هنا فيكستشر اختبار فقط — لا بذرة في كود الإنتاج.
 const fs=require('fs'),assert=require('assert');
 const root=__dirname+'/..';
@@ -8,12 +8,12 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وحد قبول الحظر وعدم زرع أسماء
-ok(html.includes('APP_VERSION="1.19.18"'),'portal 1.19.18');
-ok(html.includes('assistant/home-agent.bat?v=1.19.18'),'fresh bat url');
-ok(html.includes('assistant/modem-check.bat?v=1.19.18'),'fresh modem-check url');
+ok(html.includes('APP_VERSION="1.19.19"'),'portal 1.19.19');
+ok(html.includes('assistant/home-agent.bat?v=1.19.19'),'fresh bat url');
+ok(html.includes('assistant/modem-check.bat?v=1.19.19'),'fresh modem-check url');
 ok(html.includes('BLOCK_AGENT_MIN_VERSION=9'),'block min agent 9 kept');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-12')"),'agent 12 heartbeat');
-ok(sw.includes('home-net-v1.19.18'),'sw cache 1.19.18');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-13')"),'agent 12 heartbeat');
+ok(sw.includes('home-net-v1.19.19'),'sw cache 1.19.19');
 ok(!/Zain/.test(html)&&!/Zain/.test(bat),'no seeded network names in production');
 
 // المساعد: كشف تلقائي، لا جيران netsh، بيانات محفوظة فقط، لا حظر IP
@@ -50,11 +50,11 @@ const scan={ssid:'Zain-5G',ssids:['Zain-5G','Zain-4G'],
   secondSsidUnknown:false,gatewayIp:'192.168.1.1',gatewayMac:GW,
   modemBrand:'Huawei',modemModel:'LG8245X6-10',scannedAt:t1,devices:[
   {ip:'192.168.1.1',mac:GW,role:'gateway'},
-  {ip:'192.168.1.2',mac:EXT,name:'LivingRoom-Extender',role:'extender',nodeType:'extender'},
-  {ip:'192.168.1.19',mac:IPHONE,name:'iPhone',ssid:'Zain-5G',accessPointMac:EXT},
-  {ip:'192.168.1.19',mac:IPHONE,name:'iPhone',ssid:'Zain-4G',accessPointMac:GW},
-  {ip:'192.168.1.50',mac:TAB,name:'Tablet',ssid:'Zain-4G',accessPointMac:EXT},
-  {ip:'192.168.1.60',mac:TV,name:'TV'}]};
+  {ip:'192.168.1.2',mac:EXT,name:'LivingRoom-Extender',role:'extender',nodeType:'extender',sources:['modem'],score:80,modemListed:true},
+  {ip:'192.168.1.19',mac:IPHONE,name:'iPhone',ssid:'Zain-5G',accessPointMac:EXT,sources:['modem'],score:80,modemListed:true},
+  {ip:'192.168.1.19',mac:IPHONE,name:'iPhone',ssid:'Zain-4G',accessPointMac:GW,sources:['modem'],score:80,modemListed:true},
+  {ip:'192.168.1.50',mac:TAB,name:'Tablet',ssid:'Zain-4G',accessPointMac:EXT,sources:['modem'],score:80,modemListed:true},
+  {ip:'192.168.1.60',mac:TV,name:'TV',sources:['arp','neighbor'],score:100,replied:true}]};
 let res=applyScanToDevices(devices,scan,{identity:deviceIdentity,approvalFor:()=>'pending',newId:()=>'dev-'+Math.random()});
 devices=res.devices;home={...home,lastScanAt:t1,
   ssidNetworks:normalizeSsidNetworks(scan).networks,ssids:normalizeSsidNetworks(scan).ssids,
@@ -79,11 +79,11 @@ ok(canBlockDevice(iphones[0],home,Date.parse(t1),'unblock').ok===true,'unblock b
 ok(canBlockDevice(devices.find(d=>d.mac===TAB),home,Date.parse(t1),'block').ok===true,'block behind extender by MAC ok');
 
 // انتقال الآيفون: موسع/5G -> مودم/4G بنفس MAC، الحظر والاعتماد يصمدان
-const t2='2026-12-17T17:46:00.000Z';
+const t2='2026-12-17T17:54:00.000Z'; // بعد نافذة دليل TAB/TV فيصيران ساكنين
 const scan2={...scan,scannedAt:t2,devices:[
   {ip:'192.168.1.1',mac:GW,role:'gateway'},
-  {ip:'192.168.1.2',mac:EXT,name:'LivingRoom-Extender',role:'extender'},
-  {ip:'192.168.1.88',mac:IPHONE,name:'iPhone',ssid:'Zain-4G',accessPointMac:GW}]};
+  {ip:'192.168.1.2',mac:EXT,name:'LivingRoom-Extender',role:'extender',sources:['modem'],score:80,modemListed:true},
+  {ip:'192.168.1.88',mac:IPHONE,name:'iPhone',ssid:'Zain-4G',accessPointMac:GW,sources:['modem'],score:80,modemListed:true}]};
 res=applyScanToDevices(devices,scan2,{identity:deviceIdentity,approvalFor:()=>'pending',newId:()=>'x'});
 devices=res.devices;home={...home,lastScanAt:t2};
 const ip2=devices.find(d=>d.mac===IPHONE);
@@ -148,4 +148,4 @@ ok(simpleSeg.includes('بحث وتفاصيل المسح (متقدم)'),'search/s
 ok(html.includes('⚠️ حظر «')&&html.includes('confirmAsync(warn)'),'warning before block with cancel');
 ok(html.includes('شبكتاك وموسعاتك وأجهزتك أسفل، وتُكشف وتتحدث تلقائياً'),'one clear linked status');
 
-console.log('1.19.18 dual-ssid + extender + MAC-only OK ('+n+' checks)');
+console.log('1.19.19 dual-ssid + extender + MAC-only OK ('+n+' checks)');
