@@ -10,13 +10,13 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وحد قبول
-ok(html.includes('APP_VERSION="1.19.19"'),'portal 1.19.19');
-ok(html.includes('assistant/home-agent.bat?v=1.19.19'),'fresh bat url');
+ok(html.includes('APP_VERSION="1.19.20"'),'portal 1.19.20');
+ok(html.includes('assistant/home-agent.bat?v=1.19.20'),'fresh bat url');
 ok(html.includes('BLOCK_AGENT_MIN_VERSION=9'),'min agent 9 unified, proven live');
 ok(html.includes('أقدم من home-agent-9'),'old agent message');
 ok(html.includes('SCAN_FRESH_MS=10*60*1000'),'freshness threshold 10 minutes unified');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-12')"),'agent 10 heartbeat');
-ok(sw.includes('home-net-v1.19.19'),'sw cache bumped');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-13')"),'agent 13 heartbeat');
+ok(sw.includes('home-net-v1.19.20'),'sw cache bumped');
 
 // المساعد: مسح فوري أول تشغيل + دوري + بعد الحظر + ping للمودم
 ok(bat.includes('$lastScanAt=$null; $scanIntervalSec=180'),'first run scan immediate, 180s interval');
@@ -51,8 +51,8 @@ const newScanAt='2026-12-17T17:26:00.000Z';
 const scan={ssid:'Zain-5G',gatewayIp:'192.168.1.1',gatewayMac:'AA:BB:CC:DD:EE:01',
   modemBrand:'Huawei',modemModel:'LG8245X6-10',scannedAt:newScanAt,devices:[
   {ip:'192.168.1.1',mac:'AA:BB:CC:DD:EE:01',name:'',role:'gateway'},
-  {ip:'192.168.1.45',mac:'CE:1A:88:D6:B3:52',name:'iPhone',role:''},
-  {ip:'192.168.1.60',mac:'11:22:33:44:55:66',name:'Galaxy-S24',role:''},
+  {ip:'192.168.1.45',mac:'CE:1A:88:D6:B3:52',name:'iPhone',role:'',sources:['arp','neighbor'],score:100,replied:true},
+  {ip:'192.168.1.60',mac:'11:22:33:44:55:66',name:'Galaxy-S24',role:'',sources:['modem'],score:80,modemListed:true},
 ]};
 let res=applyScanToDevices(devices,scan,{identity:deviceIdentity,
   approvalFor:()=>'pending',newId:()=>'dev-new'});
@@ -74,31 +74,32 @@ ok(canBlockDevice(modem,home,Date.parse(newScanAt)).ok===false,'modem has no blo
 ok(canBlockDevice(iphone,home,Date.parse(newScanAt)).ok===true,'online device blockable by MAC');
 ok(canBlockDevice(other,home,Date.parse(newScanAt)).code==='idle','idle block disabled honestly');
 
-// انتقال ساكن ← تعمل عند عودته بIP جديد، والعكس عند اختفائه
-const scan2={...scan,scannedAt:'2026-12-17T17:29:00.000Z',devices:[
+// انتقال ساكن ← تعمل عند عودته بIP جديد؛ والآيفون يصير ساكناً بعد
+// انتهاء نافذة دليله (10 دقائق) لا بمجرد غياب مسح واحد (1.19.19)
+const scan2={...scan,scannedAt:'2026-12-17T17:37:00.000Z',devices:[
   {ip:'192.168.1.1',mac:'AA:BB:CC:DD:EE:01',role:'gateway'},
-  {ip:'192.168.1.99',mac:'DE:70:4E:21:81:33',name:'DESKTOP-ABC',role:''}]};
+  {ip:'192.168.1.99',mac:'DE:70:4E:21:81:33',name:'DESKTOP-ABC',role:'',sources:['arp','neighbor'],score:100,replied:true}]};
 res=applyScanToDevices(devices,scan2,{identity:deviceIdentity,approvalFor:()=>'pending',newId:()=>'x'});
 devices=res.devices;home={...home,lastScanAt:scan2.scannedAt};
 cls=classifyDevices(devices,home,Date.parse(scan2.scannedAt)+30000);
 ok(cls.online.some(d=>d.mac==='DE:70:4E:21:81:33'&&d.ip==='192.168.1.99'),'idle->online with new IP');
-ok(cls.idle.some(d=>d.mac==='CE:1A:88:D6:B3:52'),'online->idle when absent');
+ok(cls.idle.some(d=>d.mac==='CE:1A:88:D6:B3:52'),'online->idle after evidence window expires');
 ok(devices.find(d=>d.mac==='DE:70:4E:21:81:33').seenCount===1,'seen count increments on return');
 
 // مسح فارغ (فحص دعم) لا يوسم أحداً ساكناً
-res=applyScanToDevices(devices,{scannedAt:'2026-12-17T17:30:00.000Z',devices:[]},{});
+res=applyScanToDevices(devices,{scannedAt:'2026-12-17T17:38:00.000Z',devices:[]},{});
 ok(res.emptyScan===true&&res.devices.find(d=>d.mac==='DE:70:4E:21:81:33').presence==='online',
   'empty/support scan marks nobody idle');
 
 // مساعد مطفأ: زر التحديث فشل صريح، ومتصل: ينجح الطلب
 let pf=refreshPreflight(null,Date.now());
 ok(pf.ok===false&&pf.code==='agent_offline'&&/لم ننشئ طلباً معلقاً/.test(pf.reason),'refresh offline explicit failure');
-pf=refreshPreflight({agentStatus:'running',desiredState:'running',agentVersion:'home-agent-12',
+pf=refreshPreflight({agentStatus:'running',desiredState:'running',agentVersion:'home-agent-13',
   lastSeenAt:new Date().toISOString()},Date.now());
 ok(pf.ok===true&&pf.note==='', 'refresh online ok');
 pf=refreshPreflight({agentStatus:'running',desiredState:'running',agentVersion:'home-agent-9',
   lastSeenAt:new Date().toISOString()},Date.now());
-ok(pf.ok===true&&/home-agent-12/.test(pf.note),'old agent manual refresh + update note');
+ok(pf.ok===true&&/home-agent-13/.test(pf.note),'old agent manual refresh + update note');
 // بيانات قديمة بعد توقف المساعد: الكل ساكن/غير مؤكد
 cls=classifyDevices(devices,home,Date.parse(scan2.scannedAt)+11*60000);
 ok(cls.stale===true&&cls.counts.online===0,'agent off >10min: stale, nobody shown connected');

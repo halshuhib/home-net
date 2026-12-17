@@ -12,10 +12,10 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وسياسات موحدة
-ok(html.includes('APP_VERSION="1.19.19"'),'portal 1.19.19');
-ok(html.includes('assistant/home-agent.bat?v=1.19.19'),'fresh bat url');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-12')"),'agent 12 heartbeat');
-ok(sw.includes('home-net-v1.19.19'),'sw cache bumped');
+ok(html.includes('APP_VERSION="1.19.20"'),'portal 1.19.20');
+ok(html.includes('assistant/home-agent.bat?v=1.19.20'),'fresh bat url');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-13')"),'agent 13 heartbeat');
+ok(sw.includes('home-net-v1.19.20'),'sw cache bumped');
 ok(html.includes('BLOCK_AGENT_MIN_VERSION=9'),'block min agent 9 kept');
 ok(bat.includes('$scanIntervalSec=180'),'scan every 3 minutes kept');
 ok(html.includes('SCAN_FRESH_MS=10*60*1000'),'freshness 10 minutes kept');
@@ -111,12 +111,13 @@ ok(dtxt.includes('GetLanUserDevInfo.asp')&&dtxt.includes('http-403'),'diagnostic
 ok(dtxt.includes('الخطوة التالية')&&dtxt.includes('لا تدخل اسم شبكة'),'diagnostic next step, no manual entry');
 ok(scanDiagnosticText(scan1.scanDiagnostic).includes('قائمة المودم 3'),'success diagnostic counts');
 
-// 3) autoscan=8 مقابل تعمل 6 وساكنة 3 وآيفون حديث ساكن: مسح فيه
-//    المودم+6 عملاء+موسع=8، وآيفون معروف غاب عن آخر مسح بعد ظهور
-//    قبل دقيقتين فيبقى ساكناً بصدق مع شرح، لا «يعمل الآن» وهمي.
+// 3) autoscan=8: المودم+6 عملاء+موسع، وآيفون معروف غاب عن هذا
+//    المسح لكن دليله (رد قبل 3 دقائق، ظهور متكرر) داخل نافذة
+//    10 دقائق فيبقى «يعمل الآن» بمصدره (1.19.19، لقطة حسين)،
+//    لا «ظاهر دون رد»؛ وينتهي بعد النافذة في الخطوة 4.
 const t3='2026-12-17T18:13:08.000Z';
 const others=['31:22:33:44:55:01','31:22:33:44:55:02','31:22:33:44:55:03','31:22:33:44:55:04']
-  .map((mac,i)=>({ip:'192.168.1.'+(30+i),mac,name:'dev'+i,sources:['arp'],score:45}));
+  .map((mac,i)=>({ip:'192.168.1.'+(30+i),mac,name:'dev'+i,sources:['arp','neighbor'],score:100,replied:true}));
 const scan3={...scan1,scannedAt:t3,devices:[
   {ip:'192.168.1.1',mac:GW,role:'gateway',sources:['arp'],score:100},
   {ip:'192.168.1.10',mac:PC,role:'this-pc',ssid:'Net-A',sources:['this-pc'],score:100},
@@ -127,18 +128,18 @@ ok(scan3.devices.length===8,'fixture autoscan devices=8');
 res=applyScanToDevices(devices,scan3,{identity:deviceIdentity,approvalFor:()=>'pending',newId:()=>'dev-'+Math.random()});
 devices=res.devices;home={...home,lastScanAt:t3};
 cls=classifyDevices(devices,home,Date.parse(t3)+30000);
-ok(cls.counts.online===6,'portal online 6 from autoscan 8 (modem+extender outside)');
+ok(cls.counts.online===7,'portal online 7: autoscan 6 + iPhone fresh evidence (modem+extender outside)');
 const idleIphone=devices.find(d=>d.mac===IPHONE);
-ok(idleIphone.presence==='idle'&&cls.idle.some(d=>d.mac===IPHONE),
-  'recently-seen iPhone absent from last scan = idle honestly');
-ok(idlePresenceNote(idleIphone,home,Date.parse(t3)+30000).includes('غاب عن آخر مسح'),
-  'idle note explains recent absence');
-ok(canBlockDevice(idleIphone,home,Date.parse(t3)).code==='idle','idle block disabled with reason');
+ok(idleIphone.presence==='online'&&cls.online.some(d=>d.mac===IPHONE),
+  'recently-seen iPhone absent from one scan stays online by fresh evidence');
+ok(idlePresenceNote(idleIphone,home,Date.parse(t3)+30000).includes('يعمل الآن'),
+  'presence note names the evidence source');
+ok(canBlockDevice(idleIphone,home,Date.parse(t3)).ok===true,'online-by-evidence blockable by MAC');
 
 // 4) MAC خاص متغير لنفس IP .19: جهاز جديد يعمل الآن بانتظار اعتماد،
 //    القديم المسمى يبقى ساكناً — لا دمج خاطئ بـIP ولا نقل اعتماد/حظر.
 const NEWPRIV='DE:70:4E:21:81:33';
-const t4='2026-12-17T18:16:08.000Z';
+const t4='2026-12-17T18:21:08.000Z'; // 11 دقيقة بعد آخر دليل آيفون: انتهت النافذة
 const scan4={...scan3,scannedAt:t4,devices:[...scan3.devices,
   {ip:'192.168.1.19',mac:NEWPRIV,name:'',ssid:'Net-B',sources:['modem'],score:80}]};
 res=applyScanToDevices(devices,scan4,{identity:deviceIdentity,approvalFor:()=>'pending',newId:()=>'dev-newpriv'});
@@ -146,7 +147,7 @@ devices=res.devices;home={...home,lastScanAt:t4};
 const np=devices.find(d=>d.mac===NEWPRIV),old=devices.find(d=>d.mac===IPHONE);
 ok(np&&np.presence==='online'&&np.ip==='192.168.1.19','rotated private MAC online at .19');
 ok(np.approvalStatus==='pending','rotated MAC needs fresh approval, none inherited');
-ok(old.presence==='idle'&&old.name==='آيفون حسين','named old iPhone stays idle, not merged by IP');
+ok(old.presence==='idle'&&old.name==='آيفون حسين','named old iPhone idle after window, not merged by IP');
 ok(deviceIdentity({mac:NEWPRIV}).randomizedMac===true,'private/randomized MAC recognised');
 cls=classifyDevices(devices,home,Date.parse(t4)+30000);
 ok(cls.counts.online===7&&cls.idle.some(d=>d.mac===IPHONE),'counts after rotation');

@@ -163,11 +163,17 @@ function Add-ScanDevice($byMac,$order,$entry){
   if(-not (Test-UsableMac $mac)){ return }
   $score=0; if($entry.score){ $score=[int]$entry.score }
   if(-not $byMac.ContainsKey($mac)){
-    $byMac[$mac]=[PSCustomObject]@{ip='';ipScore=-1;mac=$mac;name='';role='';nodeType='';ssid='';ssidScore=-1;ssidSource='';accessPointMac='';sources=@();score=0}
+    $byMac[$mac]=[PSCustomObject]@{ip='';ipScore=-1;mac=$mac;name='';role='';nodeType='';ssid='';ssidScore=-1;ssidSource='';accessPointMac='';sources=@();score=0;replied=$false;modemListed=$false;neighborState=''}
     [void]$order.Add($mac)
   }
   $d=$byMac[$mac]
   if($entry.source -and ($d.sources -notcontains [string]$entry.source)){ $d.sources+=@([string]$entry.source) }
+  # Presence evidence (home-agent-13): explicit reply / confirmed modem
+  # listing / neighbor state, so the portal never has to guess strength
+  # from score alone. Weak ARP/Stale sightings stay weak until repeated.
+  if($entry.replied){ $d.replied=$true; if($d.sources -notcontains 'ping'){ $d.sources+=@('ping') } }
+  if($entry.modemListed){ $d.modemListed=$true }
+  if($entry.neighborState -and ($entry.neighborState -in @('Reachable','Permanent') -or -not $d.neighborState)){ $d.neighborState=[string]$entry.neighborState }
   if($score -gt $d.score){ $d.score=$score }
   if($entry.ip -and (ConvertTo-IpInt $entry.ip) -ne $null -and $score -ge $d.ipScore){ $d.ip=[string]$entry.ip; $d.ipScore=$score }
   if($entry.ssid -and $score -ge $d.ssidScore){ $d.ssid=[string]$entry.ssid; $d.ssidScore=$score; if($entry.ssidSource){$d.ssidSource=[string]$entry.ssidSource} }
@@ -219,7 +225,7 @@ function Scan-Network([switch]$ForceSsidRead){
     foreach($k in @($ssidInfo.clients.Keys)){
       $ci=$ssidInfo.clients[$k]
       $sc=40; if($ci.score){ $sc=[int]$ci.score }
-      Add-ScanDevice $byMac $order ([PSCustomObject]@{ip=[string]$ci.ip;mac=[string]$k;name=[string]$ci.name;role='';nodeType=[string]$ci.nodeType;ssid=[string]$ci.ssid;ssidSource=$(if($ci.ssid){'optixstar-wlan-page'}else{''});accessPointMac=[string]$ci.apMac;source='modem';score=$sc})
+      Add-ScanDevice $byMac $order ([PSCustomObject]@{ip=[string]$ci.ip;mac=[string]$k;name=[string]$ci.name;role='';nodeType=[string]$ci.nodeType;ssid=[string]$ci.ssid;ssidSource=$(if($ci.ssid){'optixstar-wlan-page'}else{''});accessPointMac=[string]$ci.apMac;source='modem';score=$sc;modemListed=($sc -ge 80)})
       $counts.modem++
     }
   }
@@ -256,7 +262,7 @@ function Scan-Network([switch]$ForceSsidRead){
       if($ip -like '*.255' -or $ip -eq '255.255.255.255'){ continue }
       $sc=55; if($state -eq 'Reachable' -or $state -eq 'Permanent'){ $sc=85 }
       if($responded.ContainsKey($ip)){ $sc=100 }
-      Add-ScanDevice $byMac $order ([PSCustomObject]@{ip=$ip;mac=$mac;name='';role=$(if($ip -eq $net.gateway){'gateway'}elseif($ip -eq $net.myIp){'this-pc'}else{''});nodeType='';ssid='';ssidSource='';accessPointMac='';source='neighbor';score=$sc})
+      Add-ScanDevice $byMac $order ([PSCustomObject]@{ip=$ip;mac=$mac;name='';role=$(if($ip -eq $net.gateway){'gateway'}elseif($ip -eq $net.myIp){'this-pc'}else{''});nodeType='';ssid='';ssidSource='';accessPointMac='';source='neighbor';score=$sc;replied=[bool]$responded.ContainsKey($ip);neighborState=$state})
       $counts.neighbor++
     }
   }catch{ Log ('neighbor table error: '+$_.Exception.Message) }
@@ -270,14 +276,14 @@ function Scan-Network([switch]$ForceSsidRead){
         if($net.myIp -and -not (Test-IpInSubnet $ip $net.myIp ([Math]::Max($net.prefixLength,16)))){ continue }
         if($ip -like '*.255' -or $ip -eq '255.255.255.255'){ continue }
         $sc=45; if($responded.ContainsKey($ip)){ $sc=100 }
-        Add-ScanDevice $byMac $order ([PSCustomObject]@{ip=$ip;mac=$mac;name='';role=$(if($ip -eq $net.gateway){'gateway'}elseif($ip -eq $net.myIp){'this-pc'}else{''});nodeType='';ssid='';ssidSource='';accessPointMac='';source='arp';score=$sc})
+        Add-ScanDevice $byMac $order ([PSCustomObject]@{ip=$ip;mac=$mac;name='';role=$(if($ip -eq $net.gateway){'gateway'}elseif($ip -eq $net.myIp){'this-pc'}else{''});nodeType='';ssid='';ssidSource='';accessPointMac='';source='arp';score=$sc;replied=[bool]$responded.ContainsKey($ip)})
         $counts.arp++
       }
     }
   }catch{ Log ('arp table error: '+$_.Exception.Message) }
   # This PC itself (neighbor/ARP rarely list our own address).
   if($net.myMac -and $net.myIp){
-    Add-ScanDevice $byMac $order ([PSCustomObject]@{ip=$net.myIp;mac=$net.myMac;name=$env:COMPUTERNAME;role='this-pc';nodeType='';ssid=$net.ssid;ssidSource=$(if($net.ssid){'netsh-interfaces'}else{''});accessPointMac='';source='this-pc';score=100})
+    Add-ScanDevice $byMac $order ([PSCustomObject]@{ip=$net.myIp;mac=$net.myMac;name=$env:COMPUTERNAME;role='this-pc';nodeType='';ssid=$net.ssid;ssidSource=$(if($net.ssid){'netsh-interfaces'}else{''});accessPointMac='';source='this-pc';score=100;replied=$true})
   }
   $devices=@()
   foreach($mac in $order){
@@ -292,7 +298,7 @@ function Scan-Network([switch]$ForceSsidRead){
     $devSsid=[string]$d.ssid; $devSsidSource=[string]$d.ssidSource
     if($role -eq 'this-pc' -and $net.ssid -and -not $devSsid){ $devSsid=$net.ssid; $devSsidSource='netsh-interfaces' }
     if($role -eq 'gateway'){ $devSsid=''; $devSsidSource='' }
-    $devices += [PSCustomObject]@{ip=[string]$d.ip;mac=$mac;name=$name;hostname=$name;role=$role;nodeType=$nodeType;ssid=$devSsid;currentSsid=$devSsid;ssidSource=$devSsidSource;accessPointMac=[string]$d.accessPointMac;sources=@($d.sources);score=[int]$d.score}
+    $devices += [PSCustomObject]@{ip=[string]$d.ip;mac=$mac;name=$name;hostname=$name;role=$role;nodeType=$nodeType;ssid=$devSsid;currentSsid=$devSsid;ssidSource=$devSsidSource;accessPointMac=[string]$d.accessPointMac;sources=@($d.sources);score=[int]$d.score;replied=[bool]$d.replied;modemListed=[bool]$d.modemListed;neighborState=[string]$d.neighborState}
   }
   $gw=$devices|Where-Object{$_.role -eq 'gateway'}|Select-Object -First 1
   $mid=Get-ModemIdentity $net.gateway
@@ -314,7 +320,7 @@ function Scan-Network([switch]$ForceSsidRead){
   $found=@($devices | ForEach-Object { $_.ip+'/'+$_.mac+'['+(@($_.sources) -join '+')+']' }) -join ','
   $pageDiag=@($ssidInfo.pages | ForEach-Object { $_.path+':'+$_.status+':len='+$_.length+':n='+$_.count+$(if($_.reason){':'+$_.reason}else{''}) }) -join ','
   Log ('scan diag at='+$scannedAt+' pcSsid='+$net.ssid+' pcIp='+$net.myIp+' gateway='+$net.gateway+' prefix='+$net.prefixLength+' subnet='+$subnet+' sources modem='+$counts.modem+'(ok='+$ssidInfo.modemOk+' note='+$ssidInfo.note+') neighbor='+$counts.neighbor+' arp='+$counts.arp+' pingResponded='+$counts.ping+' merged='+@($devices).Count+' pages=['+$pageDiag+'] found=['+$found+']')
-  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-12';modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;scannedAt=$scannedAt;ssid=$net.ssid;ssids=@($ssidInfo.ssids);ssidNetworks=@($ssidInfo.networks);secondSsidUnknown=[bool]$ssidInfo.secondSsidUnknown;ssidNote=[string]$ssidInfo.note;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;prefixLength=[int]$net.prefixLength;subnet=$subnet;scanDiagnostic=$diag;devices=@($devices)}
+  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-13';modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;scannedAt=$scannedAt;ssid=$net.ssid;ssids=@($ssidInfo.ssids);ssidNetworks=@($ssidInfo.networks);secondSsidUnknown=[bool]$ssidInfo.secondSsidUnknown;ssidNote=[string]$ssidInfo.note;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;prefixLength=[int]$net.prefixLength;subnet=$subnet;scanDiagnostic=$diag;devices=@($devices)}
 }
 
 # --- Dual-SSID + extender + multi-source discovery (home-agent-12) ---
@@ -1166,7 +1172,7 @@ function Execute-Command($cmd){
   }
   if($type -eq 'check_modem_support'){
     $net=Get-NetInfo; $mid=Get-ModemIdentity $net.gateway
-    $scan=[PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-12';scannedAt=$now;ssid=$net.ssid;ssids=@($(if($net.ssid){$net.ssid}));ssidNetworks=@($(if($net.ssid){[PSCustomObject]@{name=$net.ssid;band='';status='connected';source='netsh-interfaces'}}));secondSsidUnknown=$true;gatewayIp=$net.gateway;modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;devices=@()}
+    $scan=[PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-13';scannedAt=$now;ssid=$net.ssid;ssids=@($(if($net.ssid){$net.ssid}));ssidNetworks=@($(if($net.ssid){[PSCustomObject]@{name=$net.ssid;band='';status='connected';source='netsh-interfaces'}}));secondSsidUnknown=$true;gatewayIp=$net.gateway;modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;devices=@()}
     $label=($mid.brand+' '+$mid.model).Trim()
     return [PSCustomObject]@{id=[string]$cmd.id;status='succeeded';finishedAt=$now;result=$(if($label){'تعرّف مساعد المنزل على مودمك: '+$label+' (دون أي كلمة مرور).'}else{'تعذر تعرف مساعد المنزل على طراز المودم من هذا الكمبيوتر، دون أي كلمة مرور.'});evidence=('بصمة لوحة المودم قراءة فقط على بوابة '+$net.gateway+'، مستوى الدعم '+$mid.supportLevel+'.');scan=($scan|ConvertTo-Json -Depth 6 -Compress)}
   }
@@ -1267,7 +1273,7 @@ while($true){
     }
     if($results.Count -gt 30){ $results=@($results|Select-Object -Last 30) }
     $net=Get-NetInfo; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-12')}
+    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-13')}
     if($changed){ $fields.resultsJson=FsStr ($results|ConvertTo-Json -Depth 8 -Compress) }
     Patch-Agent $fields
   }catch{ Log ('loop error: '+$_.Exception.Message) }
