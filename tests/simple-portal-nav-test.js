@@ -1,10 +1,10 @@
-// اختبار 1.19.19: صفحة «شبكتي وأجهزتي» بثلاث خطوات وحالة واحدة،
+// اختبار 1.19.21: صفحة «شبكتي وأجهزتي» بثلاث خطوات وحالة واحدة،
 // وقوائم عمودية مجمّعة من أعلى لأسفل مع «خيارات إضافية» مطوية.
 // node tests/simple-portal-nav-test.js
 "use strict";
 const fs = require("fs"), path = require("path"), assert = require("assert"), vm = require("vm");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-assert(html.includes('var APP_VERSION="1.19.20"'), "version 1.19.20");
+assert(html.includes('var APP_VERSION="1.19.21"'), "version 1.19.21");
 assert(!html.includes('class="tabs"'), "no horizontal tabs remain");
 assert(html.includes(".portal-layout") && html.includes("flex-direction:column"), "vertical nav css");
 assert(html.includes("homeAgentSlot"), "green button slot in simple page");
@@ -89,7 +89,7 @@ S.commands = [{ id: "c1", type: "block_device", status: "pending", homeId: "home
 sandbox.render(); app = els.app.innerHTML;
 ["الحالة: ✅ مربوطة", "بانتظار الاعتماد", "تعمل الآن", "ساكنة", "المودم / بوابة الشبكة", "تحديث الأجهزة الآن", "approveDevice('d2')",
  "rejectDevice('d2')", "toggleBlock('d1')", "حظر الجهاز",
- "سجل الأحداث", "آخر 5 أحداث فقط، مجمعة حسب الجهاز", "طلب الحظر مسجل — لم يُحظر بعد"]
+ "سجل الأحداث", "آخر 5 أحداث فقط، مجمعة حسب الجهاز", "حظر قيد التنفيذ"]
   .forEach(x => assert(app.includes(x), "simple linked missing " + x));
 console.log("✓ مربوطة: اعتماد ورفض وحظر وآخر ٥ أحداث مجمعة في الصفحة نفسها");
 

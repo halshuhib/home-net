@@ -168,7 +168,7 @@ function Add-ScanDevice($byMac,$order,$entry){
   }
   $d=$byMac[$mac]
   if($entry.source -and ($d.sources -notcontains [string]$entry.source)){ $d.sources+=@([string]$entry.source) }
-  # Presence evidence (home-agent-13): explicit reply / confirmed modem
+  # Presence evidence (home-agent-14): explicit reply / confirmed modem
   # listing / neighbor state, so the portal never has to guess strength
   # from score alone. Weak ARP/Stale sightings stay weak until repeated.
   if($entry.replied){ $d.replied=$true; if($d.sources -notcontains 'ping'){ $d.sources+=@('ping') } }
@@ -320,7 +320,7 @@ function Scan-Network([switch]$ForceSsidRead){
   $found=@($devices | ForEach-Object { $_.ip+'/'+$_.mac+'['+(@($_.sources) -join '+')+']' }) -join ','
   $pageDiag=@($ssidInfo.pages | ForEach-Object { $_.path+':'+$_.status+':len='+$_.length+':n='+$_.count+$(if($_.reason){':'+$_.reason}else{''}) }) -join ','
   Log ('scan diag at='+$scannedAt+' pcSsid='+$net.ssid+' pcIp='+$net.myIp+' gateway='+$net.gateway+' prefix='+$net.prefixLength+' subnet='+$subnet+' sources modem='+$counts.modem+'(ok='+$ssidInfo.modemOk+' note='+$ssidInfo.note+') neighbor='+$counts.neighbor+' arp='+$counts.arp+' pingResponded='+$counts.ping+' merged='+@($devices).Count+' pages=['+$pageDiag+'] found=['+$found+']')
-  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-13';modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;scannedAt=$scannedAt;ssid=$net.ssid;ssids=@($ssidInfo.ssids);ssidNetworks=@($ssidInfo.networks);secondSsidUnknown=[bool]$ssidInfo.secondSsidUnknown;ssidNote=[string]$ssidInfo.note;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;prefixLength=[int]$net.prefixLength;subnet=$subnet;scanDiagnostic=$diag;devices=@($devices)}
+  return [PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-14';modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;scannedAt=$scannedAt;ssid=$net.ssid;ssids=@($ssidInfo.ssids);ssidNetworks=@($ssidInfo.networks);secondSsidUnknown=[bool]$ssidInfo.secondSsidUnknown;ssidNote=[string]$ssidInfo.note;gatewayIp=$net.gateway;gatewayMac=$(if($gw){$gw.mac}else{''});myIp=$net.myIp;prefixLength=[int]$net.prefixLength;subnet=$subnet;scanDiagnostic=$diag;devices=@($devices)}
 }
 
 # --- Dual-SSID + extender + multi-source discovery (home-agent-12) ---
@@ -1148,6 +1148,82 @@ function Invoke-ZteMacFilter($gateway,$cred,$mac,$block){
   }
   throw $lastErr
 }
+# --- Block scope verification (home-agent-14) ---
+# Root cause of the live failure: the modem MAC-filter list was re-read
+# and success claimed, but nobody checked the device actually dropped
+# off its current SSID / access point (second SSID or behind an
+# extender whose filter the modem list may not govern), and the block
+# result was only sent after the post-block scan, starving the portal
+# deadline. Now: apply filter, re-read list, wait, then prove the same
+# MAC is no longer associated/reachable, or roll the entry back and
+# fail explicitly. MAC only, never IP as identity (IP is only a probe
+# target and must answer with the same neighbor MAC).
+function Get-NeighborMacForIp($ip){
+  if(-not $ip){ return '' }
+  try{
+    $nb=Get-NetNeighbor -AddressFamily IPv4 -IPAddress $ip -ErrorAction Stop |
+      Where-Object { $_.State -in @('Reachable','Permanent','Delay','Probe') } |
+      Select-Object -First 1
+    if($nb){ return (Normalize-Mac ([string]$nb.LinkLayerAddress)) }
+  }catch{}
+  try{
+    foreach($line in (arp -a $ip)){
+      if($line -match '^\s*(\d+\.\d+\.\d+\.\d+)\s+([0-9a-fA-F-]{17})\s+'){
+        if($Matches[1] -eq $ip){ return (Normalize-Mac $Matches[2]) }
+      }
+    }
+  }catch{}
+  return ''
+}
+function Test-DeviceStillAssociated($gateway,$mac,$ip){
+  # Returns @{associated;detail;checked} — checked=false means scope
+  # could not be verified at all, which is an explicit failure, never
+  # a silent success.
+  $checked=$false; $details=@()
+  try{
+    $panel=Get-OptiXstarSsids $gateway
+    if($panel -and $panel.clients){
+      $checked=$true
+      if($panel.clients.ContainsKey($mac)){
+        $ci=$panel.clients[$mac]
+        if([int]$ci.score -ge 80){
+          return [PSCustomObject]@{associated=$true;checked=$true;
+            detail=('ما زال الجهاز ظاهراً متصلاً في قائمة أجهزة المودم على شبكة «'+[string]$ci.ssid+'»'+$(if($ci.apMac){' عبر نقطة اتصال '+[string]$ci.apMac}else{''}))}
+        }
+        $details+=('سجل مودم قديم بلا حالة اتصال مؤكدة')
+      } else { $details+=('غير ظاهر في قائمة أجهزة المودم بعد الحظر') }
+    }
+  }catch{ Log ('scope modem client check error: '+$_.Exception.Message) }
+  if($ip){
+    $replied=$false
+    try{
+      $ping=New-Object Net.NetworkInformation.Ping
+      $r=$ping.Send([string]$ip,900)
+      $replied=($r -and $r.Status -eq 'Success')
+      if(-not $replied){ Start-Sleep -Milliseconds 500; $r=$ping.Send([string]$ip,900); $replied=($r -and $r.Status -eq 'Success') }
+    }catch{}
+    if($replied){
+      $nbMac=Get-NeighborMacForIp $ip
+      if($nbMac -eq $mac){
+        return [PSCustomObject]@{associated=$true;checked=$true;
+          detail=('ما زال الجهاز نفسه يرد على الشبكة بنفس MAC (خلف موسع أو على شبكة لا يشملها فلتر المودم)')}
+      }
+      $details+=('رد عنوان IP لكن بMAC مختلف، فليس الجهاز المحظور نفسه')
+      $checked=$true
+    } else { $details+=('لا رد من الجهاز بعد الحظر'); $checked=$true }
+  }
+  return [PSCustomObject]@{associated=$false;checked=$checked;detail=($details -join '؛ ')}
+}
+function Get-ListFromEvidence($ev,$fallbackMac,$block){
+  $m=[regex]::Match([string]$ev,'list now:\s*([0-9A-Fa-f:,\s]*)')
+  if($m.Success){
+    $items=@($m.Groups[1].Value -split ',' | ForEach-Object { Normalize-Mac $_.Trim() } | Where-Object { $_ })
+    return ($items -join ',')
+  }
+  if($block){ return $fallbackMac }
+  return ''
+}
+
 function Invoke-ModemBlock($cmd,$block){
   $mac=''; if($cmd.payload -and $cmd.payload.mac){ $mac=([string]$cmd.payload.mac).ToUpper().Replace('-',':') }
   if($mac -notmatch '^([0-9A-F]{2}:){5}[0-9A-F]{2}$'){ throw 'عنوان MAC للجهاز غير مقروء أو غير صالح، والحظر على MAC فقط ولا نحظر بـIP أبداً لأن IP يتغير. لم يتغير أي إعداد. الخطوة التالية: تأكد أن الجهاز متصل بشبكة البيت واضغط «تحديث الأجهزة الآن» في المنصة حتى يقرأ المساعد MAC من مسح فعلي، ثم أعد الحظر' }
@@ -1155,13 +1231,41 @@ function Invoke-ModemBlock($cmd,$block){
   if(-not $cred){ throw 'بيانات دخول المودم غير مهيأة محلياً بعد. الخطوة التالية: شغّل ملف مساعد المنزل بنقرتين مرة واحدة وأدخل اسم مستخدم المودم وكلمة مروره في النافذة العربية؛ تُحفظ مشفرة على الكمبيوتر فقط ولا تُرسل للسحابة، ثم أعد ضغط الحظر' }
   $net=Get-NetInfo; if(-not $net.gateway){ throw 'لم يُعرف عنوان بوابة المودم من الشبكة الحالية؛ تأكد أن الكمبيوتر متصل بشبكة البيت نفسها' }
   $fp=Get-OptiXstarFingerprint $net.gateway
-  if($fp.isOptix){ return (Invoke-OptiXstarMacFilter $net.gateway $cred $mac $block) }
-  if(-not $fp.reachable){ throw ('المودم لا يستجب على عنوان بوابته ('+$net.gateway+') من هذا الكمبيوتر، فلم يُنفذ الحظر. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها لا بشبكة أخرى، وأن المودم مشغّل، ثم أعد المحاولة') }
-  $errors=@()
-  foreach($fn in @('Invoke-HuaweiMacFilter','Invoke-ZteMacFilter')){
-    try{ return (& $fn $net.gateway $cred $mac $block) }catch{ $errors += ($fn+': '+$_.Exception.Message); Log ('modem adapter '+$fn+' failed: '+$_.Exception.Message) }
+  $applyBlock={
+    param($wantBlock)
+    if($fp.isOptix){ return (Invoke-OptiXstarMacFilter $net.gateway $cred $mac $wantBlock) }
+    if(-not $fp.reachable){ throw ('المودم لا يستجب على عنوان بوابته ('+$net.gateway+') من هذا الكمبيوتر، فلم يُنفذ الحظر. تأكد أن الكمبيوتر متصل بشبكة البيت نفسها لا بشبكة أخرى، وأن المودم مشغّل، ثم أعد المحاولة') }
+    $errors=@()
+    foreach($fn in @('Invoke-HuaweiMacFilter','Invoke-ZteMacFilter')){
+      try{ return (& $fn $net.gateway $cred $mac $wantBlock) }catch{ $errors += ($fn+': '+$_.Exception.Message); Log ('modem adapter '+$fn+' failed: '+$_.Exception.Message) }
+    }
+    throw ('تعذر تنفيذ الحظر على هذا المودم ('+$net.gateway+'). التفاصيل: '+($errors -join ' | ')+'. الخطوة التالية: تأكد من كلمة مرور المودم، وإن استمر الفشل فطراز المودم يحتاج محولاً خاصاً — أرسل اسم الطراز من ملصق المودم دون كلمة المرور')
   }
-  throw ('تعذر تنفيذ الحظر على هذا المودم ('+$net.gateway+'). التفاصيل: '+($errors -join ' | ')+'. الخطوة التالية: تأكد من كلمة مرور المودم، وإن استمر الفشل فطراز المودم يحتاج محولاً خاصاً — أرسل اسم الطراز من ملصق المودم دون كلمة المرور')
+  $ev=& $applyBlock $block
+  $list=Get-ListFromEvidence $ev $mac $block
+  if(-not $block){
+    return ('UNBLOCK_VERIFIED mac='+$mac+' list='+$list+' | '+$ev)
+  }
+  # Scope proof: the list alone is not success. Wait for the radio to
+  # drop the client, then prove the same MAC is gone from its SSID /
+  # access point (second network and behind-extender included), or
+  # roll the filter entry back and fail explicitly.
+  $ip=''; $ssidBefore=''; $apBefore=''
+  if($cmd.payload){
+    if($cmd.payload.ip){ $ip=[string]$cmd.payload.ip }
+    if($cmd.payload.ssid){ $ssidBefore=[string]$cmd.payload.ssid }
+    if($cmd.payload.accessPointMac){ $apBefore=[string]$cmd.payload.accessPointMac }
+  }
+  Start-Sleep -Seconds 8
+  $scope=Test-DeviceStillAssociated $net.gateway $mac $ip
+  if($scope.associated -or -not $scope.checked){
+    $why=$(if($scope.associated){ $scope.detail }else{ 'تعذر التحقق من انقطاع الجهاز عن شبكته الحالية بعد إدراجه في قائمة الفلتر' })
+    try{ & $applyBlock $false | Out-Null; Log ('block scope rollback done for '+$mac) }
+    catch{ Log ('block scope rollback error: '+$_.Exception.Message) }
+    throw ('أُدرج الجهاز في قائمة فلترة MAC بالمودم لكن الشبكة تعمل رغم الحظر: '+$why+'، فأعدنا إزالة الإدراج ورجع الجهاز لحالته السابقة ولم نعلن نجاحاً كاذباً. الخطوة التالية: تأكد أن الجهاز على شبكته الحالية كما يظهر في صفه ثم أعد الحظر؛ وإن كان خلف موسع بفلتر مستقل أو بعنوان MAC خاص مختلف على الشبكة الثانية، احظر صفه الظاهر على تلك الشبكة/الموسع، وأرسل لقطة صف الجهاز وسجل الأحداث دون أي كلمة مرور إن تكرر')
+  }
+  $apLabel=$(if($apBefore){$apBefore}else{'modem'})
+  return ('BLOCK_VERIFIED mac='+$mac+' scope=not-associated ssidBefore='+$ssidBefore+' apBefore='+$apLabel+' list='+$list+' | '+$scope.detail+' | '+$ev)
 }
 
 function Execute-Command($cmd){
@@ -1172,7 +1276,7 @@ function Execute-Command($cmd){
   }
   if($type -eq 'check_modem_support'){
     $net=Get-NetInfo; $mid=Get-ModemIdentity $net.gateway
-    $scan=[PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-13';scannedAt=$now;ssid=$net.ssid;ssids=@($(if($net.ssid){$net.ssid}));ssidNetworks=@($(if($net.ssid){[PSCustomObject]@{name=$net.ssid;band='';status='connected';source='netsh-interfaces'}}));secondSsidUnknown=$true;gatewayIp=$net.gateway;modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;devices=@()}
+    $scan=[PSCustomObject]@{format=$Format;version=3;assistantVersion='home-agent-14';scannedAt=$now;ssid=$net.ssid;ssids=@($(if($net.ssid){$net.ssid}));ssidNetworks=@($(if($net.ssid){[PSCustomObject]@{name=$net.ssid;band='';status='connected';source='netsh-interfaces'}}));secondSsidUnknown=$true;gatewayIp=$net.gateway;modemBrand=$mid.brand;modemModel=$mid.model;modemFamily=$mid.family;modemSupport=$mid.supportLevel;modemReachable=$mid.reachable;devices=@()}
     $label=($mid.brand+' '+$mid.model).Trim()
     return [PSCustomObject]@{id=[string]$cmd.id;status='succeeded';finishedAt=$now;result=$(if($label){'تعرّف مساعد المنزل على مودمك: '+$label+' (دون أي كلمة مرور).'}else{'تعذر تعرف مساعد المنزل على طراز المودم من هذا الكمبيوتر، دون أي كلمة مرور.'});evidence=('بصمة لوحة المودم قراءة فقط على بوابة '+$net.gateway+'، مستوى الدعم '+$mid.supportLevel+'.');scan=($scan|ConvertTo-Json -Depth 6 -Compress)}
   }
@@ -1256,6 +1360,15 @@ while($true){
         $changed=$true
       }
     }
+    if($changed){
+      # Send command results NOW, before the post-block scan: holding a
+      # block result until a full ping-sweep scan finished starved the
+      # portal deadline and left an ambiguous unconfirmed request.
+      if($results.Count -gt 30){ $results=@($results|Select-Object -Last 30) }
+      $net0=Get-NetInfo; $now0=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+      try{ Patch-Agent @{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now0);heartbeatAt=(FsTs $now0);ssid=(FsStr $net0.ssid);gatewayIp=(FsStr $net0.gateway);agentVersion=(FsStr 'home-agent-14');resultsJson=(FsStr ($results|ConvertTo-Json -Depth 8 -Compress))} }
+      catch{ Log ('immediate results patch error: '+$_.Exception.Message) }
+    }
     $scanDue=($null -eq $lastScanAt) -or $forceScan -or (((Get-Date)-$lastScanAt).TotalSeconds -ge $scanIntervalSec)
     if($scanDue){
       try{
@@ -1273,7 +1386,7 @@ while($true){
     }
     if($results.Count -gt 30){ $results=@($results|Select-Object -Last 30) }
     $net=Get-NetInfo; $now=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-13')}
+    $fields=@{agentStatus=(FsStr 'running');lastSeenAt=(FsTs $now);heartbeatAt=(FsTs $now);ssid=(FsStr $net.ssid);gatewayIp=(FsStr $net.gateway);agentVersion=(FsStr 'home-agent-14')}
     if($changed){ $fields.resultsJson=FsStr ($results|ConvertTo-Json -Depth 8 -Compress) }
     Patch-Agent $fields
   }catch{ Log ('loop error: '+$_.Exception.Message) }

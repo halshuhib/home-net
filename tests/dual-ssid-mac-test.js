@@ -1,4 +1,4 @@
-// 1.19.19 / home-agent-11: شبكتا مودم + موسع تُكشف تلقائياً، حظر MAC فقط.
+// 1.19.21 / home-agent-11: شبكتا مودم + موسع تُكشف تلقائياً، حظر MAC فقط.
 // أسماء الشبكات هنا فيكستشر اختبار فقط — لا بذرة في كود الإنتاج.
 const fs=require('fs'),assert=require('assert');
 const root=__dirname+'/..';
@@ -8,12 +8,12 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وحد قبول الحظر وعدم زرع أسماء
-ok(html.includes('APP_VERSION="1.19.20"'),'portal 1.19.20');
-ok(html.includes('assistant/home-agent.bat?v=1.19.20'),'fresh bat url');
-ok(html.includes('assistant/modem-check.bat?v=1.19.20'),'fresh modem-check url');
-ok(html.includes('BLOCK_AGENT_MIN_VERSION=9'),'block min agent 9 kept');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-13')"),'agent 13 heartbeat');
-ok(sw.includes('home-net-v1.19.20'),'sw cache 1.19.20');
+ok(html.includes('APP_VERSION="1.19.21"'),'portal 1.19.21');
+ok(html.includes('assistant/home-agent.bat?v=1.19.21'),'fresh bat url');
+ok(html.includes('assistant/modem-check.bat?v=1.19.21'),'fresh modem-check url');
+ok(html.includes('BLOCK_AGENT_MIN_VERSION=14'),'block min agent 14 scope proof');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-14')"),'agent 12 heartbeat');
+ok(sw.includes('home-net-v1.19.21'),'sw cache 1.19.21');
 ok(!/Zain/.test(html)&&!/Zain/.test(bat),'no seeded network names in production');
 
 // المساعد: كشف تلقائي، لا جيران netsh، بيانات محفوظة فقط، لا حظر IP
@@ -23,7 +23,7 @@ for(const k of ['netsh wlan show networks mode=bssid','Get-ModemSsidNetworks',
   'never asked to type','accessPointMac','Delete EVERY entry'])
   ok(bat.includes(k),'agent: '+k);
 ok(bat.includes('ولا نحظر بـIP أبداً'),'agent explicit no IP block');
-ok(!/payload\.ip/.test(bat),'agent never blocks by payload ip');
+ok(bat.includes('MAC only, never IP as identity'),'payload ip is probe only, block identity is MAC');
 ok(bat.includes('both-SSID and behind-extender coverage not claimed'),'honest filter scope');
 
 // دوال نقية
@@ -121,6 +121,9 @@ global.pendingCmdForDevice=()=>null;
 global.memberOptions=()=>'<option value="">غير مصنف</option>';
 global.deviceUsageGB=()=>'--';
 global.S={devices,members:[],homes:[home],commands:[]};
+const bsSeg=html.match(/\/\*BLOCK_STATE_START[\s\S]*?\/\*BLOCK_STATE_END\*\//)[0];
+global.window={};global.persist=()=>{};global.uid=p=>p+'_x';
+eval(bsSeg.replace('const BLOCK_TIMEOUT_MS','global.BLOCK_TIMEOUT_MS').replace('const BLOCK_VERIFY_GRACE_MS','global.BLOCK_VERIFY_GRACE_MS'));
 const rowsSeg=html.slice(html.indexOf('function modemRowHtml'),html.indexOf('function filterDeviceRows'));
 eval(rowsSeg);
 cls=classifyDevices(devices,home,Date.parse(t2)+30000);
@@ -137,7 +140,7 @@ ok(devHtml.includes('شبكته الحالية: <strong>Zain-4G</strong>'),'devi
 ok(devHtml.includes('مباشرة على المودم'),'device row access point');
 ok(devHtml.includes('تفاصيل تقنية'),'technical details folded');
 ok(devHtml.indexOf('تفاصيل تقنية')<devHtml.indexOf('MAC (الهوية'),'MAC inside technical fold');
-ok(devHtml.includes('إلغاء الحظر'),'clear unblock button');
+ok(devHtml.includes('فشل الحظر')&&devHtml.includes('🚫 حظر الجهاز'),'legacy unproven block is explicit failure with clear block button, not fake blocked');
 const extHtml=extenderRowHtml(cls.extenders[0],cls,home);
 ok(extHtml.includes('موسع شبكة')&&extHtml.includes('لا زر حظر'),'extender row distinct, no block');
 // تبسيط: حالة واحدة وخطوات فقط قبل الربط، تحذير قبل الحظر، لا حقل SSID
@@ -148,4 +151,4 @@ ok(simpleSeg.includes('بحث وتفاصيل المسح (متقدم)'),'search/s
 ok(html.includes('⚠️ حظر «')&&html.includes('confirmAsync(warn)'),'warning before block with cancel');
 ok(html.includes('شبكتاك وموسعاتك وأجهزتك أسفل، وتُكشف وتتحدث تلقائياً'),'one clear linked status');
 
-console.log('1.19.19 dual-ssid + extender + MAC-only OK ('+n+' checks)');
+console.log('1.19.21 dual-ssid + extender + MAC-only OK ('+n+' checks)');

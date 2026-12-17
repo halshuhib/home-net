@@ -1,4 +1,4 @@
-// 1.19.19 / home-agent-13: حضور صادق بسيط (سياسة موحدة مع حِصن).
+// 1.19.21 / home-agent-14: حضور صادق بسيط (سياسة موحدة مع حِصن).
 // لقطة حسين حرفياً: آيفون يستخدمه فعلياً على Zain-5G ظهر «ظاهر في
 // الشبكة دون رد» لا يعمل الآن؛ MAC CE:1A:88:D6:B3:52، IP ‏192.168.1.19،
 // آخر ظهور قبل دقيقة 21:32:33، آخر رد فعلي/قائمة مودم 21:29:12،
@@ -12,10 +12,10 @@ const bat=fs.readFileSync(root+'/assistant/home-agent.bat','utf8');
 const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
-ok(html.includes('APP_VERSION="1.19.20"'),'portal 1.19.20');
-ok(html.includes('assistant/home-agent.bat?v=1.19.20'),'fresh bat url');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-13')"),'agent 13 heartbeat');
-ok(sw.includes('home-net-v1.19.20'),'sw cache bumped');
+ok(html.includes('APP_VERSION="1.19.21"'),'portal 1.19.21');
+ok(html.includes('assistant/home-agent.bat?v=1.19.21'),'fresh bat url');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-14')"),'agent 13 heartbeat');
+ok(sw.includes('home-net-v1.19.21'),'sw cache bumped');
 ok(html.includes('SCAN_FRESH_MS=10*60*1000'),'freshness 10 minutes kept');
 ok(!/Zain/.test(html)&&!/Zain/.test(bat),'no seeded network names in production');
 // المساعد يرسل دليلاً صريحاً لا نقاطاً فقط
@@ -143,4 +143,4 @@ for(const k of ['ظاهر دون رد','آخر رد فعلي','آخر ظهور �
   'ARP/ذاكرة الجيران','لا نخمّنها'])
   ok(html.includes(k),'UI: '+k);
 
-console.log('1.19.19 presence evidence OK ('+n+' checks)');
+console.log('1.19.21 presence evidence OK ('+n+' checks)');
