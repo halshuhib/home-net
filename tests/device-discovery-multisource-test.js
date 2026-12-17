@@ -1,4 +1,4 @@
-// 1.19.17 / home-agent-12: كشف متعدد المصادر بعد بلاغ حسين الحي
+// 1.19.18 / home-agent-12: كشف متعدد المصادر بعد بلاغ حسين الحي
 // 2026-12-17 21:06-21:11 (v2.1.40/1.19.16): آيفونه على الشبكة الثانية
 // IP .19 لم يجده النظام، تعمل الآن 6 + المودم، ساكنة 3 وآيفونه آخر
 // ظهور قبل دقيقتين ساكن، الشبكة الثانية والموسعات غير مقروءة،
@@ -12,10 +12,10 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وسياسات موحدة
-ok(html.includes('APP_VERSION="1.19.17"'),'portal 1.19.17');
-ok(html.includes('assistant/home-agent.bat?v=1.19.17'),'fresh bat url');
+ok(html.includes('APP_VERSION="1.19.18"'),'portal 1.19.18');
+ok(html.includes('assistant/home-agent.bat?v=1.19.18'),'fresh bat url');
 ok(bat.includes("agentVersion=(FsStr 'home-agent-12')"),'agent 12 heartbeat');
-ok(sw.includes('home-net-v1.19.17'),'sw cache bumped');
+ok(sw.includes('home-net-v1.19.18'),'sw cache bumped');
 ok(html.includes('BLOCK_AGENT_MIN_VERSION=9'),'block min agent 9 kept');
 ok(bat.includes('$scanIntervalSec=180'),'scan every 3 minutes kept');
 ok(html.includes('SCAN_FRESH_MS=10*60*1000'),'freshness 10 minutes kept');
@@ -161,4 +161,4 @@ ok(bat.includes('if($backoff){')&&bat.includes('-not $force'),'backoff skipped o
 ok(bat.includes('stale modem clients are never reused')||bat.includes('never reused as presence'),
   'stale modem clients not reused as presence');
 
-console.log('1.19.17 multisource discovery OK ('+n+' checks)');
+console.log('1.19.18 multisource discovery OK ('+n+' checks)');

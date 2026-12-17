@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.17</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.18</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -127,6 +127,18 @@ code{word-break:break-all;background:var(--surface2);padding:2px 6px;border-radi
 body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:var(--occasion-bg,none);background-size:cover;background-position:center;opacity:var(--occasion-opacity,0);pointer-events:none}
 .hero-occasion{background-size:cover;background-position:center}
 .install-steps{text-align:right}.install-steps h4{margin:14px 0 4px}.swatch{display:inline-block;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);vertical-align:middle;margin-inline-end:6px}
+.podcast-bar{max-width:var(--content-width);margin:0 auto;padding:12px 16px 0;text-align:center}
+.podcast-btn{font-size:1.15rem;font-weight:800;padding:10px 28px}
+.podcast-overlay{position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+.podcast-overlay[hidden]{display:none}
+.podcast-panel{background:var(--surface);color:var(--text);border-radius:var(--radius);max-width:560px;width:100%;padding:22px;box-shadow:var(--shadow);text-align:center}
+.podcast-panel h2{margin:.1em 0;font-size:1.4rem}
+.podcast-episode-title{font-size:1.2rem;font-weight:800;margin:10px 0 2px}
+.podcast-date{color:var(--muted);font-weight:700;margin:2px 0}
+.podcast-status{color:var(--muted)}
+.podcast-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+.podcast-actions .btn{font-size:1.05rem;padding:10px 22px}
+.podcast-panel audio{width:100%;margin:14px 0}
 footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
 @media(max-width:640px){.row>*{flex:1 1 100%}.row .btn{flex:1 1 auto}th,td{font-size:.92rem;padding:6px}}
 </style>
@@ -136,7 +148,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.17</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.18</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -147,6 +159,17 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <span id="bellBtn"></span> <span id="authBtns"></span>
 </div></header>
 <div id="updateNotice" role="alert"><span id="updateNoticeText"></span><button id="btnApplyUpdate" type="button" class="btn sm primary">حدّث الآن 🔄</button><button id="btnDismissUpdate" type="button" class="btn sm" aria-label="إخفاء تنبيه النسخة الجديدة">✕ إخفاء</button></div>
+<div class="podcast-bar"><button class="btn primary podcast-btn" id="btnPodcast" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="podcastPanel">▶ تك الخليج — أحدث حلقة</button></div>
+<div class="podcast-overlay" id="podcastOverlay" hidden>
+  <div class="podcast-panel" id="podcastPanel" role="dialog" aria-modal="true" aria-labelledby="podcastHeading">
+    <h2 id="podcastHeading">🎙️ بودكاست تك الخليج</h2>
+    <p class="podcast-status" id="podcastStatus" role="status"></p>
+    <p class="podcast-episode-title" id="podcastTitle"></p>
+    <p class="podcast-date" id="podcastDate"></p>
+    <div id="podcastBody"></div>
+    <div class="podcast-actions"><button class="btn" id="btnPodcastClose" type="button">✕ إغلاق</button></div>
+  </div>
+</div>
 <main class="wrap" id="app"><p class="muted" style="text-align:center;padding:40px">جارٍ التحميل…</p></main>
 <div id="modal"></div>
 <footer id="siteFooter">«شبكتي المنزلية» — منصة اشتراكات مجانية التشغيل (GitHub Pages + Firebase Spark).<br>
@@ -172,7 +195,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.17";
+var APP_VERSION="1.19.18";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -6431,7 +6454,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.17', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.18', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -6986,7 +7009,7 @@ setInterval(checkForUpdate,60*60*1000);
         +'<li>سيفتح هذه الصفحة بالنتيجة تلقائياً: مدعوم ومثبت للتحكم، أو معروف غير مدعوم بعد، أو تعذّر التعرّف.</li></ol>'
         +(user?'<p>أنت مسجل دخولك؛ إن كان طرازك غير مدعوم سيُرسل طلب دعم مرتبط بحسابك تلقائياً دون تكرار.</p>'
               :'<p>أنت زائر دون حساب؛ لن يُرسل تقرير طرازك لمدير البوابة إلا إن ضغطت بنفسك «أرسل طلب دعم هذا الطراز» بعد النتيجة.</p>')
-        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.17" download="modem-check.bat" '
+        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.18" download="modem-check.bat" '
         +'style="display:inline-block;background:#22c55e;color:#052e16;font-weight:900;padding:12px 18px;border-radius:14px;text-decoration:none">⬇️ نزّل ملف فحص المودم المجاني</a></p>'
         +'<p id="modemCheckWait">⏳ بانتظار نتيجة الفحص من كمبيوترك… إن لم يفتح الملف أو لم تظهر نتيجة، تأكد أن الكمبيوتر على شبكة البيت ثم أعد تشغيله؛ لن نعرض نتيجة افتراضية.</p>');
       var a=document.getElementById('modemCheckDownload');
@@ -7083,6 +7106,169 @@ setInterval(checkForUpdate,60*60*1000);
       buildPayload:buildPayload,requestDocId:requestDocId,modelKey:modelKey,STATUS_AR:STATUS_AR};
   })();
   /* MODEM_SUPPORT_END */
+  </script>
+  <script>
+  /*PODCAST_START 1.19.18: زر بودكاست «تك الخليج» أعلى الصفحة (سياسة موحدة مع حِصن الشبكة).
+     يجلب أحدث حلقة مركزياً عند النقر فقط — لا جلب عند تحميل الصفحة فلا يمس الدخول —
+     مع حلقة محفوظة مضمّنة عند فشل الجلب ورسالة صريحة. كل نص بعيد يُعرض بـtextContent
+     فقط، والروابط https من قائمة سماح فقط، ولا تشغيل تلقائي إطلاقاً. */
+  (function(){
+    'use strict';
+    var PODCAST_LATEST_URL='https://halshuhib.github.io/netguard-pro/podcast/latest.json';
+    var PODCAST_FALLBACK={date:'2026-12-17',
+      title:'دفاع مقيد وثغرة مفتوحة ورقائق عملاقة',audioUrl:'',
+      instagramUrl:'https://www.instagram.com/reel/DhCaLt6sP-L/',
+      facebookUrl:'https://facebook.com/reel/1493011012938366/',
+      spotifyUrl:'',appleUrl:''};
+    var PODCAST_ALLOWED_HOSTS=['instagram.com','facebook.com','muse.ai','spotify.com','apple.com'];
+
+    function podcastSafeUrl(value){
+      if(typeof value!=='string')return '';
+      var v=value.trim();if(!v)return '';
+      var u;try{u=new URL(v);}catch(e){return '';}
+      if(u.protocol!=='https:'||u.username||u.password)return '';
+      var host=u.hostname.toLowerCase();
+      for(var i=0;i<PODCAST_ALLOWED_HOSTS.length;i++){
+        var allowed=PODCAST_ALLOWED_HOSTS[i];
+        if(host===allowed||host.slice(-(allowed.length+1))==='.'+allowed)return u.href;
+      }
+      return '';
+    }
+    function podcastCleanText(value,max){
+      return String(value==null?'':value).trim().slice(0,max||200);
+    }
+    function normalizePodcastEpisode(raw){
+      if(!raw||typeof raw!=='object')return null;
+      var ep=raw;
+      if(raw.episode&&typeof raw.episode==='object')ep=raw.episode;
+      else if(raw.latest&&typeof raw.latest==='object')ep=raw.latest;
+      var links=(ep.links&&typeof ep.links==='object')?ep.links:{};
+      var title=podcastCleanText(ep.title,200);
+      if(!title)return null;
+      return {
+        title:title,
+        date:podcastCleanText(ep.date||ep.publishedAt||ep.published_at,40),
+        audioUrl:podcastSafeUrl(ep.audioUrl||ep.audio_url||ep.audio),
+        instagramUrl:podcastSafeUrl(ep.instagramUrl||ep.instagram_url||ep.instagram||links.instagram),
+        facebookUrl:podcastSafeUrl(ep.facebookUrl||ep.facebook_url||ep.facebook||links.facebook),
+        spotifyUrl:podcastSafeUrl(ep.spotifyUrl||ep.spotify_url||ep.spotify||links.spotify),
+        appleUrl:podcastSafeUrl(ep.appleUrl||ep.apple_url||ep.apple||links.apple)
+      };
+    }
+    function podcastEpisodeView(ep){
+      ep=ep||{};
+      if(ep.audioUrl)return {mode:'audio',audioUrl:ep.audioUrl,links:[]};
+      var links=[];
+      if(ep.instagramUrl)links.push({label:'📸 إنستغرام',url:ep.instagramUrl});
+      if(ep.facebookUrl)links.push({label:'📘 فيسبوك',url:ep.facebookUrl});
+      if(ep.spotifyUrl)links.push({label:'🎧 Spotify',url:ep.spotifyUrl});
+      if(ep.appleUrl)links.push({label:'🍎 Apple Podcasts',url:ep.appleUrl});
+      return {mode:links.length?'links':'none',audioUrl:'',links:links};
+    }
+
+    var els=null,requestSeq=0;
+    function renderPodcastEpisode(ep,statusText){
+      if(!els)return;
+      els.title.textContent=ep.title;
+      els.date.textContent=ep.date?('📅 '+ep.date):'';
+      els.status.textContent=statusText||'';
+      while(els.body.firstChild)els.body.removeChild(els.body.firstChild);
+      var view=podcastEpisodeView(ep);
+      if(view.mode==='audio'){
+        var audio=document.createElement('audio');
+        audio.controls=true;
+        audio.preload='none'; /* لا تشغيل تلقائي: يبدأ فقط بنقر المستخدم */
+        audio.src=view.audioUrl;
+        audio.setAttribute('aria-label','مشغل حلقة تك الخليج');
+        els.body.appendChild(audio);
+      }else if(view.mode==='links'){
+        var row=document.createElement('div');
+        row.className='podcast-actions';
+        view.links.forEach(function(link){
+          var a=document.createElement('a');
+          a.className='btn primary';
+          a.href=link.url;
+          a.target='_blank';
+          a.rel='noopener noreferrer';
+          a.textContent=link.label;
+          row.appendChild(a);
+        });
+        els.body.appendChild(row);
+      }else{
+        var note=document.createElement('p');
+        note.className='podcast-status';
+        note.textContent='لا يوجد رابط استماع صالح لهذه الحلقة حالياً. أغلق اللوحة وجرّب لاحقاً.';
+        els.body.appendChild(note);
+      }
+    }
+    function closePodcast(){
+      if(!els)return;
+      var audio=els.body.querySelector?els.body.querySelector('audio'):null;
+      if(audio&&audio.pause)try{audio.pause();}catch(e){}
+      els.overlay.hidden=true;
+      els.btn.setAttribute('aria-expanded','false');
+      if(els.btn.focus)els.btn.focus();
+    }
+    function fetchLatestPodcast(seq){
+      var fail=function(){
+        if(seq!==requestSeq)return;
+        renderPodcastEpisode(PODCAST_FALLBACK,
+          'تعذّر جلب أحدث حلقة الآن — تحقق من اتصالك ثم أغلق اللوحة وأعد فتحها. هذه آخر حلقة محفوظة لدينا:');
+      };
+      if(typeof fetch!=='function'){fail();return Promise.resolve();}
+      var controller=(typeof AbortController!=='undefined')?new AbortController():null;
+      var timer=controller?setTimeout(function(){controller.abort();},8000):null;
+      var opts={cache:'no-store'};
+      if(controller)opts.signal=controller.signal;
+      return fetch(PODCAST_LATEST_URL,opts).then(function(res){
+        if(timer)clearTimeout(timer);
+        if(!res||!res.ok)throw new Error('podcast fetch failed');
+        return res.json();
+      }).then(function(data){
+        var ep=normalizePodcastEpisode(data);
+        if(!ep)throw new Error('podcast payload invalid');
+        if(seq!==requestSeq)return;
+        renderPodcastEpisode(ep,'');
+      }).catch(function(){
+        if(timer)clearTimeout(timer);
+        fail();
+      });
+    }
+    function openPodcast(){
+      if(!els)return Promise.resolve();
+      els.overlay.hidden=false;
+      els.btn.setAttribute('aria-expanded','true');
+      renderPodcastEpisode(PODCAST_FALLBACK,
+        'جارٍ جلب أحدث حلقة… وهذه آخر حلقة محفوظة لدينا حتى يكتمل الجلب:');
+      if(els.close.focus)els.close.focus();
+      requestSeq+=1;
+      return fetchLatestPodcast(requestSeq);
+    }
+    function wirePodcast(){
+      var btn=document.getElementById('btnPodcast');
+      var overlay=document.getElementById('podcastOverlay');
+      var close=document.getElementById('btnPodcastClose');
+      if(!btn||!overlay||!close)return;
+      els={btn:btn,overlay:overlay,close:close,
+        title:document.getElementById('podcastTitle'),
+        date:document.getElementById('podcastDate'),
+        status:document.getElementById('podcastStatus'),
+        body:document.getElementById('podcastBody')};
+      btn.addEventListener('click',openPodcast);
+      close.addEventListener('click',closePodcast);
+      overlay.addEventListener('click',function(e){if(e.target===overlay)closePodcast();});
+      document.addEventListener('keydown',function(e){
+        if(e.key==='Escape'&&!overlay.hidden)closePodcast();
+      });
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wirePodcast);
+    else wirePodcast();
+    window.TakAlkhaleejPodcast={LATEST_URL:PODCAST_LATEST_URL,FALLBACK:PODCAST_FALLBACK,
+      ALLOWED_HOSTS:PODCAST_ALLOWED_HOSTS,safeUrl:podcastSafeUrl,
+      normalizeEpisode:normalizePodcastEpisode,episodeView:podcastEpisodeView,
+      open:openPodcast,close:closePodcast,render:renderPodcastEpisode};
+  })();
+  /*PODCAST_END*/
   </script>
 </body>
 </html>

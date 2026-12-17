@@ -1,4 +1,4 @@
-// 1.19.17 / home-agent-11: تعمل الآن / ساكنة صفوفاً قابلة للتوسيع.
+// 1.19.18 / home-agent-11: تعمل الآن / ساكنة صفوفاً قابلة للتوسيع.
 // Fixture يعيد سيناريو حسين: لقطة 2026-12-16 قبل إعادة الضبط
 // (آيفون 192.168.1.73، جهاز آخر 192.168.1.120)، ثم مسح جديد بعد
 // home-agent-11 يغيّر IP الآيفون بنفس MAC، يختفي الآخر، ويظهر المودم.
@@ -10,13 +10,13 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وحد قبول
-ok(html.includes('APP_VERSION="1.19.17"'),'portal 1.19.17');
-ok(html.includes('assistant/home-agent.bat?v=1.19.17'),'fresh bat url');
+ok(html.includes('APP_VERSION="1.19.18"'),'portal 1.19.18');
+ok(html.includes('assistant/home-agent.bat?v=1.19.18'),'fresh bat url');
 ok(html.includes('BLOCK_AGENT_MIN_VERSION=9'),'min agent 9 unified, proven live');
 ok(html.includes('أقدم من home-agent-9'),'old agent message');
 ok(html.includes('SCAN_FRESH_MS=10*60*1000'),'freshness threshold 10 minutes unified');
 ok(bat.includes("agentVersion=(FsStr 'home-agent-12')"),'agent 10 heartbeat');
-ok(sw.includes('home-net-v1.19.17'),'sw cache bumped');
+ok(sw.includes('home-net-v1.19.18'),'sw cache bumped');
 
 // المساعد: مسح فوري أول تشغيل + دوري + بعد الحظر + ping للمودم
 ok(bat.includes('$lastScanAt=$null; $scanIntervalSec=180'),'first run scan immediate, 180s interval');
@@ -116,4 +116,4 @@ ok(html.includes('archivedHtml("devices","الأجهزة المؤرشفة")'),'a
 // توسيع/طي: details/summary أصلية قابلة للطي دون JS
 ok((html.match(/<details class="dev-row/g)||[]).length>=3,'expandable rows present (modem/device/pending)');
 
-console.log('1.19.17 device presence rows OK ('+n+' checks)');
+console.log('1.19.18 device presence rows OK ('+n+' checks)');
