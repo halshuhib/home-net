@@ -1,6 +1,6 @@
 const fs=require('fs'),assert=require('assert');
 const h=fs.readFileSync(__dirname+'/../index.html','utf8');
-assert(h.includes('APP_VERSION="1.19.22"'));
+assert(h.includes('APP_VERSION="1.19.23"'));
 assert(h.includes('prevBlocked'),'prior state captured');
 assert(h.includes('revertFailedBlockCommand(c)'),'timeout revert wired');
 assert(h.includes('window.revertFailedBlockCommand(cmd)'),'agent failure revert wired');

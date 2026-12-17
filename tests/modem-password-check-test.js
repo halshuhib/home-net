@@ -1,4 +1,4 @@
-// 1.19.21: فحص كلمة مرور المودم بدخول فعلي قبل الحفظ — الخاطئة لا تُحفظ
+// 1.19.23: فحص كلمة مرور المودم بدخول فعلي قبل الحفظ — الخاطئة لا تُحفظ
 // ولا تستبدل المحفوظة، والنافذة تبقى مفتوحة بالنتيجة، والنجاح برسالة ✅،
 // وتعذر الوصول/الطراز رسالة مختلفة لا تدعي أن كلمة المرور خاطئة.
 const fs=require('fs'),assert=require('assert');
@@ -6,12 +6,12 @@ const h=fs.readFileSync(__dirname+'/../index.html','utf8');
 const sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
 const batBuf=fs.readFileSync(__dirname+'/../assistant/home-agent.bat');
 const bat=batBuf.toString('utf8');
-assert(h.includes('APP_VERSION="1.19.21"'),'version 1.19.21');
-assert(h.includes('assistant/home-agent.bat?v=1.19.21'),'fresh bat download url');
-assert(sw.includes('home-net-v1.19.21'),'sw cache bumped');
-assert(h.includes('BLOCK_AGENT_MIN_VERSION=14'),'preflight requires verified-password agent');
-assert(h.includes('أقدم من home-agent-14'),'outdated message names agent 7');
-assert(bat.includes("agentVersion=(FsStr 'home-agent-14')"),'agent version 7');
+assert(h.includes('APP_VERSION="1.19.23"'),'version 1.19.23');
+assert(h.includes('assistant/home-agent.bat?v=1.19.23'),'fresh bat download url');
+assert(sw.includes('home-net-v1.19.23'),'sw cache bumped');
+assert(h.includes('BLOCK_AGENT_MIN_VERSION=16'),'preflight requires verified-password agent');
+assert(h.includes('أقدم من home-agent-16'),'outdated message names agent 7');
+assert(bat.includes("agentVersion=(FsStr 'home-agent-16')"),'agent version 7');
 assert(bat.includes('HomeAgent-v8'),'new mutex so old copy cannot block');
 assert(batBuf.toString('binary').split('\n').every((l,i,a)=>i===a.length-1||l.endsWith('\r')),'CRLF preserved');
 

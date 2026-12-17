@@ -1,10 +1,10 @@
-// اختبار 1.19.22: صفحة «شبكتي وأجهزتي» بثلاث خطوات وحالة واحدة،
+// اختبار 1.19.23: صفحة «شبكتي وأجهزتي» بثلاث خطوات وحالة واحدة،
 // وقوائم عمودية مجمّعة من أعلى لأسفل مع «خيارات إضافية» مطوية.
 // node tests/simple-portal-nav-test.js
 "use strict";
 const fs = require("fs"), path = require("path"), assert = require("assert"), vm = require("vm");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-assert(html.includes('var APP_VERSION="1.19.22"'), "version 1.19.22");
+assert(html.includes('var APP_VERSION="1.19.23"'), "version 1.19.23");
 assert(!html.includes('class="tabs"'), "no horizontal tabs remain");
 assert(html.includes(".portal-layout") && html.includes("flex-direction:column"), "vertical nav css");
 assert(html.includes("homeAgentSlot"), "green button slot in simple page");

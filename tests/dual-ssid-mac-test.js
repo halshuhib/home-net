@@ -1,4 +1,4 @@
-// 1.19.22 / home-agent-11: شبكتا مودم + موسع تُكشف تلقائياً، حظر MAC فقط.
+// 1.19.23 / home-agent-11: شبكتا مودم + موسع تُكشف تلقائياً، حظر MAC فقط.
 // أسماء الشبكات هنا فيكستشر اختبار فقط — لا بذرة في كود الإنتاج.
 const fs=require('fs'),assert=require('assert');
 const root=__dirname+'/..';
@@ -8,12 +8,12 @@ const sw=fs.readFileSync(root+'/sw.js','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 // إصدارات وحد قبول الحظر وعدم زرع أسماء
-ok(html.includes('APP_VERSION="1.19.22"'),'portal 1.19.22');
-ok(html.includes('assistant/home-agent.bat?v=1.19.22'),'fresh bat url');
-ok(html.includes('assistant/modem-check.bat?v=1.19.22'),'fresh modem-check url');
-ok(html.includes('BLOCK_AGENT_MIN_VERSION=15'),'block min agent 14 scope proof');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-15')"),'agent 12 heartbeat');
-ok(sw.includes('home-net-v1.19.22'),'sw cache 1.19.22');
+ok(html.includes('APP_VERSION="1.19.23"'),'portal 1.19.23');
+ok(html.includes('assistant/home-agent.bat?v=1.19.23'),'fresh bat url');
+ok(html.includes('assistant/modem-check.bat?v=1.19.23'),'fresh modem-check url');
+ok(html.includes('BLOCK_AGENT_MIN_VERSION=16'),'block min agent 14 scope proof');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-16')"),'agent 12 heartbeat');
+ok(sw.includes('home-net-v1.19.23'),'sw cache 1.19.23');
 ok(!/Zain/.test(html)&&!/Zain/.test(bat),'no seeded network names in production');
 
 // المساعد: كشف تلقائي، لا جيران netsh، بيانات محفوظة فقط، لا حظر IP
@@ -151,4 +151,4 @@ ok(simpleSeg.includes('بحث وتفاصيل المسح (متقدم)'),'search/s
 ok(html.includes('⚠️ حظر «')&&html.includes('confirmAsync(warn)'),'warning before block with cancel');
 ok(html.includes('شبكتاك وموسعاتك وأجهزتك أسفل، وتُكشف وتتحدث تلقائياً'),'one clear linked status');
 
-console.log('1.19.22 dual-ssid + extender + MAC-only OK ('+n+' checks)');
+console.log('1.19.23 dual-ssid + extender + MAC-only OK ('+n+' checks)');
