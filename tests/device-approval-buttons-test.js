@@ -1,9 +1,9 @@
-// 1.19.21 أزرار اعتماد/رفض ظاهرة داخل صف كل جهاز بانتظار الاعتماد
+// 1.19.22 أزرار اعتماد/رفض ظاهرة داخل صف كل جهاز بانتظار الاعتماد
 // في جدول إدارة الأجهزة نفسه، مع تحذير قبل القرار ونتيجة بعده.
 "use strict";
 const fs=require("fs"),path=require("path"),assert=require("assert");
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
-assert(html.includes('var APP_VERSION="1.19.21"'),"version 1.19.21");
+assert(html.includes('var APP_VERSION="1.19.22"'),"version 1.19.22");
 const dh=html.slice(html.indexOf("function deviceRowHtml("),html.indexOf("function filterDeviceRows("));
 assert(html.includes("devicesSectionsHtml()"),"devices page uses expandable rows");
 assert(dh.includes('d.approvalStatus==="pending"'),"pending gate in device row");

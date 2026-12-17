@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.21</title>
+<title>شبكتي المنزلية — إدارة شبكة إنترنت المنزل — الإصدار 1.19.22</title>
 <meta name="description" content="منصة اشتراكات لإدارة أعضاء المنزل والأبناء وشبكة الضيوف والأجهزة والاستهلاك، والإدارة من خارج المنزل.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a6ebd">
@@ -144,7 +144,7 @@ footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.92rem}
   <div class="logo" id="siteLogo">📶 شبكتي <span>المنزلية</span></div>
   <span class="ver-badge" id="nextPrayer" title="أقرب وقت صلاة">🕌 …</span>
   <span class="ver-badge" id="liveClock" title="الوقت والتاريخ الآن بتوقيتك">🕐 …</span>
-  <span class="ver-badge">الإصدار <span id="appVersion">1.19.21</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
+  <span class="ver-badge">الإصدار <span id="appVersion">1.19.22</span><button id="btnCheckUpdate" type="button" title="تحديث النسخة متجاوزاً الذاكرة المؤقتة" aria-label="تحديث النسخة">🔄</button></span>
   <div class="spacer"></div>
   <span id="hello" class="muted"></span>
   <select id="themeSel" style="width:auto" aria-label="الثيم" onchange="setTheme(this.value)">
@@ -187,7 +187,7 @@ const OWNER_EMAIL = "halshuhiyb@gmail.com";
 const TRIAL_DAYS = 14;
 
 /*PURE-BEGIN — دوال نقية بلا DOM ولا Firebase (تختبرها tests/home-net.test.js)*/
-var APP_VERSION="1.19.21";
+var APP_VERSION="1.19.22";
 // مقارنة إصدارين x.y.z: 1 إن كان a أحدث، -1 إن أقدم، 0 عند التساوي (نمط التقويم 3.8.4)
 function compareVersions(a,b){var pa=String(a).split(".").map(function(n){return parseInt(n,10)||0;});var pb=String(b).split(".").map(function(n){return parseInt(n,10)||0;});for(var i=0;i<Math.max(pa.length,pb.length);i++){var d=(pa[i]||0)-(pb[i]||0);if(d!==0)return d>0?1:-1;}return 0;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -3002,37 +3002,60 @@ function runQuotaCalc(){
 
 /* ---------- أوامر البوابة ---------- */
 const DISCOVER_TIMEOUT_MS=90000;
-/*BLOCK_STATE_START 1.19.21: حالة حظر واحدة صادقة (سياسة موحدة مع حِصن).
-   السبب الجذري للقطة حسين (آيفون يعمل الآن على الشبكة الثانية وبطاقته
-   «مطلوب حظره — غير مؤكد» والشبكة تعمل رغم الحظر): كان toggleBlock
-   يقلب d.blocked متفائلاً قبل أي دليل مودم، والشارة تدمج
-   شارة مدمجة غامضة، ولا مصالحة لطلب قديم بلا أمر/دليل، ونتيجة
-   المساعد المتأخرة بعد المهلة تُسجل دون تطبيق، ودليل القائمة وحده
-   يُقبل نجاحاً دون تحقق نطاق SSID/موسع أو انقطاع فعلي، ونتيجة
-   الحظر في المساعد كانت تنتظر مسح ما بعد الحظر قبل الإرسال.
-   الآن: blocked لا تعني إلا مثبتاً بقائمة المودم + نطاق منقطع،
-   وقيد التنفيذ بوقت ومهلة، والفشل بسبب وخطوة تالية ورجوع تلقائي،
-   والطلبات القديمة تُغلق بتدقيق باقٍ لا حذف. MAC فقط لا IP. */
+/*BLOCK_STATE_START 1.19.22: لا «محظور مثبت» كاذب (سياسة موحدة مع حِصن).
+   لقطتا حسين 2026-12-17 22:15: لوحة المودم تظهر آيفونه Online على
+   SSID5 وزر Add to Blacklist (غير مدرج)، والبوابة قالت «يعمل الآن»
+   و«محظور مثبت بقائمة المودم» معاً. أسباب ذلك في 1.19.21:
+   (1) دليل القبول كان نصاً فيه BLOCK_VERIFIED+scope+list فقط، بلا
+   إلزام قراءة قائمة حديثة مؤرخة ولا غياب من عملاء المودم ولا عدم
+   رد؛ (2) ظهور الجهاز يعمل لم يُبطل الإثبات إلا بعد مهلة سماح
+   120 ثانية وبطابعي lastReplyAt/lastModemSeenAt فقط؛ (3) لا إعادة
+   قراءة لاحقة لقائمة الحظر، فإثبات قديم بقي رغم تعذر القراءة أو
+   غياب MAC من القائمة؛ (4) المساعد كان يختلق list=MAC عند غياب
+   «list now:» ويكتفي بغياب أو عدم رد (لا كليهما).
+   الآن «مثبت» يشترط مجتمعاً: قراءة فعلية حديثة مؤرخة لقائمة حظر
+   المودم فيها نفس MAC + غياب/Offline من عملاء المودم بقراءة فعلية
+   + عدم رد بنفس MAC. أي نقص = غير مؤكد/فشل صريح بسبب وخطوة
+   تالية. مدرج لكنه يعمل = فشل تغطية مع زر معاكس. إثبات قديم
+   يُبطل فوراً عند ظهور الجهاز يعمل أو تعذر إعادة قراءة القائمة
+   أو غيابه منها، ويعود مثبتاً فقط بإعادة قراءة ناجحة كاملة الشروط
+   (حالة قابلة للعكس، بلا إغلاق تدقيقي يمنع العودة، والأصل باقٍ).
+   MAC فقط لا IP. أرشفة لا حذف. */
 const BLOCK_TIMEOUT_MS=180000;
-const BLOCK_VERIFY_GRACE_MS=120000;
+const BLOCK_ALIVE_FRESH_MS=600000;
+const BLOCK_LIST_READ_MAX_AGE_MS=300000;
 function blockMacKey(v){var hex=String(v==null?"":v).replace(/[^0-9a-fA-F]/g,"").toUpperCase();
   if(hex.length!==12)return "";return hex.match(/.{2}/g).join(":");}
 function isPrivateMac(mac){var m=blockMacKey(mac);if(!m)return false;
   return (parseInt(m.slice(0,2),16)&2)!==0;}
+function blockEvidenceList(ev){
+  var lm=String(ev||"").match(/(?:^|\s)list=([0-9A-Fa-f:,]*)/);
+  if(!lm)return null;
+  return lm[1].split(",").map(function(x){return blockMacKey(x);}).filter(Boolean);
+}
 function blockEvidenceProves(c){
   if(!c||(c.type!=="block_device"&&c.type!=="unblock_device"))return false;
   var mac=blockMacKey(c.payload&&c.payload.mac);if(!mac)return false;
   var ev=String(c.evidence||"");
+  var list=blockEvidenceList(ev);if(!list)return false;
+  /* قراءة قائمة فعلية حديثة مؤرخة: بلا listReadable/listReadAt لا
+     إثبات، ونجاح الكتابة وحده لا يُفسَّر إثباتاً أبداً. */
+  if(ev.indexOf("listReadable=1")<0)return false;
+  var rm=ev.match(/listReadAt=([0-9T:\-+Z.]+)/);
+  var readAt=rm?Date.parse(rm[1]):NaN;
+  var doneAt=blockCmdTimeMs(c);
+  if(isNaN(readAt)||!doneAt)return false;
+  if(readAt>doneAt+60000||doneAt-readAt>BLOCK_LIST_READ_MAX_AGE_MS)return false;
   if(c.type==="block_device"){
     if(ev.indexOf("BLOCK_VERIFIED mac="+mac)<0)return false;
     if(ev.indexOf("scope=not-associated")<0)return false;
-    var lm=ev.match(/list=([0-9A-Fa-f:,\s]*)/);
-    return !!(lm&&lm[1].toUpperCase().split(",").map(function(x){return blockMacKey(x);}).indexOf(mac)>=0);
+    if(ev.indexOf("clientsReadable=1")<0)return false;
+    if(ev.indexOf("clientsAbsent=1")<0)return false;
+    if(ev.indexOf("noReply=1")<0)return false;
+    return list.indexOf(mac)>=0;
   }
   if(ev.indexOf("UNBLOCK_VERIFIED mac="+mac)<0)return false;
-  var um=ev.match(/list=([0-9A-Fa-f:,\s]*)/);
-  if(!um)return false;
-  return um[1].toUpperCase().split(",").map(function(x){return blockMacKey(x);}).indexOf(mac)<0;
+  return list.indexOf(mac)<0;
 }
 function blockCmdForDevice(c,d){
   if(!c||(c.type!=="block_device"&&c.type!=="unblock_device"))return false;
@@ -3048,6 +3071,21 @@ function blockCmdTimeMs(c){
   var v=c&&(c.executedAt||c.finishedAt||c.createdAt);
   var t=typeof v==="number"?v:Date.parse(v||"");return isNaN(t)?0:t;
 }
+function blockTimeMs(v){var t=typeof v==="number"?v:Date.parse(v||"");return isNaN(t)?0:t;}
+/* دليل أن الجهاز يعمل الآن بعد وقت الإثبات: رد فعلي أو قائمة مودم
+   Online أو حضور حديث، أيّها ظهر يُبطل الإثبات فوراً بلا مهلة سماح. */
+function deviceAliveAfter(d,afterMs,now){
+  if(!d)return false;
+  var strong=Math.max(blockTimeMs(d.lastReplyAt),blockTimeMs(d.lastModemSeenAt),
+    blockTimeMs(d.lastStrongSeenAt));
+  if(strong>afterMs&&(now-strong)<=BLOCK_ALIVE_FRESH_MS&&(strong-now)<=BLOCK_ALIVE_FRESH_MS)
+    return true;
+  var seen=Math.max(blockTimeMs(d.lastSeenAt),blockTimeMs(d.seenAt));
+  var onlineFlag=d._presence==="online"||d.presence==="online"
+    ||/^(online|connected)$/i.test(String(d.modemStatus||""));
+  return !!(onlineFlag&&seen>afterMs&&(now-seen)<=BLOCK_ALIVE_FRESH_MS
+    &&(seen-now)<=BLOCK_ALIVE_FRESH_MS);
+}
 function deviceBlockState(d,commands,nowMs){
   var now=typeof nowMs==="number"?nowMs:Date.now();
   var c=latestBlockCommand(d,commands);
@@ -3057,33 +3095,60 @@ function deviceBlockState(d,commands,nowMs){
       label:c.type==="block_device"?"⏳ حظر قيد التنفيذ":"⏳ إلغاء حظر قيد التنفيذ",
       detail:"قيد التنفيذ منذ "+new Date(blockCmdTimeMs(c)||now).toLocaleTimeString("ar-SA")
         +"، والمهلة المتبقية "+Math.max(0,Math.ceil((dl-now)/1000))
-        +" ثانية. لم يُحسم بعد: ننتظر دليل قائمة المودم وانقطاع الجهاز فعلياً، وإن انتهت المهلة سنعلنه فشلاً صريحاً ويرجع الجهاز لحالته السابقة تلقائياً."};
+        +" ثانية. لم يُحسم بعد: ننتظر قراءة فعلية لقائمة حظر المودم فيها MAC الجهاز وغيابه من عملاء المودم وعدم رده، وإن انتهت المهلة سنعلنه فشلاً صريحاً ويرجع الجهاز لحالته السابقة تلقائياً."};
     return{key:"failed",cmd:c,deadlineAt:dl,label:"❌ فشل الحظر",
       detail:"انتهت مهلة "+Math.round(BLOCK_TIMEOUT_MS/1000)+" ثانية دون دليل تنفيذ من مساعد المنزل، فلم يُنفَّذ الطلب ولم ندّعِ نجاحه. الخطوة التالية: تأكد أن كمبيوتر البيت مشغّل ومتصل بشبكة المودم والشارة خضراء، ثم أعد المحاولة."};
   }
   if(c&&(c.status==="done"||c.status==="succeeded")&&blockEvidenceProves(c)){
     if(c.type==="unblock_device")return{key:"unblocked",cmd:c,label:"غير محظور",
-      detail:"أُلغي الحظر وثبت غياب MAC الجهاز من قائمة فلترة المودم."};
+      detail:"أُلغي الحظر وثبت بقراءة فعلية حديثة غياب MAC الجهاز من قائمة حظر المودم."};
     var verifiedAt=blockCmdTimeMs(c);
-    var aliveAt=Math.max(Date.parse((d&&d.lastReplyAt)||"")||0,
-      Date.parse((d&&d.lastModemSeenAt)||"")||0);
-    if(verifiedAt&&aliveAt>verifiedAt+BLOCK_VERIFY_GRACE_MS)
-      return{key:"failed",cmd:c,label:"❌ فشل الحظر — الشبكة تعمل رغم الحظر",
-        detail:"ثبت إدراج MAC في قائمة المودم، لكن الجهاز نفسه ظهر يعمل بنفس MAC بعد الحظر، فالشبكة تعمل رغم الحظر: نطاق الفلتر لا يشمل شبكته الحالية أو نقطة اتصاله (شبكة ثانية/موسع) أو تغيّر عنوانه الخاص. لم نعد نعرضه محظوراً. الخطوة التالية: حدّث مساعد المنزل مرة واحدة من الزر الأخضر ثم أعد الحظر من صفه وهو على شبكته الحالية؛ وإن تكرر فأرسل لقطة صف الجهاز وسجل الأحداث دون أي كلمة مرور."};
+    var checkAt=blockTimeMs(d&&d.blockCheckAt);
+    var rechecked=checkAt>verifiedAt;
+    var alive=deviceAliveAfter(d,verifiedAt,now)
+      ||(rechecked&&(d.blockClientOnline===true||d.blockReplied===true));
+    var listed=rechecked?d.blockListed===true:null;
+    if(alive){
+      if(listed)return{key:"failed",cmd:c,reversible:true,listedButWorking:true,
+        label:"❌ فشل الحظر — مدرج لكنه يعمل",
+        detail:"MAC الجهاز مدرج في قائمة حظر المودم بقراءة فعلية، لكن الجهاز نفسه يعمل الآن (ظاهر Online في عملاء المودم أو يرد بنفس MAC)، ففلتر المودم لا يشمل شبكته الحالية أو نقطة اتصاله (شبكة ثانية SSID5 مثلاً أو خلف موسع) ولم نعد نعرضه «محظوراً مثبتاً». الخطوة التالية: أعد الحظر من صفه وهو على شبكته الحالية بعد تحديث مساعد المنزل من الزر الأخضر، أو اضغط «إلغاء الحظر — إزالة الإدراج» إن أردت إزالة الإدراج غير الفعّال؛ وإن تكرر أرسل لقطة صف الجهاز ولوحة المودم دون أي كلمة مرور."};
+      return{key:"failed",cmd:c,reversible:true,
+        label:"❌ فشل الحظر — الجهاز يعمل، الإثبات القديم باطل",
+        detail:"كان الحظر مثبتاً سابقاً، لكن الجهاز ظهر يعمل الآن بنفس MAC بعد وقت الإثبات، فبطل الإثبات القديم فوراً ولا نعرضه «محظوراً مثبتاً» وهو يعمل. الخطوة التالية: حدّث مساعد المنزل مرة واحدة من الزر الأخضر، ثم أعد الحظر من صفه وهو يعمل على شبكته الحالية؛ سيُحسم بقراءة قائمة فعلية وغياب من عملاء المودم وعدم رد، أو فشل صريح."};
+    }
+    if(rechecked){
+      if(d.blockListReadable!==true)
+        return{key:"failed",cmd:c,reversible:true,
+          label:"❌ حظر غير مؤكد — تعذرت إعادة قراءة قائمة المودم",
+          detail:"تعذرت إعادة قراءة قائمة حظر المودم في آخر مسح، فبطل الإثبات القديم ولا نعرض الجهاز «محظوراً مثبتاً» دون قراءة فعلية حديثة فيها MAC الجهاز. الخطوة التالية: تأكد أن كمبيوتر البيت متصل بشبكة المودم والشارة خضراء وبيانات دخول المودم المحفوظة صحيحة، ثم اضغط «تحديث الأجهزة الآن»؛ إن عادت القراءة وأثبتت الإدراج والغياب وعدم الرد عاد «مثبتاً» وحده، وإلا أعد الحظر من صفه."};
+      if(!listed)
+        return{key:"failed",cmd:c,reversible:true,
+          label:"❌ فشل الحظر — غير مدرج في قائمة المودم",
+          detail:"أعدنا قراءة قائمة حظر المودم فعلاً وMAC الجهاز غير مدرج فيها (لوحة المودم تعرض له Add to Blacklist)، فهو غير محظور وبطل أي إثبات قديم. الخطوة التالية: إن أردت حظره اضغط «حظر الجهاز» وهو يعمل الآن على شبكته الحالية، وسيُحسم بدليل كامل أو فشل صريح خلال المهلة."};
+      if(d.blockClientsReadable!==true)
+        return{key:"failed",cmd:c,reversible:true,listedButWorking:false,
+          label:"❌ حظر غير مؤكد — تعذرت قراءة عملاء المودم",
+          detail:"MAC الجهاز مدرج في قائمة حظر المودم، لكن تعذرت قراءة قائمة عملاء المودم للتحقق من غيابه، فلا نعرضه «محظوراً مثبتاً» بنقص شرط. الخطوة التالية: اضغط «تحديث الأجهزة الآن» وكمبيوتر البيت متصل بشبكة المودم؛ إن ثبت غيابه من العملاء وعدم رده عاد «مثبتاً» وحده."};
+      return{key:"blocked",cmd:c,label:"🚫 محظور — مثبت بقائمة المودم",
+        detail:"مثبت بقراءة فعلية لقائمة حظر المودم فيها MAC الجهاز، مع غيابه من عملاء المودم وعدم رده؛ آخر إعادة قراءة "
+          +new Date(checkAt).toLocaleTimeString("ar-SA")+"."+(c.evidence?" الدليل: "+c.evidence:"")};
+    }
     return{key:"blocked",cmd:c,label:"🚫 محظور — مثبت بقائمة المودم",
-      detail:"مثبت بقائمة فلترة MAC في المودم مع تحقق انقطاعه عن الشبكة بعد التنفيذ."+(c.evidence?" الدليل: "+c.evidence:"")};
+      detail:"مثبت بقراءة فعلية حديثة لقائمة حظر المودم فيها MAC الجهاز، مع غيابه من عملاء المودم وعدم رده وقت الإثبات "
+        +new Date(verifiedAt).toLocaleTimeString("ar-SA")
+        +". يُبطل فوراً إن ظهر يعمل أو تعذرت إعادة قراءة القائمة في مسح لاحق."+(c.evidence?" الدليل: "+c.evidence:"")};
   }
   if(c&&(c.status==="done"||c.status==="succeeded"))
     return{key:"failed",cmd:c,label:"❌ فشل الحظر — غير مؤكد التنفيذ",
-      detail:"وصل ادعاء تنفيذ دون دليل قائمة مودم ونطاق انقطاع صالح لهذا MAC، فلا نعرض الجهاز محظوراً. الخطوة التالية: حدّث مساعد المنزل مرة واحدة من الزر الأخضر ثم أعد المحاولة."};
+      detail:"وصل ادعاء تنفيذ دون دليل كامل (قراءة فعلية حديثة لقائمة حظر المودم فيها MAC الجهاز + غياب من عملاء المودم + عدم رد)، فلا نعرض الجهاز محظوراً؛ نجاح الكتابة وحده ليس إثباتاً. الخطوة التالية: حدّث مساعد المنزل مرة واحدة من الزر الأخضر ثم أعد المحاولة وهو يعمل الآن."};
   if(c&&c.status==="failed")
     return{key:"failed",cmd:c,label:c.type==="unblock_device"?"❌ فشل إلغاء الحظر":"❌ فشل الحظر",
       detail:String(c.result||"لم يُنفَّذ الطلب على المودم. الخطوة التالية: تأكد من اتصال مساعد المنزل ثم أعد المحاولة.")};
   if(d&&d.blocked)
     return{key:"failed",cmd:null,label:"❌ فشل الحظر — طلب قديم غير مؤكد",
-      detail:"هذا الجهاز موسوم محظوراً من طلب قديم بلا دليل قائمة مودم ولا تحقق انقطاع، والشبكة قد تعمل رغم الحظر، فلا نعرضه محظوراً. أُغلق الطلب القديم وبقي سجله في التدقيق. الخطوة التالية: إن أردت حظره فعلاً اضغط «حظر الجهاز» وهو يعمل الآن على شبكته الحالية، وسيُحسم بدليل أو فشل صريح خلال المهلة."};
+      detail:"هذا الجهاز موسوم محظوراً من طلب قديم بلا دليل كامل (قراءة قائمة حظر فعلية + غياب من عملاء المودم + عدم رد)، والشبكة قد تعمل رغم الحظر، فلا نعرضه محظوراً. أُغلق الطلب القديم وبقي سجله في التدقيق. الخطوة التالية: إن أردت حظره فعلاً اضغط «حظر الجهاز» وهو يعمل الآن على شبكته الحالية، وسيُحسم بدليل كامل أو فشل صريح خلال المهلة."};
   return{key:"unblocked",cmd:c,label:"غير محظور",
-    detail:"لا حظر مثبتاً على MAC هذا الجهاز في قائمة المودم."};
+    detail:"لا حظر مثبتاً على MAC هذا الجهاز في قائمة حظر المودم."};
 }
 function revertFailedBlockCommand(c){
   if(!c||c.reverted||(c.type!=="block_device"&&c.type!=="unblock_device"))return false;
@@ -3117,25 +3182,36 @@ function reconcileBlockStates(nowMs){
       var prev=st.cmd&&st.cmd.payload&&typeof st.cmd.payload.prevBlocked==="boolean"
         ?st.cmd.payload.prevBlocked:false;
       /* فشل حظر يرجع غير محظور؛ فشل إلغاء يبقى محظوراً فقط إن كان
-         الحظر السابق مثبتاً، وإلا فلا ادعاء حظر بلا دليل. */
+         الحظر السابق مثبتاً بدليل كامل، وإلا فلا ادعاء حظر بلا دليل. */
       var target=(st.cmd&&st.cmd.type==="unblock_device"&&prev
         &&(S.commands||[]).some(function(c){return c!==st.cmd
           &&c.type==="block_device"&&(c.status==="done"||c.status==="succeeded")
           &&blockCmdForDevice(c,d)&&blockEvidenceProves(c);}))?true:false;
       if(d.blocked!==target){d.blocked=target;changed=true;}
-      var needsClosure=!st.cmd||(st.cmd.status==="done"||st.cmd.status==="succeeded");
-      var closureKey=st.cmd?st.cmd.id:("legacy:"+(blockMacKey(d.mac)||d.id));
-      if(needsClosure&&!(S.commands||[]).some(function(c){return c.closureFor===closureKey;})){
-        S.commands.unshift({id:uid("cmd"),type:"block_device",homeId:d.homeId||"",
-          payload:{deviceId:d.id,mac:blockMacKey(d.mac)||d.mac||"",name:d.name||"",
-            prevBlocked:false},
-          label:"إغلاق طلب حظر غير مؤكد — "+(d.name||"جهاز"),
-          status:"failed",createdAt:new Date(now).toISOString(),
-          executedAt:new Date(now).toISOString(),archived:false,deadlineAt:null,
-          reverted:true,closureFor:closureKey,result:st.detail,evidence:""});
-        changed=true;
+      if(st.reversible){
+        /* إبطال قابل للعكس: لا إغلاق تدقيقي يصير أحدث أمر فيمنع
+           عودة «مثبت» عند إعادة قراءة ناجحة؛ الأصل باقٍ ويُسجل
+           سبب الإبطال ووقته على الجهاز. */
+        if(d.blockProofInvalidatedReason!==st.label){
+          d.blockProofInvalidatedAt=new Date(now).toISOString();
+          d.blockProofInvalidatedReason=st.label;changed=true;}
+      }else{
+        var needsClosure=!st.cmd||(st.cmd.status==="done"||st.cmd.status==="succeeded");
+        var closureKey=st.cmd?st.cmd.id:("legacy:"+(blockMacKey(d.mac)||d.id));
+        if(needsClosure&&!(S.commands||[]).some(function(c){return c.closureFor===closureKey;})){
+          S.commands.unshift({id:uid("cmd"),type:"block_device",homeId:d.homeId||"",
+            payload:{deviceId:d.id,mac:blockMacKey(d.mac)||d.mac||"",name:d.name||"",
+              prevBlocked:false},
+            label:"إغلاق طلب حظر غير مؤكد — "+(d.name||"جهاز"),
+            status:"failed",createdAt:new Date(now).toISOString(),
+            executedAt:new Date(now).toISOString(),archived:false,deadlineAt:null,
+            reverted:true,closureFor:closureKey,result:st.detail,evidence:""});
+          changed=true;
+        }
       }
     }
+    if(st.key==="blocked"&&d.blockProofInvalidatedReason){
+      d.blockProofInvalidatedReason="";d.blockProofInvalidatedAt="";changed=true;}
     if(d.blockState!==st.key){d.blockState=st.key;changed=true;}
   });
   if(changed){try{persist("commands");persist("devices");}catch(e){}}
@@ -3146,7 +3222,7 @@ function sweepFailedBlockCommands(){return reconcileBlockStates(Date.now());}
 /*BLOCK_STATE_END*/
 /*BLOCK_PREFLIGHT_START 1.19.11: no pending block/unblock without a fresh home-agent heartbeat*/
 const BLOCK_AGENT_FRESH_MS=60000;
-const BLOCK_AGENT_MIN_VERSION=14; /* 1.19.21: الحظر يحتاج home-agent-14 الذي يثبت النطاق والانقطاع الفعلي؛ الأقدم يثبت القائمة فقط فيُرفض صراحة قبل إنشاء طلب غامض */
+const BLOCK_AGENT_MIN_VERSION=15; /* 1.19.22: الحظر يحتاج home-agent-15 الذي يثبت قراءة قائمة حديثة مؤرخة + غياب عملاء المودم + عدم رد، ويعيد قراءة القائمة في كل مسح؛ الأقدم قد يختلق قائمة أو يكتفي بشرط واحد فيُرفض صراحة */
 function agentHeartbeatMs(agent){
   const v=agent&&(agent.lastSeenAt||agent.heartbeatAt);
   if(!v)return 0;
@@ -3174,7 +3250,7 @@ function blockPreflight(agent,nowMs,action,deviceName){
       +"الخطوة التالية: شغّل كمبيوتر البيت وتأكد أنه متصل بشبكة البيت، وانتظر ظهور الشارة الخضراء «متصل بالنظام الآن»، ثم أعد المحاولة."};
   const v=agentVersionNumber(agent);
   if(v<BLOCK_AGENT_MIN_VERSION)return{ok:false,code:"agent_old",
-    reason:"تعذر "+act+" الجهاز"+name+" الآن: مساعد المنزل متصل لكن إصداره أقدم من home-agent-14 الذي يثبت انقطاع الجهاز عن شبكته/موسعه، والأقدم يثبت قائمة المودم فقط"
+    reason:"تعذر "+act+" الجهاز"+name+" الآن: مساعد المنزل متصل لكن إصداره أقدم من home-agent-15 الذي يثبت قراءة قائمة حظر المودم فعلاً مع غياب الجهاز من عملاء المودم وعدم رده، والأقدم قد يدّعي إثباتاً ناقصاً"
       +(agent.agentVersion?" (الحالي: "+agent.agentVersion+")":" (لا إصدار معلن منه)")
       +"، فلا نعلّق طلباً قد لا ينفذه بأمان. لم ننشئ طلباً معلقاً، وبقي الجهاز على حالته السابقة. "
       +"الخطوة التالية: حدّث مساعد المنزل مرة واحدة من الزر الأخضر «تشغيل مساعد المنزل» على كمبيوتر البيت، ثم أعد المحاولة."};
@@ -3425,6 +3501,7 @@ function deviceRowHtml(d,presence,home){
      <button class="btn sm warn" onclick="rejectDevice('${esc(d.id)}')">رفض وأرشفة</button>`:""}
     <button class="btn sm ${bs.key==="blocked"?"":"danger"}" ${(cb.ok&&bs.key!=="pending")?"":"disabled title=\""+esc(bs.key==="pending"?bs.detail:cb.reason)+"\""}
       onclick="toggleBlock('${esc(d.id)}')">${bs.key==="pending"?"⏳ قيد التنفيذ…":bs.key==="blocked"?"إلغاء الحظر":"🚫 حظر الجهاز"}</button>
+    ${bs.listedButWorking?`<button class="btn sm" onclick="toggleBlock('${esc(d.id)}','unblock')">إلغاء الحظر — إزالة الإدراج</button>`:""}
     <button class="btn sm" onclick="renameDevice('${esc(d.id)}')">تسمية</button>
     <select aria-label="تصنيف الجهاز لعضو" onchange="transferDevice('${esc(d.id)}',this.value)">${memberOptions(d.memberId)}</select>
     <button class="btn sm warn" onclick="archiveItem('devices','${esc(d.id)}')">أرشفة</button>
@@ -3438,6 +3515,7 @@ function deviceRowHtml(d,presence,home){
     أول ظهور: ${esc(fmtSeenAt(d.firstSeenAt||d.seenAt))} · آخر ظهور: ${esc(fmtSeenAt(d.lastSeenAt||d.seenAt))}
     · مرات الظهور في المسوح: ${d.seenCount?esc(d.seenCount):"--"}<br>
     آخر رد فعلي: ${esc(fmtSeenAt(d.lastReplyAt))} · آخر ظهور في قائمة المودم: ${esc(fmtSeenAt(d.lastModemSeenAt))}<br>
+    لوحة المودم: الواجهة ${esc(d.ssidInterface||"-- غير مقروءة")} · الحالة ${esc(d.modemStatus||"--")} · مدة الاتصال ${esc(d.connectedDuration||"--")} · قائمة الحظر ${d.modemBlacklistState==="listed"?"مدرج":d.modemBlacklistState==="not-listed"?"غير مدرج (Add to Blacklist)":d.modemBlacklistState==="unreadable"?"غير مقروءة — الحظر غير مؤكد":"-- غير مقروءة بعد"}${d.blockCheckAt?" · آخر إعادة قراءة للقائمة: "+esc(fmtSeenAt(d.blockCheckAt)):""}<br>
     السرعة الآن: -- (لا قياس سرعة حقيقي لكل جهاز بعد) · الاستهلاك المسجل: ${esc(deviceUsageGB(d.id))}<br>
     <span class="muted">الأرشفة بتأكيد ولا حذف في النظام؛ الاستعادة من «الأجهزة المؤرشفة» أسفل. الحظر مرتبط بـMAC لا IP، ويصمد عند الانتقال بين الشبكتين أو بين المودم والموسع.</span>
     </details>
@@ -4111,11 +4189,11 @@ function addDevice(){if(!guardEdit())return;const c=canAdd(myPlan(),"devices",ac
 function renameDevice(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);const n=prompt("اسم الجهاز:",d.name);
   if(n&&n.trim()){d.name=n.trim();persist("devices");render();}}
 function transferDevice(id,memberId){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);d.memberId=memberId;persist("devices");render();}
-async function toggleBlock(id){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);if(!d)return;
+async function toggleBlock(id,forceType){if(!guardEdit())return;const d=S.devices.find(x=>x.id===id);if(!d)return;
   expireDiscoverCommands(false);
   const bs=deviceBlockState(d,S.commands,Date.now());
   if(bs.key==="pending"){notify(bs.detail);return;}
-  const prevBlocked=bs.key==="blocked";
+  const prevBlocked=forceType?forceType==="unblock":bs.key==="blocked";
   const cb=canBlockDevice(d,activeOnly(S.homes)[0]||null,Date.now(),prevBlocked?"unblock":"block");
   if(!cb.ok){notify(cb.reason);return;}
   const home=homeById(d.homeId);
@@ -4132,7 +4210,7 @@ async function toggleBlock(id){if(!guardEdit())return;const d=S.devices.find(x=>
     ?"إلغاء حظر «"+d.name+"»؟ سيعود له الإنترنت إن أثبتت قائمة المودم غياب MAC الجهاز ("+(d.mac||"--")+") منها. الحظر وإلغاؤه على MAC فقط لا على IP."
     :"⚠️ حظر «"+d.name+"»؟ سيُدرج MAC الجهاز ("+(d.mac||"--")+") في قائمة فلترة المودم ويُتحقق من انقطاعه فعلياً عن شبكته الحالية («"+ssidNow+"») ونقطة اتصاله؛ إن بقي يعمل رغم الإدراج (شبكة ثانية أو خلف موسع لا يشمله الفلتر) سنعلنه فشلاً صريحاً ونرجع حالته، ولن نعرضه محظوراً كاذباً. الحظر على MAC فقط لا على IP ولو تغير IP."+priv+" يمكنك إلغاء الحظر لاحقاً من الصف نفسه.";
   if(!await confirmAsync(warn))return;
-  const type=prevBlocked?"unblock_device":"block_device";
+  const type=forceType==="unblock"?"unblock_device":forceType==="block"?"block_device":prevBlocked?"unblock_device":"block_device";
   const payload={deviceId:id,mac:d.mac,name:d.name,prevBlocked,
     ip:d.ip||"",ssid:ssidNow==="غير معروفة"?"":ssidNow,
     accessPointMac:deviceAccessPointMac(d)||"",privateMac:isPrivateMac(d.mac)};
@@ -6119,7 +6197,14 @@ function normalizeSsidNetworks(src,fallbackSsid){
 function deviceNetworkLabel(d){
   var v=d&&(d.currentSsid||d.ssid||d.networkSsid);
   v=String(v==null?"":v).trim();
-  return v||"غير معروفة";
+  if(v)return v;
+  /* لوحة LG8245X6-10 تعرض واجهة الجهاز SSID1/SSID5؛ إن لم تُقرأ
+     مطابقة صريحة بين الواجهة واسم الشبكة من إعدادات المودم نعرض
+     SSID5 كما هو مع السبب، ولا نخمّن أنه الشبكة الثانية باسمها. */
+  var iface=String((d&&d.ssidInterface)||"").trim();
+  if(/^SSID\d+$/i.test(iface))
+    return iface.toUpperCase()+" (اسم الشبكة غير مقروء من إعدادات المودم بعد)";
+  return "غير معروفة";
 }
 /* موسع شبكة: فقط إن قالته بيانات مقروءة (دور/نوع من المودم أو اسم أعلنه
    الجهاز نفسه)؛ لا أسماء مزروعة ولا تخمين من IP. */
@@ -6315,6 +6400,10 @@ function mergeScanDeviceEntries(devices){
     merged.score=Math.max(scanEntryScore(entry),scanEntryScore(prev));
     merged.replied=!!(prev.replied||entry.replied);
     merged.modemListed=!!(prev.modemListed||entry.modemListed);
+    merged.ssidInterface=entry.ssidInterface||prev.ssidInterface||"";
+    merged.modemStatus=entry.modemStatus||prev.modemStatus||"";
+    merged.connectedDuration=entry.connectedDuration||prev.connectedDuration||"";
+    merged.modemBlacklistState=entry.modemBlacklistState||prev.modemBlacklistState||"";
     merged.neighborState=/^(Reachable|Permanent)$/i.test(String(entry.neighborState||""))
       ?entry.neighborState:(prev.neighborState||entry.neighborState||"");
     out[out.indexOf(prev)]=merged;byMac[mac]=merged;
@@ -6373,6 +6462,25 @@ function applyScanToDevices(devices,scan,opts){
   if(!scanDevs.length)return{devices:list,added:0,updated:0,idle:0,online:0,
     emptyScan:true,scannedAt:scannedAt,gatewayMac:normMacP(scan&&scan.gatewayMac)};
   var gwMac=normMacP(scan.gatewayMac);
+  /* إعادة تحقق الحظر من كل مسح (1.19.22): قائمة حظر المودم وعملاؤه
+     كما قُرئا فعلاً في هذا المسح. مسح بلا هذه الحقول (مساعد أقدم)
+     يعني تعذر إعادة القراءة، فيُبطل أي إثبات قديم ولا يُعرض مثبتاً. */
+  var bl=(scan&&scan.modemBlacklist)||null;
+  var blMacs=bl&&Array.isArray(bl.macs)?bl.macs.map(normMacP).filter(Boolean):[];
+  var entryByMac={};
+  scanDevs.forEach(function(x){entryByMac[normMacP(x.mac)]=x;});
+  list.forEach(function(x){
+    if(x.archived)return;
+    var xm=normMacP(x.mac);if(!xm)return;
+    var en=entryByMac[xm];
+    x.blockCheckAt=scannedAt;
+    x.blockListReadable=!!(bl&&bl.readable===true);
+    x.blockListReadAt=bl&&bl.readAt?bl.readAt:"";
+    x.blockListed=x.blockListReadable?blMacs.indexOf(xm)>=0:false;
+    x.blockClientsReadable=!!(scan&&scan.modemClientsReadable===true);
+    x.blockClientOnline=!!(en&&scanEntryEvidence(en).modemStrong);
+    x.blockReplied=!!(en&&scanEntryEvidence(en).replied);
+  });
   if(!gwMac){var gw0=scanDevs.find(function(d){return d.role==="gateway"
     ||(scan.gatewayIp&&d.ip===scan.gatewayIp);});gwMac=gw0?normMacP(gw0.mac):"";}
   var seenMacs={},added=0,updated=0;
@@ -6404,6 +6512,10 @@ function applyScanToDevices(devices,scan,opts){
       if(evd.strong)ex.lastStrongSeenAt=scannedAt;
       if(evd.weak)ex.lastWeakSeenAt=scannedAt;
       if(d.neighborState)ex.neighborState=d.neighborState;
+      if(d.ssidInterface)ex.ssidInterface=d.ssidInterface;
+      if(d.modemStatus)ex.modemStatus=d.modemStatus;
+      if(d.connectedDuration)ex.connectedDuration=d.connectedDuration;
+      if(d.modemBlacklistState)ex.modemBlacklistState=d.modemBlacklistState;
       if(d.sources&&d.sources.length)ex.sources=d.sources;
       var evNow=presenceEvidence(ex,Date.parse(scannedAt));
       ex.presenceBasis=evNow.basis;
@@ -6447,6 +6559,9 @@ function applyScanToDevices(devices,scan,opts){
         lastStrongSeenAt:scanEntryEvidence(d).strong?scannedAt:"",
         lastWeakSeenAt:scanEntryEvidence(d).weak?scannedAt:"",
         neighborState:d.neighborState||"",
+        ssidInterface:d.ssidInterface||"",modemStatus:d.modemStatus||"",
+        connectedDuration:d.connectedDuration||"",
+        modemBlacklistState:d.modemBlacklistState||"",
         presenceBasis:"",presence:"idle",role:isGw?"gateway":(isExt?"extender":(d.role||"")),isGateway:!!isGw,
         isExtender:!!isExt,nodeType:isExt?"extender":(d.nodeType||""),
         accessPointMac:deviceAccessPointMac(d),accessPointName:d.accessPointName||"",
@@ -6498,7 +6613,7 @@ function refreshPreflight(agent,nowMs){
         +"الخطوة التالية: شغّل كمبيوتر البيت المتصل بشبكة المودم، وانتظر الشارة الخضراء «متصل بالنظام الآن»، ثم اضغط «تحديث الأجهزة الآن» مجدداً."};
   var m=String(agent.agentVersion||"").match(/(\d+)\s*$/),ver=m?Number(m[1]):0;
   return{ok:true,code:"ok",agentVersion:ver,
-    note:ver<14?"مساعدك أقدم من home-agent-14: هذا التحديث اليدوي يعمل، لكن حظراً مثبتاً بالنطاق والانقطاع الفعلي يحتاج تحديثه مرة واحدة من الزر الأخضر.":""};
+    note:ver<15?"مساعدك أقدم من home-agent-15: هذا التحديث اليدوي يعمل، لكن حظراً مثبتاً بقراءة قائمة فعلية وغياب من عملاء المودم وعدم رد يحتاج تحديثه مرة واحدة من الزر الأخضر.":""};
 }
 /*DEVICE_PRESENCE_END*/
 
@@ -6673,7 +6788,7 @@ async function install(){
   try{
     var id=randomId();
     await db().collection('homeAgents').doc(id).set({uid:u.uid,email:u.email,status:'pending',desiredState:'running',consent:true,commandsJson:'[]',resultsJson:'[]',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    var resp=await fetch('assistant/home-agent.bat?v=1.19.21', {cache:'no-store'});
+    var resp=await fetch('assistant/home-agent.bat?v=1.19.22', {cache:'no-store'});
     if(!resp.ok)throw new Error('download-template');
     var tpl=await resp.text();
     var apiKey='';try{apiKey=firebase.app().options.apiKey||''}catch(e){}
@@ -7237,7 +7352,7 @@ setInterval(checkForUpdate,60*60*1000);
         +'<li>سيفتح هذه الصفحة بالنتيجة تلقائياً: مدعوم ومثبت للتحكم، أو معروف غير مدعوم بعد، أو تعذّر التعرّف.</li></ol>'
         +(user?'<p>أنت مسجل دخولك؛ إن كان طرازك غير مدعوم سيُرسل طلب دعم مرتبط بحسابك تلقائياً دون تكرار.</p>'
               :'<p>أنت زائر دون حساب؛ لن يُرسل تقرير طرازك لمدير البوابة إلا إن ضغطت بنفسك «أرسل طلب دعم هذا الطراز» بعد النتيجة.</p>')
-        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.21" download="modem-check.bat" '
+        +'<p><a id="modemCheckDownload" href="assistant/modem-check.bat?v=1.19.22" download="modem-check.bat" '
         +'style="display:inline-block;background:#22c55e;color:#052e16;font-weight:900;padding:12px 18px;border-radius:14px;text-decoration:none">⬇️ نزّل ملف فحص المودم المجاني</a></p>'
         +'<p id="modemCheckWait">⏳ بانتظار نتيجة الفحص من كمبيوترك… إن لم يفتح الملف أو لم تظهر نتيجة، تأكد أن الكمبيوتر على شبكة البيت ثم أعد تشغيله؛ لن نعرض نتيجة افتراضية.</p>');
       var a=document.getElementById('modemCheckDownload');

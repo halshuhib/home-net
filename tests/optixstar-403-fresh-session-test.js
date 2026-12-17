@@ -1,4 +1,4 @@
-// 1.19.21: live log 2026-12-17T19:49:17 (home-agent-11) - unauthenticated
+// 1.19.22: live log 2026-12-17T19:49:17 (home-agent-11) - unauthenticated
 // /index.asp answered 403 (602 bytes, no markers) and the modem closed
 // the shared TCP connection; the next probe died on Write and the catch
 // broke the loop before /login.asp was tried. home-agent-11: login paths
@@ -10,10 +10,10 @@ const batBuf=fs.readFileSync(__dirname+'/../assistant/home-agent.bat');
 const bat=batBuf.toString('utf8');
 const chk=fs.readFileSync(__dirname+'/../assistant/modem-check.bat','utf8');
 let n=0; const ok=(c,m)=>{assert(c,m);n++;};
-ok(idx.includes('APP_VERSION="1.19.21"'),'portal version');
-ok(idx.includes('assistant/home-agent.bat?v=1.19.21'),'fresh agent download');
-ok(idx.includes('MIN_AGENT=14')||idx.includes('BLOCK_AGENT_MIN_VERSION=14'),'preflight requires home-agent-14 unified');
-ok(bat.includes("agentVersion=(FsStr 'home-agent-14')"),'agent 9 heartbeat');
+ok(idx.includes('APP_VERSION="1.19.22"'),'portal version');
+ok(idx.includes('assistant/home-agent.bat?v=1.19.22'),'fresh agent download');
+ok(idx.includes('MIN_AGENT=15')||idx.includes('BLOCK_AGENT_MIN_VERSION=15'),'preflight requires home-agent-15 unified');
+ok(bat.includes("agentVersion=(FsStr 'home-agent-15')"),'agent 9 heartbeat');
 ok(!bat.includes('home-agent-8'),'no agent 8 left in bat');
 ok(batBuf.toString('binary').split('\n').every((l,i,a)=>i===a.length-1||l.endsWith('\r')),'CRLF preserved');
 const fp=bat.slice(bat.indexOf('function Get-OptiXstarFingerprint'),bat.indexOf('function Disconnect-OptiXstar'));
@@ -143,5 +143,5 @@ function reqOn(sock,method,path,body='',cookie=''){ return new Promise((resolve,
   let fp4=await fingerprint(port);
   ok(!fp4.isOptix&&fp4.refused&&fp4.diag.filter(d=>d.includes('status=403')).length===5,'all 403 -> refused state, all 5 paths tried');
   server.close();
-  console.log('1.19.21 OptiXstar 403 fresh-session fixture OK ('+n+' checks)');
+  console.log('1.19.22 OptiXstar 403 fresh-session fixture OK ('+n+' checks)');
 })().catch(e=>{console.error(e);process.exit(1);});
